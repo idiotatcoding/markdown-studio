@@ -1,0 +1,226 @@
+import { usePreferences } from '../state/preferences';
+import type { Locale } from '../types';
+
+/** Textos del editor de temas y de la exportación, que se descargan al abrirlos. */
+const es = {
+  theme: 'Tema',
+  presets: 'De serie',
+  presetHint: 'Los temas de serie no cambian: al guardar se crea un tema propio.',
+  saveHint: 'Al guardar, el documento abierto pasa a usar este tema.',
+  name: 'Nombre',
+  copyOf: (name: string) => `${name} (copia)`,
+  colors: 'Colores',
+  colorHint: 'Admite #hex, rgb() y hsl().',
+  colorInvalid: 'No es un color válido.',
+  pickColor: (name: string) => `${name}: elegir color`,
+  colorNames: {
+    background: 'Fondo',
+    text: 'Texto',
+    heading: 'Encabezados',
+    link: 'Enlaces',
+    accent: 'Acento',
+    codeBackground: 'Fondo del código',
+    codeText: 'Texto del código',
+    quoteBorder: 'Borde de las citas',
+    tableBorder: 'Borde de las tablas',
+  },
+  typography: 'Tipografía y medidas',
+  typographyNames: {
+    bodyFont: 'Fuente del texto',
+    headingFont: 'Fuente de los encabezados',
+    codeFont: 'Fuente del código',
+    fontSize: 'Tamaño del texto',
+    lineHeight: 'Interlineado',
+    maxWidth: 'Ancho máximo',
+  },
+  fonts: {
+    system: 'Sistema',
+    humanist: 'Humanista',
+    geometric: 'Geométrica',
+    serif: 'Con serifa',
+    oldStyle: 'Romana clásica',
+    times: 'Times',
+    mono: 'Monoespaciada',
+    typewriter: 'Máquina de escribir',
+  },
+  headingStyle: 'Adorno de los encabezados 2',
+  headingStyles: {
+    bar: 'Barra lateral',
+    line: 'Línea inferior',
+    plain: 'Ninguno',
+  },
+  lowContrast: (name: string, ratio: string) =>
+    `Contraste bajo en «${name}»: ${ratio}:1. Para leer bien hacen falta 4.5:1.`,
+  saveTheme: 'Guardar tema',
+  saveAsNew: 'Guardar como tema nuevo',
+  themeSaved: (name: string) => `Tema «${name}» guardado.`,
+  discard: 'Descartar cambios',
+  duplicate: 'Duplicar',
+  exportJson: 'Descargar JSON',
+  importJson: 'Importar JSON',
+  themeFile: 'Archivo de tema',
+  preview: 'Vista previa del tema',
+  themeErrors: {
+    'too-large': 'El archivo supera los 64 KB.',
+    'not-a-theme': 'Este archivo no es un tema de Markdown Studio.',
+    'newer-version': 'Este tema usa una versión del formato que no se reconoce.',
+    checksum: 'La suma SHA-256 no coincide: el archivo está dañado o alguien lo ha cambiado.',
+  },
+  themeInvalid: (field: string) => `El tema no se ha importado: falta «${field}» o no es válido.`,
+  sample: {
+    title: 'Título del documento',
+    text: 'Un párrafo con',
+    bold: 'negrita',
+    link: 'un enlace',
+    and: 'y',
+    code: 'código',
+    section: 'Sección',
+    quote: 'Una cita destacada.',
+    column: 'Columna',
+    value: 'Valor',
+    comment: '// comentario',
+  },
+
+  fileName: 'Nombre del archivo',
+  savedAs: (name: string) => `Se guardará como ${name}`,
+  format: 'Formato',
+  formats: {
+    md: 'Markdown (.md)',
+    html: 'Página web (.html)',
+    pdf: 'PDF',
+  },
+  formatHints: {
+    md: 'El texto original, sin cambios.',
+    html: 'Un solo archivo con el tema del documento, que se abre sin conexión.',
+    pdf: 'Se abre la impresión del navegador: elige «Guardar como PDF».',
+  },
+  assetsNotInMarkdown:
+    'Las imágenes guardadas en este dispositivo no van dentro del .md. Para incluirlas, exporta a .html o PDF.',
+  exporting: 'Exportando',
+  steps: {
+    render: 'Preparando el texto',
+    blocks: 'Dando formato',
+    images: 'Cargando las imágenes',
+  },
+  cancelExport: 'Cancelar exportación',
+  exportCancelled: 'Exportación cancelada.',
+  exportFailed: 'No se ha podido exportar. Tu documento no ha cambiado.',
+  exported: (name: string) => `${name} exportado.`,
+  remoteImages: (n: number) =>
+    n === 1
+      ? '1 imagen de internet no va dentro del archivo: necesita conexión para verse.'
+      : `${n} imágenes de internet no van dentro del archivo: necesitan conexión para verse.`,
+  missingImages: (n: number) =>
+    n === 1 ? '1 imagen no estaba disponible.' : `${n} imágenes no estaban disponibles.`,
+  page: (page: string, pages: string) => `"Página " ${page} " de " ${pages}`,
+};
+
+export type StudioDictionary = typeof es;
+
+const en: StudioDictionary = {
+  theme: 'Theme',
+  presets: 'Built-in',
+  presetHint: 'Built-in themes never change: saving creates a custom theme.',
+  saveHint: 'When you save, the open document switches to this theme.',
+  name: 'Name',
+  copyOf: (name) => `${name} (copy)`,
+  colors: 'Colors',
+  colorHint: 'Accepts #hex, rgb() and hsl().',
+  colorInvalid: 'Not a valid color.',
+  pickColor: (name) => `${name}: pick color`,
+  colorNames: {
+    background: 'Background',
+    text: 'Text',
+    heading: 'Headings',
+    link: 'Links',
+    accent: 'Accent',
+    codeBackground: 'Code background',
+    codeText: 'Code text',
+    quoteBorder: 'Quote border',
+    tableBorder: 'Table border',
+  },
+  typography: 'Typography and sizes',
+  typographyNames: {
+    bodyFont: 'Text font',
+    headingFont: 'Heading font',
+    codeFont: 'Code font',
+    fontSize: 'Text size',
+    lineHeight: 'Line height',
+    maxWidth: 'Maximum width',
+  },
+  fonts: {
+    system: 'System',
+    humanist: 'Humanist',
+    geometric: 'Geometric',
+    serif: 'Serif',
+    oldStyle: 'Old style',
+    times: 'Times',
+    mono: 'Monospaced',
+    typewriter: 'Typewriter',
+  },
+  headingStyle: 'Level 2 heading decoration',
+  headingStyles: { bar: 'Side bar', line: 'Bottom line', plain: 'None' },
+  lowContrast: (name, ratio) =>
+    `Low contrast in “${name}”: ${ratio}:1. Comfortable reading needs 4.5:1.`,
+  saveTheme: 'Save theme',
+  saveAsNew: 'Save as new theme',
+  themeSaved: (name) => `Theme “${name}” saved.`,
+  discard: 'Discard changes',
+  duplicate: 'Duplicate',
+  exportJson: 'Download JSON',
+  importJson: 'Import JSON',
+  themeFile: 'Theme file',
+  preview: 'Theme preview',
+  themeErrors: {
+    'too-large': 'The file is larger than 64 KB.',
+    'not-a-theme': 'This file is not a Markdown Studio theme.',
+    'newer-version': 'This theme uses an unknown version of the format.',
+    checksum: 'The SHA-256 checksum does not match: the file is damaged or someone changed it.',
+  },
+  themeInvalid: (field) => `The theme was not imported: “${field}” is missing or not valid.`,
+  sample: {
+    title: 'Document title',
+    text: 'A paragraph with',
+    bold: 'bold text',
+    link: 'a link',
+    and: 'and',
+    code: 'code',
+    section: 'Section',
+    quote: 'A highlighted quote.',
+    column: 'Column',
+    value: 'Value',
+    comment: '// comment',
+  },
+
+  fileName: 'File name',
+  savedAs: (name) => `It will be saved as ${name}`,
+  format: 'Format',
+  formats: { md: 'Markdown (.md)', html: 'Web page (.html)', pdf: 'PDF' },
+  formatHints: {
+    md: 'The original text, unchanged.',
+    html: 'A single file with the document theme that opens offline.',
+    pdf: 'Opens the browser print window: choose “Save as PDF”.',
+  },
+  assetsNotInMarkdown:
+    'Images saved on this device are not inside the .md file. To include them, export to .html or PDF.',
+  exporting: 'Exporting',
+  steps: {
+    render: 'Preparing the text',
+    blocks: 'Formatting',
+    images: 'Loading images',
+  },
+  cancelExport: 'Cancel export',
+  exportCancelled: 'Export canceled.',
+  exportFailed: 'The export failed. Your document has not changed.',
+  exported: (name) => `${name} exported.`,
+  remoteImages: (n) =>
+    n === 1
+      ? '1 image from the internet is not inside the file: it needs a connection to be shown.'
+      : `${n} images from the internet are not inside the file: they need a connection to be shown.`,
+  missingImages: (n) => (n === 1 ? '1 image was not available.' : `${n} images were not available.`),
+  page: (page, pages) => `"Page " ${page} " of " ${pages}`,
+};
+
+export const studioDictionaries: Record<Locale, StudioDictionary> = { es, en };
+
+export const useStudioI18n = (): StudioDictionary => studioDictionaries[usePreferences().locale];

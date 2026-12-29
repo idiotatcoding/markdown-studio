@@ -82,5 +82,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
     setupFiles: ['src/test/setup.ts'],
     restoreMocks: true,
+    // La exportación incrusta esta hoja: las pruebas necesitan su contenido.
+    css: { include: /themes\/document\.css/ },
   },
 });

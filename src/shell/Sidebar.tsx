@@ -2,6 +2,7 @@ import {
   Accessibility,
   Activity,
   Archive,
+  Download,
   FilterX,
   Info,
   Search,
@@ -26,6 +27,7 @@ import { ICON } from '../ui/icon';
 import { DocumentList } from './DocumentList';
 import { NewMenu } from './NewMenu';
 import { SaveStatus } from './SaveStatus';
+import { ThemeSection } from './ThemeSection';
 
 const FOLDER = 'folder:';
 
@@ -55,6 +57,8 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
     openDialog({ name });
   };
   const links = [
+    // En escritorio está en la cabecera.
+    ...(footer ? [] : [{ name: 'export', label: t.export, Icon: Download } as const]),
     { name: 'settings', label: t.settings, Icon: Settings },
     { name: 'backup', label: t.backup, Icon: Archive },
     { name: 'diagnostics', label: t.diagnostics, Icon: Activity },
@@ -167,6 +171,7 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
           </button>
         </section>
       )}
+      <ThemeSection onCustomize={open('themes')} />
       <section className="sidebar-app" aria-labelledby="sidebar-app">
         <h2 id="sidebar-app" className="visually-hidden">
           {t.application}

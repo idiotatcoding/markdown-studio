@@ -16,6 +16,12 @@ export const en: Dictionary = {
   themeDark: 'Dark',
   themeSystem: 'System',
   language: 'Language',
+  documentTheme: 'Document theme',
+  documentThemeName: (name) => `Theme: ${name}`,
+  customThemes: 'Custom themes',
+  customizeTheme: 'Customize theme',
+  deleteTheme: 'Delete theme',
+  export: 'Export',
 
   openMenu: 'Open menu',
   showSidebar: 'Show sidebar',

@@ -9,10 +9,9 @@ const Preview = lazyComponent(() => import('./Preview'));
 interface Props {
   hidden: boolean;
   split: boolean;
-  dark: boolean;
 }
 
-export function PreviewPane({ hidden, split, dark }: Props) {
+export function PreviewPane({ hidden, split }: Props) {
   const t = useI18n();
   // Se descarga al mostrarla por primera vez y después no se desmonta.
   const [shown, setShown] = useState(!hidden);
@@ -23,7 +22,7 @@ export function PreviewPane({ hidden, split, dark }: Props) {
       <ErrorBoundary
         fallback={(retry) => <ErrorNotice message={t.errorPreview} onRetry={retry} />}
       >
-        {shown && <Preview active={!hidden} split={split} dark={dark} />}
+        {shown && <Preview active={!hidden} split={split} />}
       </ErrorBoundary>
     </section>
   );

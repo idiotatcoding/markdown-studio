@@ -111,6 +111,8 @@ export const setDocumentTags = (id: DocumentId, tags: string[]) =>
 
 export const setFavorite = (id: DocumentId, favorito: boolean) => patch(id, { favorito });
 
+export const setDocumentTheme = (id: DocumentId, temaId: string) => patch(id, { temaId });
+
 export async function trashDocument(id: DocumentId): Promise<void> {
   if (isOpen(id) && !(await flush())) return;
   await patch(id, { enPapelera: true });

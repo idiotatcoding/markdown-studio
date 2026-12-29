@@ -17,6 +17,13 @@ const es = {
   confirmAccept: (name: string) =>
     `Se borrará «${name}» con todas sus versiones, incluidos los cambios que quedaban sin guardar.`,
   documentGone: 'Este documento ya no existe.',
+  themeGone: 'Este tema ya no existe.',
+  confirmDeleteTheme: (name: string, used: number) =>
+    `Se eliminará el tema «${name}».${
+      used > 0
+        ? ` ${used === 1 ? '1 documento que lo usa pasa' : `${used} documentos que lo usan pasan`} a verse con Things.`
+        : ''
+    }`,
 
   historyHint: (max: number, days: number) =>
     `Se conservan ${max} versiones por documento. Las automáticas duran ${days} días.`,
@@ -74,7 +81,7 @@ const es = {
   export: 'Exportar',
   import: 'Importar',
   backupContents:
-    'Un archivo con todos los documentos, las imágenes, los ajustes y el registro de borrados. No incluye el historial de versiones ni va cifrado.',
+    'Un archivo con todos los documentos, las imágenes, los temas propios, los ajustes y el registro de borrados. No incluye el historial de versiones ni va cifrado.',
   noBackup: 'Todavía no has hecho ningún backup en este dispositivo.',
   lastBackup: (date: string) => `Último backup: ${date}.`,
   downloadBackup: 'Descargar backup',
@@ -109,6 +116,8 @@ const es = {
   savedAs: (from: string, to: string) => `${from}: guardado como ${to}`,
   assetsAdded: (n: number) => `Imágenes añadidas: ${n}`,
   assetConflicts: (n: number) => `Imágenes distintas que no se han sustituido: ${n}`,
+  themesAdded: (n: number) => `Temas añadidos: ${n}`,
+  themeConflicts: (n: number) => `Temas distintos de los de este dispositivo. Se conservan los dos: ${n}`,
   unreadable: (n: number) => `Elementos que no se han podido leer: ${n}`,
 
   reminder: 'Tienes cambios sin respaldar. Un backup los protege si se borran los datos del navegador.',
@@ -161,6 +170,13 @@ const en: VaultDictionary = {
   confirmAccept: (name) =>
     `“${name}” and all its versions will be deleted, including the changes that were not saved.`,
   documentGone: 'This document no longer exists.',
+  themeGone: 'This theme no longer exists.',
+  confirmDeleteTheme: (name, used) =>
+    `The theme “${name}” will be deleted.${
+      used > 0
+        ? ` ${used === 1 ? '1 document that uses it' : `${used} documents that use it`} will be shown with Things.`
+        : ''
+    }`,
 
   historyHint: (max, days) =>
     `${max} versions are kept per document. Automatic ones last ${days} days.`,
@@ -218,7 +234,7 @@ const en: VaultDictionary = {
   export: 'Export',
   import: 'Import',
   backupContents:
-    'A file with all your documents, images, settings and the deletion record. It does not include the version history and it is not encrypted.',
+    'A file with all your documents, images, custom themes, settings and the deletion record. It does not include the version history and it is not encrypted.',
   noBackup: 'You have not made any backup on this device yet.',
   lastBackup: (date) => `Last backup: ${date}.`,
   downloadBackup: 'Download backup',
@@ -253,6 +269,8 @@ const en: VaultDictionary = {
   savedAs: (from, to) => `${from}: saved as ${to}`,
   assetsAdded: (n) => `Images added: ${n}`,
   assetConflicts: (n) => `Different images that were not replaced: ${n}`,
+  themesAdded: (n) => `Themes added: ${n}`,
+  themeConflicts: (n) => `Themes that differ from the ones on this device. Both are kept: ${n}`,
   unreadable: (n) => `Items that could not be read: ${n}`,
 
   reminder: 'You have changes without a backup. A backup protects them if the browser data is cleared.',

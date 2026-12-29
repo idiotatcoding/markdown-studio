@@ -71,10 +71,17 @@ const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
   search: lazyComponent(() => import('../search/SearchDialog')),
   backup: lazyComponent(() => import('../backup/BackupDialog')),
   diagnostics: lazyComponent(() => import('./DiagnosticsDialog')),
+  themes: lazyComponent(() => import('../themes/ThemeEditor')),
+  export: lazyComponent(() => import('../export/ExportDialog')),
 };
 
-const ALERTS: readonly DialogRequest['name'][] = ['purge', 'emptyTrash', 'acceptDeletion'];
-const WIDE: readonly DialogRequest['name'][] = ['search', 'history'];
+const ALERTS: readonly DialogRequest['name'][] = [
+  'purge',
+  'emptyTrash',
+  'acceptDeletion',
+  'deleteTheme',
+];
+const WIDE: readonly DialogRequest['name'][] = ['search', 'history', 'themes'];
 
 function Content({ request }: { request: DialogRequest }) {
   if (request.name === 'history') return <HistoryDialog docId={request.docId} />;
@@ -93,6 +100,8 @@ export function AppDialog({ request }: { request: DialogRequest }) {
     search: t.searchAll,
     backup: t.backup,
     diagnostics: t.diagnostics,
+    themes: t.customizeTheme,
+    export: t.export,
     rename: t.rename,
     move: t.move,
     tags: t.tags,
@@ -100,6 +109,7 @@ export function AppDialog({ request }: { request: DialogRequest }) {
     purge: t.deleteForever,
     acceptDeletion: t.acceptDeletion,
     emptyTrash: t.emptyTrash,
+    deleteTheme: t.deleteTheme,
     importReport: t.importReport,
   };
   return (

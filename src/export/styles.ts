@@ -1,0 +1,65 @@
+import documentCss from '../themes/document.css?inline';
+import { mix, readable } from '../themes/color';
+import { themeVariables } from '../themes/variables';
+import type { DocumentTheme } from '../types';
+
+/** Texto dentro de una cadena de CSS, también cuando la hoja va dentro de `<style>`. */
+const cssString = (text: string): string =>
+  `"${text.replace(/[^\p{L}\p{N} ]/gu, (char) => `\\${(char.codePointAt(0) ?? 0).toString(16)} `)}"`;
+
+interface PageText {
+  title: string;
+  /** Contenido de CSS para el número de página. */
+  page: (page: string, pages: string) => string;
+}
+
+/** A4 con cabecera y numeración. Los navegadores sin cajas de margen las pasan por alto. */
+function pageCss({ colors, typography }: DocumentTheme, { title, page }: PageText): string {
+  const { background, text } = colors;
+  const color = readable(mix(text, background, 0.3), background);
+  const box = `font: 9pt ${typography.bodyFont}; color: ${color};`;
+  return `
+@page {
+  size: A4;
+  margin: 15mm;
+  background: ${background};
+  @top-center { content: ${cssString(title)}; ${box} }
+  @bottom-center { content: ${page('counter(page)', 'counter(pages)')}; ${box} }
+}
+@media print {
+  html, body { background: ${background} !important; }
+  html { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  main.md-content { max-width: none; padding: 0; }
+  .md-content pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .md-table, .md-math-display { overflow: visible; }
+  .md-content :is(h1, h2, h3, h4, h5, h6), .md-callout-title { break-after: avoid; break-inside: avoid; }
+  .md-content :is(tr, img, blockquote, figure), .md-code, .md-callout, .md-diagram, .md-math-display { break-inside: avoid; }
+  .md-content thead { display: table-header-group; }
+  .md-content p { orphans: 3; widows: 3; }
+}`;
+}
+
+const declarations = (theme: DocumentTheme): string =>
+  Object.entries(themeVariables(theme))
+    .map(([name, value]) => `${name}: ${value};`)
+    .join(' ');
+
+export const fileCss = (theme: DocumentTheme, text: PageText): string => `
+:root { ${declarations(theme)} }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); }
+main { padding: 40px 20px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+${documentCss}${pageCss(theme, text)}`;
+
+/** En pantalla ocupa su sitio sin verse: así se cargan las fuentes antes de imprimir. */
+export const printCss = (theme: DocumentTheme, text: PageText): string => `
+.print-root { ${declarations(theme)} }
+${documentCss}${pageCss(theme, text)}
+@media screen {
+  .print-root { position: fixed; top: 0; left: 0; width: 180mm; visibility: hidden; pointer-events: none; }
+}
+@media print {
+  html { color-scheme: only light !important; }
+  body > :not(.print-root) { display: none !important; }
+}`;

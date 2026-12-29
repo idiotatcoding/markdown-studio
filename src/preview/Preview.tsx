@@ -1,11 +1,18 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { DEFAULT_THEME } from '../documents/model';
+import { session } from '../documents/session';
 import { useEditor } from '../editor/activeEditor';
 import { setTask } from '../editor/tasks';
 import { useI18n } from '../i18n';
 import { ID_PREFIX } from '../renderer/sanitize';
+import { isDark } from '../themes/color';
+import '../themes/document.css';
+import { customThemes } from '../themes/library';
+import { resolveTheme } from '../themes/presets';
+import { themeVariables } from '../themes/variables';
 import { lineOf } from './blocks';
-import './preview.css';
 import { showBrokenImage } from './brokenImage';
+import './preview.css';
 import { PreviewBlock } from './PreviewBlock';
 import { syncScroll } from './scrollSync';
 import { useRenderedBlocks } from './useRenderedBlocks';
@@ -39,16 +46,32 @@ interface Props {
   active: boolean;
   /** Editor y vista previa a la vez: el scroll va sincronizado. */
   split: boolean;
-  dark: boolean;
 }
 
-export default function Preview({ active, split, dark }: Props) {
+export default function Preview({ active, split }: Props) {
   const t = useI18n();
   const root = useRef<HTMLDivElement>(null);
   const rendered = useRenderedBlocks(active);
   const source = useRef('');
   const refocusLine = useRef<number | null>(null);
   const { view } = useEditor();
+  const custom = customThemes.use();
+  const temaId = session.use().doc?.temaId ?? DEFAULT_THEME;
+  const theme = useMemo(() => resolveTheme(temaId, custom ?? []), [temaId, custom]);
+  const dark = isDark(theme.colors.background);
+  // Un tema propio que aún se está leyendo: se espera para no mostrar otro un instante.
+  const waiting = custom === null && theme.id !== temaId;
+
+  // En el panel, para que el fondo del tema llegue a los bordes.
+  useLayoutEffect(() => {
+    const pane = root.current?.closest<HTMLElement>('.pane-preview');
+    if (!pane) return;
+    const variables = Object.entries(themeVariables(theme));
+    for (const [name, value] of variables) pane.style.setProperty(name, value);
+    return () => {
+      for (const [name] of variables) pane.style.removeProperty(name);
+    };
+  }, [theme]);
 
   useLayoutEffect(() => {
     const element = root.current;
@@ -120,7 +143,7 @@ export default function Preview({ active, split, dark }: Props) {
   return (
     <>
       {empty && <p className="preview-empty">{t.previewEmpty}</p>}
-      <div ref={root} className="md-content">
+      <div ref={root} className="md-content" style={waiting ? { visibility: 'hidden' } : undefined}>
         {rendered?.blocks.map(({ key, unsafeHtml, line }) => (
           <PreviewBlock key={key} unsafeHtml={unsafeHtml} line={line} dark={dark} />
         ))}

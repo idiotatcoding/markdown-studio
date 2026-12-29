@@ -6,6 +6,7 @@ import { App } from '../App';
 import { getDocument } from '../documents/repository';
 import { startSession } from '../documents/session';
 import { closeDialog } from '../state/dialog';
+import { setPreferences } from '../state/preferences';
 import { clearDatabase, seed } from '../test/database';
 import { customThemes } from '../themes/library';
 import { TestWorker } from '../test/worker';
@@ -35,29 +36,40 @@ describe('temas', () => {
     const { container } = render(<App />);
     await within(pane()).findByRole('heading', { name: 'Hola' });
     expect(pane().style.getPropertyValue('--surface')).toBe('#ffffff');
-    await userEvent.selectOptions(picker(), 'Cianotipo');
+    await userEvent.selectOptions(picker(), 'Grotesco');
     await waitFor(() => {
-      expect(pane().style.getPropertyValue('--surface')).toBe('#123a6b');
+      expect(pane().style.getPropertyValue('--surface')).toBe('#e9e9e6');
     });
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(await temaId()).toBe('cianotipo');
+    expect(await temaId()).toBe('grotesco');
+    // Se escribe en el mismo papel, y de noche cambian los dos.
+    const editor = () => screen.getByRole('region', { name: 'Editor' }).style;
+    expect(editor().getPropertyValue('--surface')).toBe('#e9e9e6');
+    act(() => {
+      setPreferences({ theme: 'dark' });
+    });
+    expect(pane().style.getPropertyValue('--surface')).toBe('#0c0c0c');
+    expect(editor().getPropertyValue('--surface')).toBe('#0c0c0c');
+    act(() => {
+      setPreferences({ theme: 'light' });
+    });
 
-    await userEvent.click(screen.getByText('Tema: Cianotipo'));
-    expect(await screen.findByRole('radio', { name: 'Cianotipo' })).toBeChecked();
-    await userEvent.click(screen.getByRole('radio', { name: 'Rúbrica' }));
+    await userEvent.click(screen.getByText('Tema: Grotesco'));
+    expect(await screen.findByRole('radio', { name: 'Grotesco' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Imprenta' }));
     await waitFor(() => {
-      expect(picker()).toHaveDisplayValue('Rúbrica');
+      expect(picker()).toHaveDisplayValue('Imprenta');
     });
     await expectAccessible(container);
   });
 
   it('se crean a partir de uno de serie, se cambian, se duplican y se eliminan', async () => {
     const { container } = render(<App />);
-    await userEvent.click(screen.getByText('Tema: Andén'));
+    await userEvent.click(screen.getByText('Tema: Cuaderno suizo'));
     await userEvent.click(screen.getByRole('button', { name: 'Personalizar tema' }));
     const dialog = screen.getByRole('dialog', { name: 'Personalizar tema' });
     const name = await within(dialog).findByLabelText('Nombre');
-    expect(name).toHaveValue('Andén (copia)');
+    expect(name).toHaveValue('Cuaderno suizo (copia)');
     await userEvent.clear(name);
     await userEvent.type(name, 'Mío');
     const background = within(dialog).getByRole('textbox', { name: 'Fondo' });
@@ -75,6 +87,8 @@ describe('temas', () => {
     await within(dialog).findByText('Tema «Mío» guardado.');
     const [mine] = customThemes.get() ?? [];
     expect(mine).toMatchObject({ nombre: 'Mío', colors: { background: '#1a1a1a' } });
+    // Con un color cambiado, es el mismo de día y de noche.
+    expect(mine).not.toHaveProperty('night');
     await waitFor(async () => {
       expect(await temaId()).toBe(mine?.id);
     });
@@ -89,25 +103,25 @@ describe('temas', () => {
     await waitFor(() => {
       expect(customThemes.get()).toEqual([mine]);
     });
-    expect(picker()).toHaveDisplayValue('Andén');
+    expect(picker()).toHaveDisplayValue('Cuaderno suizo');
   });
 
   it('los cambios sin guardar siguen ahí al volver a abrir la ventana', async () => {
     render(<App />);
-    await userEvent.click(screen.getByText('Tema: Andén'));
+    await userEvent.click(screen.getByText('Tema: Cuaderno suizo'));
     const open = () => userEvent.click(screen.getByRole('button', { name: 'Personalizar tema' }));
     await open();
     await userEvent.type(await screen.findByLabelText('Nombre'), ' X');
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     await open();
-    expect(await screen.findByLabelText('Nombre')).toHaveValue('Andén (copia) X');
+    expect(await screen.findByLabelText('Nombre')).toHaveValue('Cuaderno suizo (copia) X');
     await userEvent.click(screen.getByRole('button', { name: 'Descartar cambios' }));
-    expect(screen.getByLabelText('Nombre')).toHaveValue('Andén (copia)');
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Cuaderno suizo (copia)');
   });
 
   it('importar un archivo que no es un tema explica el motivo', async () => {
     render(<App />);
-    await userEvent.click(screen.getByText('Tema: Andén'));
+    await userEvent.click(screen.getByText('Tema: Cuaderno suizo'));
     await userEvent.click(screen.getByRole('button', { name: 'Personalizar tema' }));
     const input = await screen.findByLabelText('Archivo de tema');
     await userEvent.upload(input, new File(['{}'], 'x.json', { type: 'application/json' }));

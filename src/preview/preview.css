@@ -13,6 +13,15 @@
   margin-top: 0;
 }
 
+/* El título del documento puede salirse de su caja, y el botón de cada sección también. */
+.md-content[data-design] > .md-block:has(> h1),
+.md-content[data-design] > .md-block:has(> .md-heading):is(:hover, :focus-within),
+/* Un párrafo sin calcular no se puede repartir entre columnas. */
+.md-content[data-design='imprenta'] > .md-block:has(> p) {
+  contain: style;
+  content-visibility: visible;
+}
+
 .md-heading-actions {
   flex: none;
   color: var(--text-muted);
@@ -43,4 +52,37 @@
 .md-content .md-wikilink-missing {
   color: var(--text-muted);
   text-decoration-style: dashed;
+}
+
+/* Con ratón, los botones aparecen al acercarse: el documento se lee sin nada de más. */
+@media (hover: hover) {
+  .md-content[data-design] :is(.md-heading, .md-code) {
+    position: relative;
+  }
+
+  .md-content[data-design] :is(.md-heading-actions, .md-code-actions) {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    padding: 0;
+    opacity: 0;
+    background: var(--surface);
+    transition: opacity 120ms;
+  }
+
+  .md-content[data-design] .md-heading-actions {
+    top: calc(50% - 22px);
+  }
+
+  .md-content[data-design] .md-code-actions {
+    top: 6px;
+    right: 6px;
+  }
+
+  .md-content[data-design]
+    :is(.md-heading, .md-code):is(:hover, :focus-within)
+    > :is(.md-heading-actions, .md-code-actions) {
+    opacity: 1;
+  }
 }

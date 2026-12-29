@@ -5,33 +5,33 @@ import type { DocumentTheme, ThemePresetId } from '../types';
 
 /** Va en la carga inicial, con el selector de la cabecera. El resto de cada tema se descarga aparte. */
 export const PRESET_NAMES: Record<ThemePresetId, string> = {
-  anden: 'Andén',
-  rubrica: 'Rúbrica',
-  bitono: 'Bitono',
-  cianotipo: 'Cianotipo',
-  revelado: 'Revelado',
+  suizo: 'Cuaderno suizo',
+  grotesco: 'Grotesco',
+  minimo: 'Mínimo',
+  imprenta: 'Imprenta',
+  alternativo: 'Alternativo',
 };
 
 /** Temas de serie retirados y el que más se parece a cada uno. Los documentos conservan su `temaId`. */
 const SUCCESSORS: Record<string, ThemePresetId> = {
-  minimal: 'anden',
-  github: 'anden',
-  notion: 'anden',
-  things: 'anden',
-  latte: 'anden',
-  contrast: 'anden',
-  academic: 'rubrica',
-  typewriter: 'rubrica',
-  flexoki: 'rubrica',
-  solarized: 'rubrica',
-  sepia: 'rubrica',
-  editorial: 'rubrica',
-  nord: 'cianotipo',
-  'tokyo-night': 'cianotipo',
-  dark: 'cianotipo',
-  dracula: 'revelado',
-  gruvbox: 'revelado',
-  mocha: 'revelado',
+  minimal: 'suizo',
+  github: 'suizo',
+  notion: 'suizo',
+  latte: 'suizo',
+  dark: 'suizo',
+  nord: 'suizo',
+  mocha: 'suizo',
+  things: 'minimo',
+  dracula: 'grotesco',
+  gruvbox: 'grotesco',
+  contrast: 'grotesco',
+  academic: 'imprenta',
+  flexoki: 'imprenta',
+  solarized: 'imprenta',
+  sepia: 'imprenta',
+  editorial: 'imprenta',
+  typewriter: 'alternativo',
+  'tokyo-night': 'grotesco',
 };
 
 /** Ningún tema propio puede usar estos `id`, tampoco los retirados. */

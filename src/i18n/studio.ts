@@ -15,6 +15,7 @@ const es = {
   basicDesign: 'Básica, sin adornos',
   colors: 'Colores',
   colorHint: 'Admite #hex, rgb() y hsl().',
+  nightHint: 'Este tema tiene otros colores con el tema oscuro de la aplicación. Si cambias uno, usará siempre los de aquí.',
   colorInvalid: 'No es un color válido.',
   pickColor: (name: string) => `${name}: elegir color`,
   colorNames: {
@@ -47,7 +48,6 @@ const es = {
     oldStyle: 'Romana clásica',
     times: 'Times',
     mono: 'Monoespaciada',
-    typewriter: 'Máquina de escribir',
   },
   headingStyle: 'Adorno de los encabezados 2',
   headingStyles: {
@@ -138,6 +138,7 @@ const en: StudioDictionary = {
   basicDesign: 'Basic, no ornaments',
   colors: 'Colors',
   colorHint: 'Accepts #hex, rgb() and hsl().',
+  nightHint: 'This theme has other colors when the app is dark. If you change one, it will always use these.',
   colorInvalid: 'Not a valid color.',
   pickColor: (name) => `${name}: pick color`,
   colorNames: {
@@ -170,7 +171,6 @@ const en: StudioDictionary = {
     oldStyle: 'Old style',
     times: 'Times',
     mono: 'Monospaced',
-    typewriter: 'Typewriter',
   },
   headingStyle: 'Level 2 heading decoration',
   headingStyles: { bar: 'Side bar', line: 'Bottom line', plain: 'None' },

@@ -35,6 +35,8 @@ export function interpolate(
   return start[to] + ratio * (end[to] - start[to]);
 }
 
+const isText = (block: Element | null) => block?.firstElementChild?.tagName === 'P';
+
 /** Último índice cuyo valor no supera `target`. `valueAt` debe ser creciente. */
 function lastIndexUpTo(length: number, target: number, valueAt: (index: number) => number): number {
   let low = 0;
@@ -80,7 +82,10 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
     element.scrollTop > 0 && element.scrollTop + element.clientHeight >= element.scrollHeight - 1;
 
   // Las notas al pie se muestran al final aunque se definan antes: no sirven de ancla.
-  const blocks = content.children;
+  // Repartidos en columnas, los párrafos seguidos no van de arriba abajo: solo cuenta el primero.
+  const blocks = content.matches('[data-design="imprenta"]')
+    ? [...content.children].filter((block) => !(isText(block) && isText(block.previousElementSibling)))
+    : content.children;
   const count = blocks.length - (content.querySelector(':scope > :last-child .md-footnotes') ? 1 : 0);
   const lineAt = (index: number) => Number(blocks[index]?.getAttribute('data-line'));
   const topOf = (element: Element | undefined) =>

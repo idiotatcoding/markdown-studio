@@ -7,6 +7,7 @@ import { dictionaries } from '../i18n';
 import { editorPhrases } from '../i18n/editorPhrases';
 import type { Locale } from '../types';
 import { activeEditor, isExternal, readOnlyEditor } from './activeEditor';
+import { codeLines } from './codeLines';
 import { formatKeymap } from './commands';
 import { type Extras, extrasFor, gfm, gfmWith } from './markdownLanguage';
 import { focusMode, typewriterMode } from './modes';
@@ -37,13 +38,19 @@ const SEARCH_DELAY = 500;
 export const EDITOR_HELP_ID = 'editor-help';
 
 const highlight = HighlightStyle.define([
-  { tag: tags.heading, color: 'var(--syntax-heading)', fontWeight: '700' },
+  { tag: tags.heading, fontWeight: '700' },
   { tag: tags.strong, fontWeight: '700' },
   { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
-  { tag: [tags.link, tags.url], color: 'var(--syntax-link)' },
-  { tag: tags.monospace, color: 'var(--syntax-code)' },
-  { tag: [tags.quote, tags.processingInstruction, tags.meta], color: 'var(--text-muted)' },
+  // El texto de un enlace es parte de la frase. Su dirección, no.
+  { tag: tags.link, color: 'var(--text)' },
+  { tag: tags.monospace, fontFamily: 'var(--font-mono)', fontSize: '0.9em' },
+  // Las marcas de Markdown quedan en segundo plano, también dentro de un título.
+  {
+    tag: [tags.processingInstruction, tags.meta, tags.url],
+    color: 'var(--text-muted)',
+    fontWeight: '400',
+  },
   // Código: los mismos colores que las clases `tok-*` de la vista previa.
   { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: 'var(--syntax-keyword)' },
   { tag: [tags.string, tags.regexp, tags.special(tags.string)], color: 'var(--syntax-string)' },
@@ -60,16 +67,21 @@ function appearance(dark: boolean): Extension {
   return EditorView.theme(
     {
       '&': { height: '100%', color: 'var(--text)', backgroundColor: 'var(--surface)' },
-      '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.65' },
-      '.cm-content': { caretColor: 'var(--accent)', padding: '16px 0' },
-      '.cm-cursor': { borderLeftColor: 'var(--accent)' },
+      '.cm-scroller': { fontFamily: 'var(--md-body-font)', lineHeight: '1.75' },
+      '.cm-content': { caretColor: 'var(--accent)', padding: '40px 0' },
+      // El margen va en las líneas: se puede pulsar en él y la selección no lo pinta.
+      '.cm-line': { padding: '0 max(16px, (100% - 540px) / 2)' },
+      '.cm-code': { fontFamily: 'var(--font-mono)', fontSize: '0.9em' },
+      '.cm-code *': { fontSize: 'inherit' },
+      '.cm-cursor': { borderLeft: '2px solid var(--accent)' },
       '.cm-placeholder': { color: 'var(--text-muted)' },
       '.cm-gutters': {
         color: 'var(--text-muted)',
         backgroundColor: 'var(--surface)',
-        borderRight: '1px solid var(--border)',
+        border: '0',
+        paddingLeft: '6px',
       },
-      '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--active-line)' },
+      '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'transparent' },
       '.cm-panels': { color: 'var(--text)', backgroundColor: 'var(--surface-subtle)' },
     },
     { dark },
@@ -228,6 +240,7 @@ function createState(props: Props, compartments: Compartments, text: string): Ed
       compartments.language.of(gfm()),
       grammarsOnDemand(compartments.language),
       syntaxHighlighting(highlight),
+      codeLines,
       EditorView.lineWrapping,
       compartments.locale.of(localized(locale)),
       compartments.appearance.of(appearance(dark)),
@@ -272,11 +285,19 @@ export function MarkdownEditor(props: Props) {
       state: latest === text ? state : createState(props, initial.compartments, latest),
     });
     view.current = editor;
+    // Con la letra del tema cambia el alto de las líneas, y CodeMirror no se entera.
+    const measure = () => {
+      editor.requestMeasure();
+    };
+    // jsdom no tiene fuentes.
+    const fonts = document.fonts as FontFaceSet | undefined;
+    fonts?.addEventListener('loadingdone', measure);
     if (selection) {
       editor.dispatch({ effects: EditorView.scrollIntoView(selection.from, { y: 'center' }) });
     }
     fresh.current = true;
     return () => {
+      fonts?.removeEventListener('loadingdone', measure);
       editor.destroy();
       view.current = null;
     };

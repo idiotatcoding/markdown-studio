@@ -52,13 +52,13 @@ const declarations = (theme: DocumentTheme): string =>
 export const fileCss = (theme: DocumentTheme, text: PageText, fonts = ''): string => `${fonts}
 :root { ${declarations(theme)} }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; padding: 40px 20px; background: var(--surface); }
+body { margin: 0; padding: 40px 20px; background: var(--surface); container-type: inline-size; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 ${sheet(theme)}${pageCss(theme, text)}`;
 
 /** En pantalla ocupa su sitio sin verse: así se cargan las fuentes antes de imprimir. */
 export const printCss = (theme: DocumentTheme, text: PageText): string => `
-.print-root { ${declarations(theme)} }
+.print-root { container-type: inline-size; ${declarations(theme)} }
 ${sheet(theme)}${pageCss(theme, text)}
 @media screen {
   .print-root { position: fixed; top: 0; left: 0; width: 180mm; visibility: hidden; pointer-events: none; }

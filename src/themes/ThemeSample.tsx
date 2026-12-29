@@ -17,7 +17,9 @@ export function ThemeSample({ theme }: { theme: DocumentTheme }) {
     >
       {/* Solo es una muestra visual: sus encabezados no forman parte de la ventana. */}
       <div className="md-content" data-design={theme.design} inert>
-        <h1>{sample.title}</h1>
+        <h1>
+          <span className="md-title">{sample.title}</span>
+        </h1>
         <p>
           {sample.text} <strong>{sample.bold}</strong>, <a href="#muestra">{sample.link}</a>{' '}
           {sample.and} <code>{sample.code}</code>.

@@ -90,34 +90,40 @@ importers:
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0(supports-color@7.2.0))
-      '@fontsource-variable/bricolage-grotesque':
+      '@fontsource-variable/hanken-grotesk':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/jetbrains-mono':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/libre-franklin':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/mona-sans':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/noto-serif-display':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/source-serif-4':
         specifier: ^6.0.2
         version: 6.0.2
-      '@fontsource-variable/eb-garamond':
+      '@fontsource-variable/stix-two-text':
         specifier: ^6.0.1
         version: 6.0.1
-      '@fontsource-variable/familjen-grotesk':
+      '@fontsource/anton':
         specifier: ^6.0.1
         version: 6.0.1
-      '@fontsource-variable/martian-mono':
-        specifier: ^6.0.2
-        version: 6.0.2
-      '@fontsource-variable/overpass':
-        specifier: ^6.0.1
-        version: 6.0.1
-      '@fontsource-variable/overpass-mono':
-        specifier: ^6.0.1
-        version: 6.0.1
-      '@fontsource-variable/piazzolla':
-        specifier: ^6.0.2
-        version: 6.0.2
-      '@fontsource-variable/sometype-mono':
+      '@fontsource/courier-prime':
         specifier: ^6.0.0
         version: 6.0.0
-      '@fontsource/b612':
+      '@fontsource/dm-mono':
         specifier: ^6.0.0
         version: 6.0.0
-      '@fontsource/im-fell-double-pica':
+      '@fontsource/permanent-marker':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/special-gothic-condensed-one':
         specifier: ^6.0.0
         version: 6.0.0
       '@lhci/cli':
@@ -858,35 +864,41 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/bricolage-grotesque@6.0.2':
-    resolution: {integrity: sha512-anH/jB2zlIkEzkBE07wU9T3EwfdQudh3GYjXM2DByU2auQXc/zYytE9rl4rl8hiA/tp060EgmiDY1SodbKJQDg==}
+  '@fontsource-variable/hanken-grotesk@6.0.1':
+    resolution: {integrity: sha512-UEqBEkKoF7NM4wkTRtBJYsZAXkqSqa38mwwrQ0dY69eccSXn4m52SxEp7fPezRdn1u93+sv7DgLQHWBJQClyEg==}
 
-  '@fontsource-variable/eb-garamond@6.0.1':
-    resolution: {integrity: sha512-jmKEWk932tM52jyWAQGac0qsMrv6vAqNKAbPYi9N3gTGbd7u63MzBMzx6xrwiL9z6SFrjML23rdnxY0rbHggxA==}
+  '@fontsource-variable/jetbrains-mono@6.0.1':
+    resolution: {integrity: sha512-pEUszzkFWBr/FrxImOcZTdfCiTFD1iZZzgQUfz78UpTJdCBpvJvixxseHjzBzlwPRW31JtKlJ8xT7jCurnUqOg==}
 
-  '@fontsource-variable/familjen-grotesk@6.0.1':
-    resolution: {integrity: sha512-fvXlAYb8KmmoxuDZdSZJ9cbRkh74eoymKKFHz4VouejAL5Ajvpas4pgMWZWe8DaMO/dWox9M2/0zP0nBIqzexg==}
+  '@fontsource-variable/libre-franklin@6.0.1':
+    resolution: {integrity: sha512-kLVYifnqBSf6GPcdcM8v1CA1JLsaqHoQAaar7bwiL/kYpeYC4kZ7RV4Q3Y/fp2zOR3NGRpd+69AjT7razRR9Xg==}
 
-  '@fontsource-variable/martian-mono@6.0.2':
-    resolution: {integrity: sha512-ch5HpZ3BIAAxg6IOJYUD5di6KfloA15HppLGjx0HaQLbPZ8TF21yaIxvWXdwuRzhKA/s/XO2sTY4jdFRxDFPZQ==}
+  '@fontsource-variable/mona-sans@6.0.1':
+    resolution: {integrity: sha512-hYYj+Dg5VX/gN7OEiTF6c8zpXCpZwbE3GyNQmvFQLCklv4TkeqW7G29jyZ1vS9cE8f39Ff1Wt5U4RhCCerQkug==}
 
-  '@fontsource-variable/overpass-mono@6.0.1':
-    resolution: {integrity: sha512-5hs+nTgDwHO2eQR7DfAVVoFGJdUM4hiBqmkA9dyiiRtR2NRndFR00ysMIoyIRiKxatnr6apXeqi1jHau3jDP+w==}
+  '@fontsource-variable/noto-serif-display@6.0.1':
+    resolution: {integrity: sha512-C/g9kh9Kqe4ZtGmjWQedtOd8GAOqqGEMDhEpumrbv8LqcjIlFAw1R2EJK0ICb5083Sh1lph5rNFv04nEKJRefQ==}
 
-  '@fontsource-variable/overpass@6.0.1':
-    resolution: {integrity: sha512-sjei0Kxlg7nYrAG/U6xpIMAlDzVMK3+lhszmNDREHX2LN38u/v3tbcydz/Jtdywfd+FUp7iGlzvXYpFnPBYEQw==}
+  '@fontsource-variable/source-serif-4@6.0.2':
+    resolution: {integrity: sha512-5sg7AUyv+h+nOM1vFmr1v/lq0Ud/8oAImPRlL1qVR3TclKjmrzzVEszwJE5h8dxaBdupsZ21+2ZoQLvtdOvbnA==}
 
-  '@fontsource-variable/piazzolla@6.0.2':
-    resolution: {integrity: sha512-nYdAAc0dtE2E8vVth2pnMBgYdCCAKLaRxbFGaP5r/DDYgNoTrP7/xoqn+5Nr9J0f6vVgQUx0ZBb/SYjy19m+Qg==}
+  '@fontsource-variable/stix-two-text@6.0.1':
+    resolution: {integrity: sha512-yyBMgTdW9xRSU2XV1Lb9B+rXPLAHvO+LnC0wnqPoFoC8kmtnXs3ZmX8purH/7CB3TIMisSQLQEn7wi8Pc7khFQ==}
 
-  '@fontsource-variable/sometype-mono@6.0.0':
-    resolution: {integrity: sha512-sV8pi0n9w2R4rWgFUX0E3o35HA3MT9WpzXwjSJqqYmeu8pVL3c+QkN+abXWN3FFUHZkyrWkleMX4Pj+jRR3riw==}
+  '@fontsource/anton@6.0.1':
+    resolution: {integrity: sha512-Q4ARCWar+8SAZU9pR9jDArUT/jvcDAvuZdZc9BcHxGLscmwXAFpMdpivMuQ9eA/sFTdXKPLs6mbZA3HGMhDrcA==}
 
-  '@fontsource/b612@6.0.0':
-    resolution: {integrity: sha512-5MpkBeiPvAoOPDEYiV8AeP++tzeDTpI5w6qJCjQln9OxB43GnrOh3BnhtM6pI2Z0Xv3p01+qlM4tmNHeSCzi/Q==}
+  '@fontsource/courier-prime@6.0.0':
+    resolution: {integrity: sha512-XsQRKUyDvMLJbXp1El3ZxzwARaiViGvYIQeVVuacFrWVNzi0pHLAXynsFbKaPK0kzXC8LcyeUpDuJwBjYKAoFA==}
 
-  '@fontsource/im-fell-double-pica@6.0.0':
-    resolution: {integrity: sha512-zfnWlMlCuAqcFYLNYw4VU0N1Wv+tE2UivP/2S8iu+ZCXHoG/Hmi7WCowjeFOolypa5l/pSelHO2imFDUR9gNrg==}
+  '@fontsource/dm-mono@6.0.0':
+    resolution: {integrity: sha512-knmW0cowFabJA93RJrzMz5rxobl29d4GfeU96w6DgW8zLBSgFMhj+qe/+BXs7lhRq2GrVwQXBwp7LncI6LGOkg==}
+
+  '@fontsource/permanent-marker@6.0.0':
+    resolution: {integrity: sha512-2meK1nC2V1ibe1adZoaxQMtqJkQbJ/QdUjUEyq+l2vRwbm7jKfNUWmhqfjuiWgS0JPsiqZ7lZvdHG0aQPwQdFQ==}
+
+  '@fontsource/special-gothic-condensed-one@6.0.0':
+    resolution: {integrity: sha512-I8uuuOJR1EEjCqmSk1HjMYJx61BxSGJfyCHffvL0lmTcsHExeQ7tXXVCJRdl2CE18A9YN1lU0mFwUY8YVw+7eQ==}
 
   '@formatjs/fast-memoize@3.1.8':
     resolution: {integrity: sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA==}
@@ -5187,25 +5199,29 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource-variable/bricolage-grotesque@6.0.2': {}
+  '@fontsource-variable/hanken-grotesk@6.0.1': {}
 
-  '@fontsource-variable/eb-garamond@6.0.1': {}
+  '@fontsource-variable/jetbrains-mono@6.0.1': {}
 
-  '@fontsource-variable/familjen-grotesk@6.0.1': {}
+  '@fontsource-variable/libre-franklin@6.0.1': {}
 
-  '@fontsource-variable/martian-mono@6.0.2': {}
+  '@fontsource-variable/mona-sans@6.0.1': {}
 
-  '@fontsource-variable/overpass-mono@6.0.1': {}
+  '@fontsource-variable/noto-serif-display@6.0.1': {}
 
-  '@fontsource-variable/overpass@6.0.1': {}
+  '@fontsource-variable/source-serif-4@6.0.2': {}
 
-  '@fontsource-variable/piazzolla@6.0.2': {}
+  '@fontsource-variable/stix-two-text@6.0.1': {}
 
-  '@fontsource-variable/sometype-mono@6.0.0': {}
+  '@fontsource/anton@6.0.1': {}
 
-  '@fontsource/b612@6.0.0': {}
+  '@fontsource/courier-prime@6.0.0': {}
 
-  '@fontsource/im-fell-double-pica@6.0.0': {}
+  '@fontsource/dm-mono@6.0.0': {}
+
+  '@fontsource/permanent-marker@6.0.0': {}
+
+  '@fontsource/special-gothic-condensed-one@6.0.0': {}
 
   '@formatjs/fast-memoize@3.1.8': {}
 

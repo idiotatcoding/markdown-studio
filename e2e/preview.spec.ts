@@ -269,8 +269,9 @@ test('en un documento largo, la vista previa se alinea aunque sus alturas sean e
   test.skip(!isWide(page), 'Solo hay dos paneles en escritorio');
   // Bloques de alturas muy distintas, casi todos lejos de la vista.
   const sections = Array.from({ length: 250 }, (_, n) =>
-    `## Sección ${n}\n\n${'párrafo '.repeat(1 + (n % 9) * 12)}\n\n- uno\n- dos`,
+    `## Sección ${n}\n\nTexto ${n}: ${'párrafo '.repeat(1 + (n % 9) * 12)}\n\n- uno ${n}\n- dos ${n}`,
   );
+  const lines = sections.join('\n\n').split('\n').map((line) => line.trim());
   await page.locator('input[type=file]').first().setInputFiles({
     name: 'largo.md',
     mimeType: 'text/markdown',
@@ -278,16 +279,18 @@ test('en un documento largo, la vista previa se alinea aunque sus alturas sean e
   });
   await expect(page.getByRole('heading', { name: 'Sección 249' })).toBeAttached();
   const distance = () =>
-    page.evaluate(() => {
+    page.evaluate((all) => {
       const top = document.querySelector('.cm-scroller')?.getBoundingClientRect().top ?? 0;
-      const line = [...document.querySelectorAll('.cm-lineNumbers .cm-gutterElement')].find(
+      // Cada línea con texto es distinta: se sabe cuál es sin numerarlas.
+      const line = [...document.querySelectorAll('.cm-line')].find(
         (item) => item.getBoundingClientRect().bottom > top + 1 && item.textContent !== '',
       );
       const block = [...document.querySelectorAll('.md-block')].find(
         (item) => item.getBoundingClientRect().bottom > top + 1,
       );
-      return Math.abs(Number(line?.textContent) - 1 - Number(block?.getAttribute('data-line')));
-    });
+      const number = all.indexOf(line?.textContent.trim() ?? '');
+      return Math.abs(number - Number(block?.getAttribute('data-line')));
+    }, lines);
   for (const part of [0.5, 0.8, 0.3]) {
     await page.locator('.cm-scroller').evaluate((element, fraction) => {
       element.scrollTop = element.scrollHeight * fraction;

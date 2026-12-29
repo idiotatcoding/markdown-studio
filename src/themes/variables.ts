@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
-import type { DocumentTheme, ThemeDesign } from '../types';
+import type { DocumentTheme, ThemeColors, ThemeDesign } from '../types';
 import { isDark, mix, readable } from './color';
+import { EXTRA_FONT } from './fonts';
 
 interface Palette {
   keyword: string;
@@ -44,73 +45,27 @@ const DARK: Palette = {
   focus: '#6ba6ff',
 };
 
-/** Cada estructura cambia los que no van con su idea. */
-const PALETTES: Record<ThemeDesign, Partial<Palette>> = {
-  // El panel de horarios, en ámbar. Los avisos siguen los colores de la señalización.
-  anden: {
-    keyword: '#ffbf47',
-    string: '#7fe0b5',
-    number: '#ffe0a3',
-    type: '#9ad7ff',
-    name: '#ffffff',
-    note: '#0b4ea2',
-    tip: '#00694b',
-    important: '#6a2c91',
-  },
-  // Pigmentos de la época: bermellón, azurita, cardenillo y ocre.
-  rubrica: {
-    keyword: '#a32a14',
-    string: '#2c6350',
-    number: '#7d5200',
-    type: '#7a2b52',
-    name: '#28487a',
-    note: '#28487a',
-    tip: '#2c6350',
-    important: '#7a2b52',
-    warning: '#7d5200',
-    caution: '#a32a14',
-  },
-  // Solo hay dos tintas.
-  bitono: {
-    keyword: '#b0105c',
-    string: '#4a58ad',
-    number: '#b0105c',
-    type: '#1c2a86',
-    name: '#1c2a86',
-    note: '#1c2a86',
-    tip: '#1c2a86',
-    important: '#1c2a86',
-    warning: '#b0105c',
-    caution: '#b0105c',
-  },
-  // Lápices de corrección sobre el azul.
-  cianotipo: {
-    keyword: '#a9d3f5',
-    string: '#ffe08a',
-    number: '#ffc49b',
-    type: '#a6ecd4',
-    name: '#ffffff',
-    note: '#cfe6fb',
-    tip: '#a6ecd4',
-    important: '#ffe08a',
-    warning: '#ffc46b',
-    caution: '#ffb0a3',
-  },
-  // Sin azules: velarían el papel.
-  revelado: {
-    keyword: '#ff8263',
-    string: '#e9bd72',
-    number: '#ffb08c',
-    type: '#e0a3a0',
-    name: '#ffe4d6',
-    note: '#ffc9b3',
-    tip: '#d9c07c',
-    important: '#ff9a7a',
-    warning: '#ffb938',
-    caution: '#ff6f55',
-    focus: '#ffb08c',
-  },
-};
+/** El único color de Alternativo. Sobre papel claro solo sirve de fondo. */
+const HIGHLIGHTER = '#ffee00';
+
+/** Los temas con estructura se escriben con su tinta: solo cambia lo que hay que distinguir. */
+function inks({ text, accent, codeBackground, codeText }: ThemeColors, design: ThemeDesign) {
+  // Donde el código va en negativo, el fluorescente se lee bien.
+  const strong = design === 'alternativo' && isDark(codeBackground) ? HIGHLIGHTER : accent;
+  return {
+    note: text,
+    tip: text,
+    important: text,
+    keyword: design === 'suizo' || design === 'alternativo' ? strong : codeText,
+    string: mix(codeText, codeBackground, 0.3),
+    number: codeText,
+    type: codeText,
+    name: codeText,
+    warning: accent,
+    caution: accent,
+    focus: accent,
+  };
+}
 
 /**
  * Variables de CSS de un tema. Redefinen las de la aplicación dentro de la vista previa, así que
@@ -123,7 +78,7 @@ export function themeVariables({
   design,
 }: DocumentTheme): Record<string, string> {
   const { background, text, codeBackground } = colors;
-  const own = design ? PALETTES[design] : {};
+  const own = design ? inks(colors, design) : {};
   const page = { ...(isDark(background) ? DARK : LIGHT), ...own };
   const code = { ...(isDark(codeBackground) ? DARK : LIGHT), ...own };
   const subtle = mix(background, text, 0.04);
@@ -154,6 +109,12 @@ export function themeVariables({
     '--syntax-comment': syntax(mix(colors.codeText, codeBackground, 0.35)),
     '--md-heading': colors.heading,
     '--md-link': colors.link,
+    ...(design === 'alternativo'
+      ? {
+          '--highlighter': HIGHLIGHTER,
+          '--md-link-line': isDark(background) ? HIGHLIGHTER : colors.link,
+        }
+      : {}),
     '--md-code-background': codeBackground,
     '--md-code-text': colors.codeText,
     '--md-quote-border': colors.quoteBorder,
@@ -161,6 +122,7 @@ export function themeVariables({
     '--md-body-font': typography.bodyFont,
     '--md-heading-font': typography.headingFont,
     '--font-mono': typography.codeFont,
+    ...(design && EXTRA_FONT[design] ? { '--md-extra-font': EXTRA_FONT[design] } : {}),
     '--md-font-size': `${typography.fontSize}px`,
     '--md-line-height': String(typography.lineHeight),
     '--md-max-width': `${typography.maxWidth}px`,
@@ -168,6 +130,15 @@ export function themeVariables({
     '--md-h2-indent': headingStyle === 'bar' ? '12px' : '0px',
     '--md-h2-line': headingStyle === 'line' ? '1px' : '0px',
   };
+}
+
+/** En la zona de escritura el código va sobre el papel, sin su fondo. */
+export function editorVariables(theme: DocumentTheme): Record<string, string> {
+  const { background, text } = theme.colors;
+  return themeVariables({
+    ...theme,
+    colors: { ...theme.colors, codeBackground: background, codeText: text },
+  });
 }
 
 /** Las mismas variables para el `style` de React, que escribe las propiedades de otra forma. */
@@ -183,8 +154,9 @@ export interface DiagramColors {
 }
 
 /** Variables del tema `base` de Mermaid, que calcula a partir de ellas las que faltan. */
-export function diagramColors({ colors, typography }: DocumentTheme): DiagramColors {
-  const { background, text, heading, accent } = colors;
+export function diagramColors({ colors, typography, design }: DocumentTheme): DiagramColors {
+  const { background, text, heading } = colors;
+  const accent = design ? text : colors.accent;
   const node = mix(background, accent, 0.14);
   const line = readable(accent, background, 3);
   return {

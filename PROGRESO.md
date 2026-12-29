@@ -82,10 +82,11 @@
 
 ## Cinco temas propios
 
-- Andén, Rúbrica, Bitono, Cianotipo y Revelado sustituyen a los 18 anteriores. Cambian la estructura, no solo los colores, y llevan sus fuentes, también en el `.html` exportado.
+- Cuaderno suizo, Grotesco, Mínimo, Imprenta y Alternativo sustituyen a los 18 anteriores. Se eligieron sobre una vista previa antes de programarlos, y llevan sus fuentes, también en el `.html` exportado.
+- Cada tema tiene versión de día y de noche, que sigue el tema claro u oscuro de la aplicación.
+- La zona de escritura usa la letra y el papel del tema, sin números de línea y con las marcas de Markdown en segundo plano.
 - Los documentos con un tema retirado se ven con el más parecido y conservan el dato original.
 - Los temas propios pueden partir de cualquiera de las cinco estructuras. Los que ya existían no cambian.
-- Los diagramas y los colores del código siguen la paleta de cada tema.
 - [ADR 0011](docs/adr/0011-temas-propios.md), con la valoración de los anteriores y las decisiones.
 
 ## Pendiente

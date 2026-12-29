@@ -32,6 +32,7 @@ export const saveTheme = (fields: ThemeFields, id?: string): Promise<DocumentThe
       ...(fields.design ? { design: fields.design } : {}),
       headingStyle: fields.headingStyle,
       colors: fields.colors,
+      ...(fields.night ? { night: fields.night } : {}),
       typography: fields.typography,
       id: id ?? crypto.randomUUID(),
     };

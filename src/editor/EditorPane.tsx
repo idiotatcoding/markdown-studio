@@ -1,12 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { session, useReadOnly } from '../documents/session';
 import { useI18n } from '../i18n';
 import { getDraftText, setDraftSource, setDraftText, useDraftText } from '../state/draft';
 import { usePreferences } from '../state/preferences';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ErrorNotice } from '../ui/ErrorNotice';
+import { lazyComponent } from '../ui/lazy';
 import { setEditorFailed } from './activeEditor';
 import { EDITOR_HELP_ID, MarkdownEditor } from './MarkdownEditor';
+
+const EditorTheme = lazyComponent(() => import('../themes/EditorTheme'));
 
 /** Editor de emergencia: escribe en el mismo borrador, así que no se pierde texto. */
 function EditorFallback({ readOnly, onRetry }: { readOnly: boolean; onRetry: () => void }) {
@@ -37,12 +40,17 @@ export function EditorPane({ dark, hidden }: { dark: boolean; hidden: boolean })
   const { locale, focusMode, typewriterMode } = usePreferences();
   const { epoch, selection } = session.use();
   const readOnly = useReadOnly();
+  const [darkPaper, setDarkPaper] = useState<boolean | null>(null);
   // Se oculta sin desmontar para conservar cursor, scroll e historial.
   return (
     <section className="pane pane-editor" aria-label={t.viewEditor} hidden={hidden}>
       <p id={EDITOR_HELP_ID} hidden>
         {t.a11yTab}
       </p>
+      {/* Sin él se escribe con el aspecto del tema por defecto. */}
+      <ErrorBoundary fallback={() => null}>
+        <EditorTheme onDark={setDarkPaper} />
+      </ErrorBoundary>
       <ErrorBoundary fallback={(retry) => <EditorFallback readOnly={readOnly} onRetry={retry} />}>
         <MarkdownEditor
           key={epoch}
@@ -51,7 +59,7 @@ export function EditorPane({ dark, hidden }: { dark: boolean; hidden: boolean })
           getInitialText={getDraftText}
           onChange={setDraftSource}
           locale={locale}
-          dark={dark}
+          dark={darkPaper ?? dark}
           focus={focusMode}
           typewriter={typewriterMode}
         />

@@ -8,6 +8,7 @@ import { assetUrl, onAssetsAdded } from '../storage/assets';
 import type { DiagramColors } from '../themes/variables';
 import { showBrokenImage } from './brokenImage';
 import { highlightInto } from './highlightCode';
+import { wrapTitles } from './title';
 import { CopyAnchor, CopyCode, Diagram, Formula } from './widgets';
 
 /** Hueco del HTML saneado donde React dibuja un control o un contenido generado. */
@@ -99,6 +100,7 @@ function prepare(root: Element): Slot[] {
     slots.push({ host: button, render: () => <CopyAnchor slug={slug} heading={text} /> });
   }
 
+  wrapTitles(root);
   root.querySelectorAll('img').forEach(prepareImage);
   return slots;
 }

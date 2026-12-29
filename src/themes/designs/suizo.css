@@ -1,0 +1,103 @@
+/*
+ * Cuaderno suizo. Una retícula de cuatro y once partes: los títulos cuelgan a la izquierda y el
+ * texto va a la derecha, todo sobre la misma línea base. Una familia, tres tamaños y un rojo.
+ */
+.md-content[data-design='suizo'] {
+  column-gap: 24px;
+
+  h1 {
+    margin-bottom: calc(var(--line) * 2);
+    font-size: min(3.53em, 13cqi);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.035em;
+  }
+
+  /* Entradilla: solo si el documento empieza por su título. */
+  > h1:first-child + p,
+  > .md-block:first-child:has(> h1) + .md-block > p {
+    font-size: 1.294em;
+    line-height: 1.36;
+    letter-spacing: -0.01em;
+  }
+
+  :is(h2, h3) {
+    margin-bottom: 4px;
+    font-size: 1em;
+    line-height: inherit;
+    letter-spacing: -0.005em;
+  }
+
+  h3 {
+    font-weight: 400;
+  }
+
+  > :is(h2, .md-block:has(> .md-heading)) {
+    margin-top: var(--line);
+  }
+
+  a {
+    text-decoration-thickness: 1px;
+  }
+
+  ol > li::before {
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  ul > li::marker {
+    color: var(--accent);
+  }
+
+  blockquote {
+    font-size: 1.647em;
+    font-weight: 700;
+    line-height: 1.143;
+    letter-spacing: -0.02em;
+  }
+
+  tbody tr {
+    border-top: 1px solid var(--md-table-border);
+  }
+
+  thead th {
+    padding-top: 0;
+  }
+
+  pre {
+    font-size: 0.8235em;
+  }
+
+  @container (min-width: 420px) {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 11fr);
+
+    > * {
+      grid-column: 2;
+    }
+
+    > :is(h1, .md-block:has(> h1)) {
+      grid-column: 1 / -1;
+    }
+
+    > :is(h2, h3, .md-block:has(> :is(.md-heading, h3))) {
+      grid-column: 1;
+    }
+
+    /* Lo que sigue a una sección baja con ella. */
+    > :is(h2, .md-block:has(> .md-heading)) + * {
+      margin-top: var(--line);
+    }
+
+    :is(h2, h3) {
+      margin-bottom: var(--line);
+    }
+  }
+
+  /* El título comparte fila con su texto: si no se pudiera partir, tampoco se partiría la fila. */
+  @media print {
+    :is(h2, h3) {
+      break-inside: auto;
+      break-after: auto;
+    }
+  }
+}

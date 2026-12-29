@@ -10,7 +10,7 @@ import { fontsFor } from './fonts';
 import { printContent } from './print';
 import { fileCss } from './styles';
 
-const theme = PRESETS.find(({ id }) => id === 'anden') as DocumentTheme;
+const theme = PRESETS.find(({ id }) => id === 'suizo') as DocumentTheme;
 const { respond } = TestWorker;
 const page = (n: string, total: string) => `"Página " ${n} " de " ${total}`;
 
@@ -120,10 +120,10 @@ describe('contenido exportado', () => {
 describe('estructura y fuentes del tema', () => {
   it('el documento lleva la estructura y el archivo, solo la suya', async () => {
     const { main } = await build('# Uno');
-    expect(main.dataset.design).toBe('anden');
+    expect(main.dataset.design).toBe('suizo');
     const css = fileCss(theme, { title: '', page });
-    expect(css).toContain("[data-design='anden']");
-    expect(css).not.toContain("[data-design='rubrica']");
+    expect(css).toContain("[data-design='suizo']");
+    expect(css).not.toContain("[data-design='imprenta']");
   });
 
   it('incrusta las fuentes que usa el documento y, si no puede, sigue sin ellas', async () => {

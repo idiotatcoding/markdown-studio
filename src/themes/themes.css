@@ -55,13 +55,16 @@
   transform-origin: 0 0;
   text-align: left;
   background-color: var(--surface);
+  container-type: inline-size;
 }
 
 .theme-name {
-  display: block;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .theme-check {
@@ -192,6 +195,7 @@
   border-radius: 10px;
   color: var(--text);
   background: var(--surface);
+  container-type: inline-size;
 }
 
 .theme-footer {

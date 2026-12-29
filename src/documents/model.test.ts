@@ -46,7 +46,7 @@ describe('filtros', () => {
   const doc = (fields: Partial<DocumentSummary>): DocumentSummary => ({
     id: fields.nombre ?? '',
     nombre: '',
-    temaId: 'anden',
+    temaId: 'suizo',
     carpeta: '',
     etiquetas: [],
     favorito: false,

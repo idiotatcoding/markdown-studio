@@ -165,6 +165,7 @@ function Fields({
       <fieldset className="theme-group">
         <legend>{s.colors}</legend>
         <p className="hint">{s.colorHint}</p>
+        {theme.night && <p className="hint">{s.nightHint}</p>}
         <div className="theme-colors">
           {COLOR_FIELDS.map((field) => (
             <ColorField
@@ -172,7 +173,9 @@ function Fields({
               label={s.colorNames[field]}
               value={colors[field]}
               onChange={(color) => {
-                onChange({ ...theme, colors: { ...colors, [field]: color } });
+                const next = { ...theme, colors: { ...colors, [field]: color } };
+                delete next.night;
+                onChange(next);
               }}
             />
           ))}

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { DEFAULT_THEME } from '../documents/model';
 import { library } from '../documents/library';
 import { session } from '../documents/session';
 import { useEditor } from '../editor/activeEditor';
@@ -9,8 +8,7 @@ import { useNavigationI18n } from '../i18n/navigation';
 import { createResolver, followLink } from '../navigation/links';
 import { WIKI_PREFIX } from '../renderer/wikiLinks';
 import '../themes/install';
-import { customThemes } from '../themes/library';
-import { resolveTheme } from '../themes/presets';
+import { useDocumentTheme, useVariables } from '../themes/useDocumentTheme';
 import { diagramColors, themeVariables } from '../themes/variables';
 import { goToAnchor } from './anchor';
 import { lineOf, SCROLLABLE } from './blocks';
@@ -82,27 +80,13 @@ export default function Preview({ active, split }: Props) {
   const source = useRef('');
   const refocusLine = useRef<number | null>(null);
   const { view } = useEditor();
-  const custom = customThemes.use();
-  const { doc } = session.use();
-  const temaId = doc?.temaId ?? DEFAULT_THEME;
-  const folder = doc?.carpeta ?? '';
+  const folder = session.use().doc?.carpeta ?? '';
   const { docs } = library.use();
   const resolve = useMemo(() => createResolver(docs), [docs]);
-  const theme = useMemo(() => resolveTheme(temaId, custom ?? []), [temaId, custom]);
+  const { theme, waiting } = useDocumentTheme();
   const colors = useMemo(() => diagramColors(theme), [theme]);
-  // Un tema propio que aún se está leyendo: se espera para no mostrar otro un instante.
-  const waiting = custom === null && theme.id !== temaId;
-
-  // En el panel, para que el fondo del tema llegue a los bordes.
-  useLayoutEffect(() => {
-    const pane = root.current?.closest<HTMLElement>('.pane-preview');
-    if (!pane) return;
-    const variables = Object.entries(themeVariables(theme));
-    for (const [name, value] of variables) pane.style.setProperty(name, value);
-    return () => {
-      for (const [name] of variables) pane.style.removeProperty(name);
-    };
-  }, [theme]);
+  const variables = useMemo(() => themeVariables(theme), [theme]);
+  useVariables(() => root.current?.closest<HTMLElement>('.pane-preview') ?? null, variables);
 
   useLayoutEffect(() => {
     const element = root.current;

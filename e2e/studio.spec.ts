@@ -4,8 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { pasteImage, preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const LIGHT_PRESETS = ['Andén', 'Rúbrica', 'Bitono'];
-const DARK_PRESETS = ['Cianotipo', 'Revelado'];
+const PRESETS = ['Cuaderno suizo', 'Grotesco', 'Mínimo', 'Imprenta', 'Alternativo'];
 const DOCUMENT = `# Informe
 
 ## Sección
@@ -60,7 +59,7 @@ async function openThemes(page: Page) {
   await openMenu(page);
   const section = page.locator('.sidebar-themes');
   if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
-  await expect(page.getByRole('radio', { name: 'Rúbrica' })).toBeAttached();
+  await expect(page.getByRole('radio', { name: 'Imprenta' })).toBeAttached();
 }
 
 async function openExport(page: Page, format: string) {
@@ -90,28 +89,66 @@ test.afterEach(() => {
   expect(problems).toEqual([]);
 });
 
-test('los temas de serie se leen bien y son independientes del tema de la aplicación', async ({
-  page,
-}) => {
+test('los temas de serie se leen y se escriben bien de día y de noche', async ({ page }) => {
   test.skip(!isWide(page), 'El tema es el mismo en cualquier ancho');
-  await page.emulateMedia({ colorScheme: 'dark' });
   await write(page, DOCUMENT);
   await expect(page.locator('.md-diagram svg')).toBeVisible();
   const select = page.getByRole('combobox', { name: 'Tema del documento' });
-  for (const name of [...LIGHT_PRESETS, ...DARK_PRESETS]) {
+  const paper = (pane: string) =>
+    page.locator(pane).evaluate((element) => getComputedStyle(element).backgroundColor);
+  for (const name of PRESETS) {
     await select.selectOption({ label: name });
-    const dark = DARK_PRESETS.includes(name);
-    await expect(page.locator('.pane-preview')).toHaveCSS('color-scheme', dark ? 'dark' : 'light');
-    await expectNoViolations(page, '.pane-preview');
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const pane of ['.pane-preview', '.pane-editor']) {
+        await expect(page.locator(pane)).toHaveCSS('color-scheme', colorScheme);
+        await expectNoViolations(page, pane);
+      }
+      expect(await paper('.pane-editor')).toBe(await paper('.pane-preview'));
+    }
   }
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('.cm-scroller')).toHaveCSS('font-family', /Courier Prime/);
   await pressMod(page, 's');
   await page.reload();
-  await expect(select).toHaveValue('revelado');
+  await expect(select).toHaveValue('alternativo');
   // La miniatura del tema en uso queda a la vista, aunque sea la última.
   const section = page.locator('.sidebar-themes');
   if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
-  await expect(page.locator('.theme-option', { hasText: 'Revelado' })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.theme-option', { hasText: 'Alternativo' })).toBeInViewport({ ratio: 1 });
+});
+
+test('Imprenta va en dos columnas si caben y no descoloca el scroll', async ({ page }) => {
+  test.skip(!isWide(page), 'En el móvil va en una');
+  const sections = Array.from({ length: 40 }, (_, n) =>
+    `## Sección ${n}\n\n${`${'párrafo '.repeat(50)}\n\n`.repeat(4)}`,
+  );
+  await write(page, sections.join(''));
+  await page.getByRole('combobox', { name: 'Tema del documento' }).selectOption({ label: 'Imprenta' });
+  const preview = page.locator('.pane-preview');
+  const columns = () =>
+    preview.evaluate((pane) => {
+      const blocks = [...pane.querySelectorAll('.md-block')].slice(1, 5);
+      return new Set(blocks.map((block) => Math.round(block.getClientRects()[0]?.left ?? 0))).size;
+    });
+  await expect.poll(columns).toBe(2);
+  // El mismo apartado arriba en los dos paneles, aunque los párrafos vuelvan a subir.
+  const top = (pane: string, items: string) =>
+    page.locator(pane).evaluate((element, selector) => {
+      const edge = element.getBoundingClientRect().top + 80;
+      const passed = [...element.querySelectorAll(selector)].filter(
+        (item) => /Sección/.test(item.textContent) && item.getBoundingClientRect().top <= edge,
+      );
+      return Number(/\d+/.exec(passed.at(-1)?.textContent ?? '')?.[0] ?? -1);
+    }, items);
+  await page.waitForTimeout(500);
+  for (const part of [0.5, 0.8, 0.3]) {
+    await page.locator('.cm-scroller').evaluate((element, fraction) => {
+      element.scrollTop = element.scrollHeight * fraction;
+    }, part);
+    await expect
+      .poll(async () => Math.abs((await top('.cm-scroller', '.cm-line')) - (await top('.pane-preview', 'h2'))))
+      .toBeLessThanOrEqual(1);
+  }
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -176,7 +213,7 @@ test('un tema propio se guarda, se exporta, se importa y se elimina', async ({ p
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await openMenu(page);
-  await expect(page.locator('.sidebar-themes summary')).toHaveText('Tema: Andén');
+  await expect(page.locator('.sidebar-themes summary')).toHaveText('Tema: Cuaderno suizo');
   await openThemesIfClosed(page);
   await page.locator('.theme-option', { hasText: 'Propio' }).click();
   await expect(page.locator('.sidebar-themes summary')).toHaveText('Tema: Propio');

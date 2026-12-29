@@ -13,6 +13,11 @@ interface Anchor {
 const SUPPRESSED_FOR = 200;
 const USER_DISTANCE = 100;
 const SETTLE_AFTER = 150;
+/**
+ * Los bloques lejanos tienen una altura estimada (`content-visibility`). Al llegar a ellos se calcula
+ * la real en los fotogramas siguientes, y hay que volver a alinear.
+ */
+const ALIGN_FRAMES = 3;
 
 /** Interpola entre las dos anclas que rodean `value`. `anchors` crece en ambos campos. */
 export function interpolate(
@@ -106,10 +111,22 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
   // El texto empieza algo por debajo del borde del panel (relleno superior).
   const padding = () => view.documentPadding.top;
 
-  // Si los dos se mueven en el mismo fotograma, un salto en uno gana a la corrección del otro.
-  const fromEditor = () => {
-    handled.set(editor, editor.scrollTop);
-    if (count === 0 || suppressed(editor) || jumped(preview)) return;
+  let frame = 0;
+  /** Panel que se está alineando: sus cambios de posición no son de la persona. */
+  let aligning: HTMLElement | null = null;
+  const align = (target: HTMLElement, update: () => void) => {
+    cancelAnimationFrame(frame);
+    aligning = target;
+    let left = ALIGN_FRAMES;
+    const again = () => {
+      update();
+      if (left-- > 0) frame = requestAnimationFrame(again);
+      else aligning = null;
+    };
+    again();
+  };
+
+  const alignPreview = () => {
     if (editor.scrollTop <= 0) move(preview, 0);
     else if (atEnd(editor)) move(preview, preview.scrollHeight);
     else {
@@ -122,9 +139,7 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
     }
   };
 
-  const fromPreview = () => {
-    handled.set(preview, preview.scrollTop);
-    if (count === 0 || suppressed(preview) || jumped(editor)) return;
+  const alignEditor = () => {
     if (preview.scrollTop <= 0) move(editor, 0);
     else if (atEnd(preview)) move(editor, editor.scrollHeight);
     else {
@@ -134,6 +149,18 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
       const block = view.lineBlockAt(view.state.doc.line(number).from);
       move(editor, block.top + (line - Math.floor(line)) * block.height + padding());
     }
+  };
+
+  // Si los dos se mueven en el mismo fotograma, un salto en uno gana a la corrección del otro.
+  const fromEditor = () => {
+    handled.set(editor, editor.scrollTop);
+    if (count === 0 || aligning === editor || suppressed(editor) || jumped(preview)) return;
+    align(preview, alignPreview);
+  };
+  const fromPreview = () => {
+    handled.set(preview, preview.scrollTop);
+    if (count === 0 || aligning === preview || suppressed(preview) || jumped(editor)) return;
+    align(editor, alignEditor);
   };
 
   handled.set(editor, editor.scrollTop);
@@ -146,6 +173,7 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
   preview.addEventListener('scroll', fromPreview, { passive: true });
   return () => {
     clearTimeout(settle);
+    cancelAnimationFrame(frame);
     editor.removeEventListener('scroll', fromEditor);
     preview.removeEventListener('scroll', fromPreview);
   };

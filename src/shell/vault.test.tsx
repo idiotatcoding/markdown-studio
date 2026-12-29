@@ -2,7 +2,7 @@ import { EditorView } from '@codemirror/view';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { filters, clearFilters } from '../documents/filters';
 import { library } from '../documents/library';
@@ -10,6 +10,7 @@ import { getAllDocuments, getSnapshots, patchDocument } from '../documents/repos
 import { flush, session, startSession } from '../documents/session';
 import { closeDialog } from '../state/dialog';
 import { getDraftText, setDraftText } from '../state/draft';
+import { clearLog, logFailure } from '../state/log';
 import { clearDatabase, contentOf, DAY, seed } from '../test/database';
 import type { MarkdownDocument, PendingChange } from '../types';
 import { write } from '../storage/database';
@@ -194,6 +195,28 @@ describe('historial, búsqueda y recordatorio', () => {
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: 'Respaldar ahora' })).toBeNull();
     });
+  });
+
+  it('el diagnóstico descargado lleva métricas y fallos, pero nada del documento', async () => {
+    clearLog();
+    await start();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Editor de Markdown' }), 'palabra-secreta');
+    logFailure('network', new TypeError('https://example.com/palabra-secreta'));
+    await userEvent.click(screen.getByRole('button', { name: 'Diagnóstico' }));
+    expect(await screen.findByText('Renderizado')).toBeVisible();
+    expect(screen.getByText('1 fallo')).toBeVisible();
+
+    let blob: Blob | undefined;
+    URL.createObjectURL = (data) => {
+      blob = data as Blob;
+      return 'blob:diagnostico';
+    };
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar diagnóstico' }));
+    const text = (await blob?.text()) ?? '';
+    expect(JSON.parse(text)).toMatchObject({ type: 'markdown-studio-diagnostics', counts: {} });
+    expect(text).toContain('"error": "TypeError"');
+    expect(text).not.toMatch(/secreta|Bienvenida|example\.com/);
   });
 
   it.each(['Backup de bóveda', 'Diagnóstico', 'Ajustes'])('%s es accesible', async (name) => {

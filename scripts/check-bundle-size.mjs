@@ -50,7 +50,8 @@ function main() {
   const size = (file) => gzipSync(readFileSync(join(dist, file)), { level: 9 }).length;
   let failed = false;
 
-  const onDisk = readdirSync(join(dist, 'assets')).map((file) => `assets/${file}`);
+  // `sw.js` está en la raíz: un service worker solo controla lo que cuelga de su carpeta.
+  const onDisk = [...readdirSync(join(dist, 'assets')).map((file) => `assets/${file}`), 'sw.js'];
 
   for (const [name, files] of [
     ['initial', initialFiles(manifest)],

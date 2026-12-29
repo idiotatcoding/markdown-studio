@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { session, useReadOnly } from '../documents/session';
 import { useI18n } from '../i18n';
-import { getDraftText, setDraftText, useDraftText } from '../state/draft';
+import { getDraftText, setDraftSource, setDraftText, useDraftText } from '../state/draft';
 import { usePreferences } from '../state/preferences';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ErrorNotice } from '../ui/ErrorNotice';
@@ -49,7 +49,7 @@ export function EditorPane({ dark, hidden }: { dark: boolean; hidden: boolean })
           selection={selection}
           readOnly={readOnly}
           getInitialText={getDraftText}
-          onChange={setDraftText}
+          onChange={setDraftSource}
           locale={locale}
           dark={dark}
           focus={focusMode}

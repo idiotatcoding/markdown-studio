@@ -233,6 +233,8 @@ main:focus {
 }
 
 .pane {
+  /* Escribir en un panel no obliga a calcular el diseño del otro. */
+  contain: strict;
   min-width: 0;
   overflow: auto;
 }
@@ -359,15 +361,21 @@ button.sidebar-item:hover {
   opacity: 0.4;
 }
 
-.notice-region {
+.notices {
   position: fixed;
   z-index: 5;
   right: 16px;
   bottom: 56px;
   left: 16px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
   pointer-events: none;
+}
+
+.notice-region {
+  display: flex;
+  justify-content: center;
 }
 
 .notice {
@@ -642,10 +650,6 @@ button.sidebar-item:hover {
 
 .banner p {
   flex: 1 1 240px;
-}
-
-.reminder-region {
-  bottom: 112px;
 }
 
 .reminder {

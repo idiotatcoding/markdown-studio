@@ -2,20 +2,44 @@ import { useCallback, useEffect, useState } from 'react';
 import { version } from '../../package.json';
 import { useI18n } from '../i18n';
 import { useVaultI18n } from '../i18n/vault';
+import { type LogEntry, type Metric, readLog } from '../state/log';
 import { usePreferences } from '../state/preferences';
 import { read } from '../storage/database';
 import { SCHEMA_VERSION } from '../types';
+import { downloadJson } from '../ui/download';
+
+type Offline = 'ready' | 'pending' | 'unavailable';
 
 interface Report {
+  offline: Offline;
+  log: LogEntry[];
   persisted: boolean | null;
   usage: number | null;
   quota: number | null;
   counts: { documents: number; snapshots: number; assets: number; tombstones: number } | null;
 }
 
+const METRICS: readonly Metric[] = ['start', 'render', 'save'];
+
+function timesOf(log: LogEntry[], name: Metric) {
+  const times = log
+    .flatMap((entry) => (entry.kind === 'metric' && entry.name === name ? [entry.ms] : []))
+    .sort((a, b) => a - b);
+  const at = (part: number) => times[Math.min(times.length - 1, Math.floor(times.length * part))] ?? 0;
+  return { count: times.length, median: at(0.5), p95: at(0.95) };
+}
+
+async function offlineState(): Promise<Offline> {
+  const { serviceWorker } = navigator as { serviceWorker?: ServiceWorkerContainer };
+  const registration = await serviceWorker?.getRegistration().catch(() => undefined);
+  if (!registration) return 'unavailable';
+  return registration.active ? 'ready' : 'pending';
+}
+
 async function inspect(): Promise<Report> {
   const storage = (navigator as { storage?: StorageManager }).storage;
-  const [persisted, estimate, counts] = await Promise.all([
+  const [offline, persisted, estimate, counts] = await Promise.all([
+    offlineState(),
     storage?.persisted().catch(() => null) ?? null,
     storage?.estimate().catch(() => null) ?? null,
     read(async (tx) => {
@@ -28,7 +52,14 @@ async function inspect(): Promise<Report> {
       return { documents, snapshots, assets, tombstones };
     }).catch(() => null),
   ]);
-  return { persisted, usage: estimate?.usage ?? null, quota: estimate?.quota ?? null, counts };
+  return {
+    offline,
+    log: readLog(),
+    persisted,
+    usage: estimate?.usage ?? null,
+    quota: estimate?.quota ?? null,
+    counts,
+  };
 }
 
 export default function DiagnosticsDialog() {
@@ -48,9 +79,19 @@ export default function DiagnosticsDialog() {
     bytes === null
       ? v.unknown
       : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1e6)} MB`;
-  const { persisted, usage, quota, counts } = report;
+  const { offline, log, persisted, usage, quota, counts } = report;
+  const milliseconds = (ms: number) =>
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(ms);
+  const metrics = METRICS.map((name) => ({ name, ...timesOf(log, name) }));
+  const failures = log.filter((entry) => entry.kind === 'failure').reverse();
+  const offlineText = {
+    ready: v.offlineReady,
+    pending: v.offlinePending,
+    unavailable: v.offlineUnavailable,
+  }[offline];
   const rows: [string, string | number][] = [
     [v.protectedStorage, persisted === null ? v.unknown : persisted ? v.yes : v.no],
+    [v.offline, offlineText],
     [v.spaceUsed, megabytes(usage)],
     [v.spaceAvailable, megabytes(quota)],
     [t.documents, counts?.documents ?? v.unknown],
@@ -86,6 +127,62 @@ export default function DiagnosticsDialog() {
         </button>
       )}
       <p role="status">{denied ? v.protectionDenied : ''}</p>
+
+      <h3>{v.activity}</h3>
+      <p className="hint">{v.activityHint}</p>
+      <dl className="diagnostics">
+        {metrics
+          .filter(({ count }) => count > 0)
+          .map(({ name, count, median, p95 }) => (
+            <div key={name}>
+              <dt>{v.metrics[name]}</dt>
+              <dd>
+                {name === 'start'
+                  ? `${milliseconds(median)} ms`
+                  : v.timing(milliseconds(median), milliseconds(p95), count)}
+              </dd>
+            </div>
+          ))}
+      </dl>
+      {failures.length === 0 ? (
+        <p>{v.noFailures}</p>
+      ) : (
+        <details>
+          <summary>{v.failureCount(failures.length)}</summary>
+          <ul className="failures">
+            {failures.map(({ at, name, error }, index) => (
+              <li key={index}>
+                <time dateTime={new Date(at).toISOString()}>
+                  {new Date(at).toLocaleTimeString(locale)}
+                </time>{' '}
+                {v.failures[name]}
+                {error && ` (${error})`}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <button
+        type="button"
+        className="button"
+        onClick={() => {
+          downloadJson(
+            {
+              type: 'markdown-studio-diagnostics',
+              createdAt: new Date().toISOString(),
+              version,
+              schemaVersion: SCHEMA_VERSION,
+              userAgent: navigator.userAgent,
+              online: navigator.onLine,
+              ...report,
+            },
+            'markdown-studio-diagnostico',
+          );
+        }}
+      >
+        {v.downloadDiagnostics}
+      </button>
+      <p className="hint">{v.diagnosticsHint}</p>
     </>
   );
 }

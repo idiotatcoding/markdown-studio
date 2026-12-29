@@ -21,6 +21,11 @@ export function downloadBlob(data: Blob, name: string): void {
   }, 60_000);
 }
 
+export function downloadJson(value: unknown, name: string): void {
+  const text = JSON.stringify(value, null, 2);
+  downloadBlob(new Blob([text], { type: 'application/json' }), `${safeFileName(name)}.json`);
+}
+
 export function downloadMarkdown(text: string, name: string): void {
   downloadBlob(new Blob([text], { type: 'text/markdown' }), `${safeFileName(name)}.md`);
 }

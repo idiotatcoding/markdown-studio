@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { logFailure } from '../state/log';
 
 interface Props {
   children: ReactNode;
@@ -14,6 +15,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(): State {
     return { failed: true };
+  }
+
+  override componentDidCatch(error: unknown): void {
+    logFailure('interface', error);
   }
 
   private readonly retry = (): void => {

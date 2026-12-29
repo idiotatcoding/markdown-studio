@@ -1,12 +1,12 @@
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
-import { EditorView, keymap, placeholder, ViewPlugin } from '@codemirror/view';
+import { EditorView, keymap, placeholder, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { dictionaries } from '../i18n';
 import { editorPhrases } from '../i18n/editorPhrases';
 import type { Locale } from '../types';
-import { activeEditor, readOnlyEditor } from './activeEditor';
+import { activeEditor, isExternal, readOnlyEditor } from './activeEditor';
 import { formatKeymap } from './commands';
 import { type Extras, extrasFor, gfm, gfmWith } from './markdownLanguage';
 import { focusMode, typewriterMode } from './modes';
@@ -18,7 +18,8 @@ import { smartPaste } from './smartPaste';
 interface Props {
   /** Función y no valor: al reintentar tras un fallo debe leerse el texto más reciente. */
   getInitialText: () => string;
-  onChange: (text: string) => void;
+  /** Recibe cómo leer el texto, no el texto: componerlo en cada tecla es caro. */
+  onChange: (read: () => string, length: number) => void;
   locale: Locale;
   dark: boolean;
   focus: boolean;
@@ -105,18 +106,28 @@ function localized(locale: Locale): Extension {
   ];
 }
 
+function changedLines({ state, changes }: ViewUpdate): string {
+  const lines: string[] = [];
+  changes.iterChangedRanges((_fromA, _toA, from, to) => {
+    lines.push(state.sliceDoc(state.doc.lineAt(from).from, state.doc.lineAt(to).to));
+  });
+  return lines.join('\n');
+}
+
 /** Amplía la gramática la primera vez que el documento usa HTML o bloques de código. */
 function grammarsOnDemand(language: Compartment): Extension {
   return ViewPlugin.define((view) => {
     let destroyed = false;
     let loading = false;
+    let failed = false;
     let loaded: Extras = { html: false, code: false };
-    const check = () => {
+    const check = (text = view.state.doc.toString()) => {
       if (loading || (loaded.html && loaded.code)) return;
-      const needed = extrasFor(view.state.doc.toString());
+      const needed = extrasFor(text);
       const next = { html: loaded.html || needed.html, code: loaded.code || needed.code };
       if (next.html === loaded.html && next.code === loaded.code) return;
       loading = true;
+      failed = false;
       gfmWith(next).then(
         (support) => {
           loading = false;
@@ -126,14 +137,16 @@ function grammarsOnDemand(language: Compartment): Extension {
           check(); // Puede haber aparecido lo otro durante la descarga.
         },
         () => {
-          loading = false; // Sin red: se reintenta con el siguiente cambio.
+          loading = false;
+          failed = true; // Sin red: se reintenta con el siguiente cambio.
         },
       );
     };
     check();
     return {
       update: (update) => {
-        if (update.docChanged) check();
+        // Solo las líneas cambiadas: el resto ya se miró.
+        if (update.docChanged && !loading) check(failed ? undefined : changedLines(update));
       },
       destroy: () => {
         destroyed = true;
@@ -219,7 +232,10 @@ function createState(props: Props, compartments: Compartments, text: string): Ed
       compartments.modes.of(modes(focus, typewriter)),
       compartments.readOnly.of(readOnly ? readOnlyEditor : []),
       EditorView.updateListener.of((update) => {
-        if (update.docChanged) onChange(update.state.doc.toString());
+        // Lo que viene del almacenamiento ya está en el borrador.
+        if (!update.docChanged || update.transactions.every(isExternal)) return;
+        const { doc } = update.state;
+        onChange(() => doc.toString(), doc.length);
       }),
     ],
   });

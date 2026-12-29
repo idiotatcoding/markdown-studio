@@ -1,8 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { en } from '../i18n/en';
 import { es } from '../i18n/es';
 import { vaultDictionaries } from '../i18n/vault';
-import { getDraftText, isDraftDirty, loadDraft, markDraftSaved, setDraftText } from './draft';
+import {
+  draftLength,
+  getDraftText,
+  isDraftDirty,
+  loadDraft,
+  markDraftSaved,
+  setDraftSource,
+  setDraftText,
+} from './draft';
 import { getPreferences, parsePreferences, PREFERENCES_KEY, setPreferences } from './preferences';
 import { computeStats } from './stats';
 
@@ -49,6 +57,20 @@ describe('borrador', () => {
     markDraftSaved('hola a todos');
     expect(isDraftDirty()).toBe(false);
     expect(getDraftText()).toBe('hola a todos');
+  });
+
+  it('compone el texto del editor solo cuando alguien lo pide', () => {
+    const read = vi.fn(() => 'del editor');
+    setDraftSource(read, 10);
+    expect(isDraftDirty()).toBe(true);
+    expect(draftLength()).toBe(10);
+    expect(read).not.toHaveBeenCalled();
+    expect(getDraftText()).toBe('del editor');
+    expect(getDraftText()).toBe('del editor');
+    expect(read).toHaveBeenCalledTimes(1);
+    setDraftSource(read, 10);
+    loadDraft('otro documento');
+    expect(getDraftText()).toBe('otro documento');
   });
 });
 

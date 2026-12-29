@@ -1,5 +1,5 @@
 import { redoDepth, undoDepth } from '@codemirror/commands';
-import { Annotation, EditorState, type Extension } from '@codemirror/state';
+import { Annotation, EditorState, type Extension, type Transaction } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import { useSyncExternalStore } from 'react';
 
@@ -59,11 +59,13 @@ export function setEditorFailed(failed: boolean): void {
 
 /** Texto que llega del almacenamiento, no de la persona: también vale en solo lectura. */
 const external = Annotation.define<boolean>();
+export const isExternal = (transaction: Transaction): boolean =>
+  transaction.annotation(external) === true;
 
 export const readOnlyEditor: Extension = [
   EditorState.readOnly.of(true),
   // `readOnly` solo informa: los botones, las tareas y las inserciones pendientes no lo respetan.
-  EditorState.changeFilter.of((transaction) => transaction.annotation(external) === true),
+  EditorState.changeFilter.of(isExternal),
 ];
 
 /** Pone el texto en el editor cambiando solo lo distinto, para conservar el cursor y el scroll. */

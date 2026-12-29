@@ -22,6 +22,9 @@ export function loadLibrary(): Promise<void> {
   return loading;
 }
 
+/** Termina cuando la lista se ha leído, o cuando se sabe que no se puede leer. */
+export const libraryLoaded = (): Promise<void> => loading ?? Promise.resolve();
+
 async function load(): Promise<void> {
   try {
     const [docs, tombstoned] = await Promise.all([getAllDocuments(), getTombstonedIds()]);

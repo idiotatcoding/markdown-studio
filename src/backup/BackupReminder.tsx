@@ -34,7 +34,7 @@ export default function BackupReminder() {
   }, []);
 
   return (
-    <div className="notice-region reminder-region" role="status">
+    <div className="notice-region" role="status">
       {due && (
         <div className="notice reminder">
           <p>{v.reminder}</p>

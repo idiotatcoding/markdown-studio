@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { en } from '../i18n/en';
+import { es } from '../i18n/es';
+import { getDraftText, setDraftText } from './draft';
+import { getPreferences, parsePreferences, PREFERENCES_KEY, setPreferences } from './preferences';
+import { computeStats } from './stats';
+
+describe('preferencias', () => {
+  it('usa el idioma del navegador y el tema del sistema por defecto', () => {
+    expect(parsePreferences(null, 'es-MX')).toEqual({
+      theme: 'system',
+      locale: 'es',
+      viewMode: 'split',
+      sidebarOpen: true,
+    });
+    expect(parsePreferences(null, 'fr-FR').locale).toBe('en');
+  });
+
+  it('descarta solo los campos dañados', () => {
+    const raw = JSON.stringify({ theme: 'dark', locale: 'xx', sidebarOpen: 'no' });
+    expect(parsePreferences(raw, 'es')).toMatchObject({
+      theme: 'dark',
+      locale: 'es',
+      sidebarOpen: true,
+    });
+    for (const broken of ['{', 'null', '[]', '3']) {
+      expect(parsePreferences(broken, 'es').theme).toBe('system');
+    }
+  });
+
+  it('guarda los cambios', () => {
+    setPreferences({ theme: 'dark' });
+    expect(getPreferences().theme).toBe('dark');
+    expect(parsePreferences(localStorage.getItem(PREFERENCES_KEY), 'es').theme).toBe('dark');
+  });
+});
+
+describe('borrador', () => {
+  const leave = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+  it('avisa antes de cerrar solo si hay texto sin guardar', () => {
+    expect(leave()).toBe(false);
+    setDraftText('hola');
+    expect(getDraftText()).toBe('hola');
+    expect(leave()).toBe(true);
+    setDraftText('');
+    expect(leave()).toBe(false);
+  });
+});
+
+describe('estadísticas', () => {
+  it.each([
+    ['', 0, 0, 0],
+    ['Hola, mundo', 2, 11, 1],
+    ["don't bien-estar", 2, 16, 1],
+    ['# Título\n\n- uno', 2, 15, 1],
+    ['\u{20000}a', 1, 2, 1],
+  ])('cuenta %j', (text, words, characters, readingMinutes) => {
+    expect(computeStats(text)).toEqual({ words, characters, readingMinutes });
+  });
+
+  it('redondea la lectura hacia arriba en documentos largos', () => {
+    expect(computeStats('palabra '.repeat(20_000))).toEqual({
+      words: 20_000,
+      characters: 160_000,
+      readingMinutes: 100,
+    });
+  });
+});
+
+describe('diccionarios', () => {
+  it('tienen las mismas claves y ningún texto vacío', () => {
+    expect(Object.keys(en).sort()).toEqual(Object.keys(es).sort());
+    for (const value of [...Object.values(es), ...Object.values(en)]) {
+      expect(typeof value === 'function' ? value(1 as never) : value).not.toBe('');
+    }
+  });
+});

@@ -1,0 +1,181 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor de Markdown' });
+const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+
+async function expectNoViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(violations).toEqual([]);
+}
+
+async function openFromSidebar(page: Page, name: string) {
+  if (!isWide(page)) await page.getByRole('button', { name: 'Abrir menú' }).click();
+  await page.getByRole('button', { name, exact: true }).last().click();
+}
+
+let problems: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.goto('/');
+  await expect(editor(page)).toBeVisible();
+});
+
+test.afterEach(() => {
+  // Incluye las infracciones de la CSP.
+  expect(problems).toEqual([]);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`sin fallos de accesibilidad ni de contraste (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await expectNoViolations(page);
+    await editor(page).fill('# Título\n\n**negrita** [enlace](https://example.com) `código`\n\n> cita');
+    await expectNoViolations(page);
+    await page.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
+    await expectNoViolations(page);
+    for (const name of ['Ajustes', 'Accesibilidad', 'Acerca de']) {
+      await openFromSidebar(page, name);
+      await expect(page.getByRole('dialog', { name })).toBeVisible();
+      await expectNoViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    }
+  });
+
+  test(`contraste 7:1 en la barra lateral (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    if (!isWide(page)) await page.getByRole('button', { name: 'Abrir menú' }).click();
+    const { violations, passes } = await new AxeBuilder({ page })
+      .include('.sidebar-content')
+      .withRules(['color-contrast-enhanced'])
+      .analyze();
+    expect(violations).toEqual([]);
+    expect(passes).toHaveLength(1);
+  });
+}
+
+test('skip-link es el primer foco y lleva al contenido', async ({ page }) => {
+  await page.keyboard.press('Tab');
+  const link = page.getByRole('link', { name: 'Saltar al contenido' });
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(editor(page)).toBeFocused();
+});
+
+test('el teclado entra y sale del editor y el foco es visible', async ({ page }) => {
+  await editor(page).focus();
+  await page.keyboard.type('hola');
+  await page.keyboard.press('Shift+Tab');
+  await expect(editor(page)).not.toBeFocused();
+  const focused = page.locator('*:focus');
+  await expect(focused).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(editor(page)).not.toBeFocused();
+  await expect(editor(page)).toHaveText('hola');
+});
+
+test('la barra lateral muestra todos sus accesos sin desplazarse', async ({ page }) => {
+  if (!isWide(page)) await page.getByRole('button', { name: 'Abrir menú' }).click();
+  const about = page.getByRole('button', { name: 'Acerca de' });
+  await expect(about).toBeInViewport({ ratio: 1 });
+});
+
+test('el selector de vista funciona con flechas y muestra el foco', async ({ page }) => {
+  const start = page.getByRole('radio', { checked: true });
+  await start.focus();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
+  const label = page.locator('.segmented label:has(:focus-visible)');
+  await expect(label).toHaveCSS('outline-width', '2px');
+});
+
+test('las ventanas devuelven el foco al cerrarse', async ({ page }) => {
+  test.skip(!isWide(page), 'El botón de la cabecera solo existe en escritorio');
+  const button = page.getByRole('banner').getByRole('button', { name: 'Ajustes' });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button).toBeFocused();
+});
+
+test('sin scroll horizontal ni objetivos táctiles pequeños', async ({ page }) => {
+  await editor(page).fill('palabra-muy-larga'.repeat(60));
+  const widths = isWide(page) ? [1024, 1280, 1920] : [320, page.viewportSize()?.width ?? 0];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `ancho ${width}`).toBe(0);
+    for (const control of await page.locator('header :is(button, select, label)').all()) {
+      const box = await control.boundingBox();
+      if (!box) continue;
+      const iconOnly = await control.evaluate((node) => node.textContent === '');
+      expect(box.height).toBeGreaterThanOrEqual(iconOnly ? 44 : 36);
+      expect(box.width).toBeGreaterThanOrEqual(iconOnly ? 44 : 36);
+      expect(box.x + box.width, `ancho ${width}`).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
+test('respeta el movimiento reducido', async ({ page }) => {
+  const button = page.getByRole('banner').getByRole('button').first();
+  await expect(button).toHaveCSS('transition-duration', '0.12s');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(button).toHaveCSS('transition-duration', '0s');
+});
+
+test('recuerda tema, idioma y vista al recargar', async ({ page }) => {
+  await openFromSidebar(page, 'Ajustes');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Tema de la aplicación').selectOption('dark');
+  await dialog.getByLabel('Idioma').selectOption('en');
+  await page.keyboard.press('Escape');
+  await page.getByRole('radio', { name: 'Preview' }).check({ force: true });
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.getByRole('radio', { name: 'Preview' })).toBeChecked();
+});
+
+test('avisa antes de cerrar con texto sin guardar', async ({ page }) => {
+  await editor(page).click();
+  await page.keyboard.type('texto');
+  const dialog = page.waitForEvent('dialog');
+  const closing = page.close({ runBeforeUnload: true });
+  expect((await dialog).type()).toBe('beforeunload');
+  await (await dialog).accept();
+  await closing;
+});
+
+test('el autocompletado de HTML se descarga solo al escribir HTML', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') scripts.push(request.url());
+  });
+  await editor(page).click();
+  await page.keyboard.type('# Hola\n\n');
+  expect(scripts).toEqual([]);
+  await page.keyboard.type('<b>a</b>\n\n');
+  await expect.poll(() => scripts.length).toBe(1);
+  await expect(async () => {
+    await page.keyboard.type('<');
+    await page.keyboard.type('ta');
+    await expect(page.getByRole('option', { name: 'table' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+});

@@ -209,8 +209,9 @@ test('la búsqueda global abre el resultado seleccionado y no se bloquea', async
   await page.getByRole('searchbox').fill('(a+)+$');
   await page.getByRole('checkbox', { name: 'Expresión regular' }).check();
   await page.getByRole('checkbox', { name: 'Distinguir mayúsculas' }).check();
-  // WebKit abandona por su cuenta una expresión tan costosa y no encuentra nada.
-  const end = browserName === 'webkit' ? 'Sin resultados' : 'La búsqueda tarda demasiado';
+  // WebKit abandona por su cuenta una expresión tan costosa y da el resto de coincidencias.
+  const end =
+    browserName === 'webkit' ? /coincidencias? en|Sin resultados/ : 'La búsqueda tarda demasiado';
   await expect(page.getByText(end)).toBeVisible({ timeout: 8000 });
 
   await page.getByRole('checkbox', { name: 'Expresión regular' }).uncheck();

@@ -99,11 +99,35 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.locator('.md-diagram svg')).toBeVisible();
     await expect(page.locator('.tok-keyword').first()).toBeVisible();
     // Los bloques lejanos no se miden hasta acercarse a ellos.
-    const seen: boolean[] = [];
+    const seen: unknown[] = [];
+    await page.evaluate(() => {
+      const log: string[] = ((window as unknown as { log: string[] }).log = []);
+      document.addEventListener(
+        'contentvisibilityautostatechange',
+        (event) => {
+          const { skipped } = event as ContentVisibilityAutoStateChangeEvent;
+          log.push(`${(event.target as Element).firstElementChild?.className ?? '?'}:${skipped}`);
+        },
+        { capture: true },
+      );
+    });
     for (const block of await page.locator('.md-code, .md-table, .md-math-display').all()) {
       await block.scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
-      seen.push(await block.evaluate((element) => element.checkVisibility({ contentVisibilityAuto: true })));
+      seen.push(
+        await block.evaluate((element) => {
+          const own = element.closest('.md-block') as HTMLElement;
+          const box = own.getBoundingClientRect();
+          const pane = element.closest('.pane-preview') as HTMLElement;
+          return JSON.stringify([
+            element.className, box.top, box.height, innerHeight, pane.scrollTop, pane.scrollHeight,
+            pane.clientHeight, getComputedStyle(own).contentVisibility, own.offsetHeight,
+            element.checkVisibility({ contentVisibilityAuto: true }), own.checkVisibility({ contentVisibilityAuto: true }),
+            document.visibilityState, CSS.supports('content-visibility', 'auto'),
+            (window as unknown as { log: string[] }).log.splice(0).join(),
+          ]);
+        }),
+      );
     }
     const unreachable = await page.locator('.md-code pre, .md-table').evaluateAll((blocks) =>
       blocks
@@ -114,7 +138,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           visible: block.checkVisibility({ contentVisibilityAuto: true }),
         })),
     );
-    expect(unreachable, `visibles: ${seen.join()}`).toEqual([]);
+    expect(unreachable, `visibles: ${seen.join('\n')}`).toEqual([]);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
       .analyze();

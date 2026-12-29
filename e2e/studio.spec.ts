@@ -119,8 +119,9 @@ test('los temas de serie se leen y se escriben bien de día y de noche', async (
 
 test('Imprenta va en dos columnas si caben y no descoloca el scroll', async ({ page }) => {
   test.skip(!isWide(page), 'En el móvil va en una');
+  // El editor solo pinta lo cercano: cada párrafo dice su apartado, por si el título queda lejos.
   const sections = Array.from({ length: 40 }, (_, n) =>
-    `## Sección ${n}\n\n${`${'párrafo '.repeat(50)}\n\n`.repeat(4)}`,
+    `## Sección ${n}\n\n${`Sección ${n} ${'párrafo '.repeat(50)}\n\n`.repeat(4)}`,
   );
   await write(page, sections.join(''));
   await page.getByRole('combobox', { name: 'Tema del documento' }).selectOption({ label: 'Imprenta' });

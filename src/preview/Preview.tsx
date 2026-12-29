@@ -166,8 +166,8 @@ export default function Preview({ active, split }: Props) {
     const scroller = content?.closest<HTMLElement>('.pane-preview');
     if (!split || !view || !content || !scroller) return;
     return syncScroll(view, scroller, content);
-    // Con cada render cambian las líneas de los bloques y hay que volver a medir.
-  }, [split, view, rendered]);
+    // Con cada render cambian las líneas de los bloques, y con cada diseño, los que sirven de ancla.
+  }, [split, view, rendered, theme.design]);
 
   const empty = rendered?.blocks.length === 0;
   return (

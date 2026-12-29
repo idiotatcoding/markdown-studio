@@ -35,7 +35,7 @@ export function interpolate(
   return start[to] + ratio * (end[to] - start[to]);
 }
 
-const isText = (block: Element | null) => block?.firstElementChild?.tagName === 'P';
+const isText = (block: Element) => block.firstElementChild?.tagName === 'P';
 
 /** Último índice cuyo valor no supera `target`. `valueAt` debe ser creciente. */
 function lastIndexUpTo(length: number, target: number, valueAt: (index: number) => number): number {
@@ -82,15 +82,18 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
     element.scrollTop > 0 && element.scrollTop + element.clientHeight >= element.scrollHeight - 1;
 
   // Las notas al pie se muestran al final aunque se definan antes: no sirven de ancla.
-  // Repartidos en columnas, los párrafos seguidos no van de arriba abajo: solo cuenta el primero.
+  // Repartidos en columnas, los párrafos no van de arriba abajo, y WebKit no sabe dónde está cada
+  // uno: entre dos bloques que ocupan todo el ancho se avanza en proporción.
   const blocks = content.matches('[data-design="imprenta"]')
-    ? [...content.children].filter((block) => !(isText(block) && isText(block.previousElementSibling)))
+    ? [...content.children].filter((block, index) => index === 0 || !isText(block))
     : content.children;
   const count = blocks.length - (content.querySelector(':scope > :last-child .md-footnotes') ? 1 : 0);
   const lineAt = (index: number) => Number(blocks[index]?.getAttribute('data-line'));
   const topOf = (element: Element | undefined) =>
     element
-      ? element.getBoundingClientRect().top - preview.getBoundingClientRect().top + preview.scrollTop
+      ? (element === blocks[0] ? content : element).getBoundingClientRect().top -
+        preview.getBoundingClientRect().top +
+        preview.scrollTop
       : preview.scrollHeight;
 
   /** Anclas de un bloque: su inicio, sus elementos interiores y el inicio del siguiente. */

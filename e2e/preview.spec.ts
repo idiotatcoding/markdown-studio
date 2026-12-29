@@ -342,14 +342,15 @@ test('los modos Focus y Typewriter actúan y se recuerdan', async ({ page }) => 
   await expect(page.locator('.cm-activeLine')).toHaveText('párrafo 3');
   await expect(page.locator('.cm-activeLine')).not.toHaveClass(/cm-dimmed/);
   await expect(page.locator('.cm-line.cm-dimmed').first()).toBeAttached();
-  const offset = await page.evaluate(() => {
+  const offset = () => page.evaluate(() => {
     const center = (selector: string) => {
       const box = document.querySelector(selector)?.getBoundingClientRect();
       return box ? box.top + box.height / 2 : 0;
     };
     return Math.abs(center('.cm-activeLine') - center('.cm-scroller'));
   });
-  expect(offset).toBeLessThan(30);
+  // La línea se centra en el fotograma siguiente a la tecla. Un renglón mide 30 px.
+  await expect.poll(offset).toBeLessThan(10);
   const { violations } = await new AxeBuilder({ page }).include('.pane-editor').analyze();
   expect(violations).toEqual([]);
   await page.reload();

@@ -3,7 +3,7 @@ import { CompletionContext } from '@codemirror/autocomplete';
 import { forceParsing, indentUnit } from '@codemirror/language';
 import { EditorSelection, EditorState, type Extension, type TransactionSpec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { renderHook, waitFor } from '@testing-library/react';
+import { fireEvent, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNotice } from '../state/notice';
 import { assetUrl, MAX_ASSET_BYTES } from '../storage/assets';
@@ -99,6 +99,29 @@ describe('comandos de formato', () => {
     open('a|b');
     tab?.run?.(view);
     expect(marked()).toBe('a    |b');
+  });
+});
+
+describe('teclado', () => {
+  const press = (key: string, code: number, modifiers = {}) =>
+    fireEvent.keyDown(view.contentDOM, { key, keyCode: code, ...modifiers });
+
+  it('Ctrl+Z y Ctrl+Mayús+Z deshacen y rehacen en cualquier sistema', () => {
+    open('a|');
+    view.dispatch({ changes: { from: 1, insert: 'b' }, userEvent: 'input.type' });
+    press('z', 90, { ctrlKey: true });
+    expect(view.state.doc.toString()).toBe('a');
+    press('Z', 90, { ctrlKey: true, shiftKey: true });
+    expect(view.state.doc.toString()).toBe('ab');
+  });
+
+  it.each([
+    ['- [x] a|', '- [x] a\n- [ ] |'],
+    ['1. a|', '1. a\n2. |'],
+  ])('Intro continúa la lista: %s', (before, after) => {
+    open(before);
+    press('Enter', 13);
+    expect(marked()).toBe(after);
   });
 });
 

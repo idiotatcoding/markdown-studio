@@ -45,9 +45,15 @@
 - Sincronización con Google Drive, con lápidas, conflictos y borrados entre dispositivos. Falta probar el acceso real, que necesita un identificador de cliente.
 - [ADR 0006](docs/adr/0006-navegacion-y-google-drive.md), con las decisiones, las cifras y lo que no se ha verificado.
 
+## Fase 7: verificación final (completa)
+
+- Repaso de cada requisito y criterio de aceptación. Se corrigió `Ctrl+Shift+Z`, que no rehacía en Windows.
+- `README.md` con uso, publicación, atajos, Google Drive, privacidad y estructura.
+- [ADR 0007](docs/adr/0007-verificacion-final.md), con dónde se comprueba cada criterio y lo que queda sin verificar.
+
 ## Pendiente
 
-- Fase 7: verificación final y `README.md`.
+- Probar Google Drive con un identificador de cliente real.
 
 ## Decisiones abiertas
 

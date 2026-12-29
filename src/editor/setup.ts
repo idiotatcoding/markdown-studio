@@ -4,7 +4,7 @@ import {
   closeBracketsKeymap,
   completionKeymap,
 } from '@codemirror/autocomplete';
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, redo } from '@codemirror/commands';
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput } from '@codemirror/language';
 import { EditorState, type Extension } from '@codemirror/state';
 import {
@@ -43,6 +43,8 @@ export const editorSetup: Extension = [
     ...closeBracketsKeymap,
     ...defaultKeymap,
     ...historyKeymap,
+    // CodeMirror no lo incluye en Windows: allí solo reconoce Ctrl+Y.
+    { key: 'Mod-Shift-z', run: redo, preventDefault: true },
     ...foldKeymap,
     ...completionKeymap,
   ]),

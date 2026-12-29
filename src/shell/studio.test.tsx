@@ -139,7 +139,7 @@ describe('exportar', () => {
     });
     const { container } = render(<App />);
     await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
-    const dialog = screen.getByRole('dialog', { name: 'Exportar' });
+    const dialog = screen.getByRole('dialog', { name: 'Exportar y compartir' });
     const name = await within(dialog).findByLabelText('Nombre del archivo');
     await userEvent.clear(name);
     await userEvent.type(name, 'a/b.md');
@@ -157,7 +157,7 @@ describe('exportar', () => {
     render(<App />);
     await within(pane()).findByRole('heading', { name: 'Hola' });
     await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
-    const dialog = screen.getByRole('dialog', { name: 'Exportar' });
+    const dialog = screen.getByRole('dialog', { name: 'Exportar y compartir' });
     TestWorker.respond = () => null;
     try {
       await userEvent.click(await within(dialog).findByRole('button', { name: 'Exportar' }));

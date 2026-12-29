@@ -28,6 +28,8 @@ export type DocumentDialog =
 export type DialogRequest =
   | { name: PageDialog }
   | { name: DocumentDialog; docId: DocumentId }
+  | { name: 'moveSelected'; docIds: readonly DocumentId[] }
+  | { name: 'renameFolder'; folder: string }
   | { name: 'emptyTrash' }
   | { name: 'createLinked'; target: string }
   | { name: 'deleteTheme'; themeId: string }

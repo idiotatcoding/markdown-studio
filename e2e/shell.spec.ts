@@ -85,7 +85,7 @@ test('skip-link es el primer foco y lleva al contenido', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Encabezado 1' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Encabezados' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(editor(page)).toBeFocused();
 });
@@ -148,6 +148,31 @@ test('el corrector no revisa el código ni las direcciones', async ({ page }) =>
     '<i>',
     '</i>',
   ]);
+});
+
+test('la barra de formato agrupa los títulos y deja lo más usado a la vista', async ({ page }) => {
+  const toolbar = page.getByRole('toolbar', { name: 'Formato' });
+  const headings = toolbar.getByRole('button', { name: 'Encabezados' });
+  for (const name of ['Negrita', 'Cursiva', 'Lista', 'Lista de tareas', 'Enlace']) {
+    await expect(toolbar.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  await editor(page).focus();
+  await page.keyboard.type('Compra');
+  await headings.click();
+  await expectNoViolations(page);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(editor(page)).toHaveText('## Compra');
+  await expect(editor(page)).toBeFocused();
+
+  // Con el menú abierto, las flechas laterales no mueven el foco de la barra.
+  await headings.click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('menuitem', { name: 'Encabezado 1' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(headings).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(toolbar.getByRole('button', { name: 'Negrita' })).toBeFocused();
 });
 
 test('el selector de vista funciona con flechas y muestra el foco', async ({ page }) => {

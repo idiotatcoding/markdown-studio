@@ -67,7 +67,7 @@ export default defineConfig({
             // Lo que comparten la entrada y casi todo lo demás: junto se comprime mejor.
             { name: 'app', test: SHARED },
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
-            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
+            { name: 'icons', tags: ['$initial'], test: /node_modules[\\/]lucide-react[\\/]/ },
             { name: 'dompurify', test: /node_modules[\\/]dompurify[\\/]/ },
             {
               name: 'codemirror',

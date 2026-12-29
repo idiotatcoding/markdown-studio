@@ -1,10 +1,8 @@
-import { version } from '../../package.json';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
 import { type ComponentType } from 'react';
 import { closeDialog, type DialogRequest, openDialog } from '../state/dialog';
 import { setPreferences, usePreferences } from '../state/preferences';
-import { shortcut } from '../navigation/shortcuts';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { lazyComponent } from '../ui/lazy';
 import { LocaleSelect, ThemeSelect } from './PreferenceSelects';
@@ -65,46 +63,10 @@ function SettingsContent() {
   );
 }
 
-function AccessibilityContent() {
-  const t = useI18n();
-  return (
-    <>
-      <h3>{t.a11yKeyboard}</h3>
-      <ul>
-        <li>{t.a11yTab}</li>
-        <li>{t.a11yToolbar}</li>
-        <li>{t.a11ySlash}</li>
-        <li>{t.a11yArrows}</li>
-        <li>{t.a11yMenu}</li>
-        <li>{t.a11yShortcuts(shortcut)}</li>
-        <li>{t.a11yViews(shortcut)}</li>
-        <li>{t.a11yLinks(shortcut)}</li>
-        <li>{t.a11yEscape}</li>
-      </ul>
-      <h3>{t.a11yDisplay}</h3>
-      <ul>
-        <li>{t.a11yMotion}</li>
-        <li>{t.a11yTheme}</li>
-      </ul>
-    </>
-  );
-}
-
-function AboutContent() {
-  const t = useI18n();
-  return (
-    <>
-      <p>{t.aboutVersion(version)}</p>
-      <p>{t.aboutPrivacy}</p>
-      <p>{t.aboutLicense}</p>
-    </>
-  );
-}
-
 const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
   settings: SettingsContent,
-  accessibility: AccessibilityContent,
-  about: AboutContent,
+  accessibility: lazyComponent(() => import('./AccessibilityDialog')),
+  about: lazyComponent(() => import('./AboutDialog')),
   search: lazyComponent(() => import('../search/SearchDialog')),
   backup: lazyComponent(() => import('../backup/BackupDialog')),
   diagnostics: lazyComponent(() => import('./DiagnosticsDialog')),
@@ -150,7 +112,7 @@ export function AppDialog({ request }: { request: DialogRequest }) {
     backup: t.backup,
     diagnostics: t.diagnostics,
     themes: t.customizeTheme,
-    export: t.export,
+    export: t.exportAndShare,
     commands: t.commands,
     documents: t.openDocument,
     headings: t.outline,
@@ -159,6 +121,8 @@ export function AppDialog({ request }: { request: DialogRequest }) {
     createLinked: t.createDocument,
     rename: t.rename,
     move: t.move,
+    moveSelected: t.move,
+    renameFolder: t.renameFolder,
     tags: t.tags,
     history: t.history,
     purge: t.deleteForever,

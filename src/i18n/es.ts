@@ -20,6 +20,7 @@ export const es = {
   customThemes: 'Temas propios',
   customizeTheme: 'Personalizar tema',
   deleteTheme: 'Eliminar tema',
+  exportAndShare: 'Exportar y compartir',
   export: 'Exportar',
 
   openMenu: 'Abrir menú',
@@ -77,6 +78,11 @@ export const es = {
   backlinks: 'Enlaces entrantes',
   createDocument: 'Crear documento',
   panel: 'Índice y enlaces',
+
+  selectFolder: (name: string) => `Seleccionar todo en ${name}`,
+  newInFolder: 'Nuevo documento aquí',
+  renameFolder: 'Renombrar carpeta',
+  onlyFolder: 'Ver solo esta carpeta',
 
   actionsFor: (name: string) => `Acciones de ${name}`,
   favorite: 'Favorito',
@@ -157,6 +163,7 @@ export const es = {
 
   toolbar: {
     label: 'Formato',
+    headings: 'Encabezados',
     heading: (level: number) => `Encabezado ${level}`,
     bold: 'Negrita',
     italic: 'Cursiva',
@@ -166,7 +173,8 @@ export const es = {
     taskList: 'Lista de tareas',
     link: 'Enlace',
     imageFile: 'Imagen del dispositivo',
-    image: 'Imagen de internet',
+    image: 'Imagen',
+    imageLink: 'Imagen de internet',
     quote: 'Cita',
     code: 'Código',
     table: 'Tabla',
@@ -228,25 +236,5 @@ export const es = {
   errorDialog: 'Esta ventana ha fallado. Tu texto no se ha visto afectado.',
   retry: 'Reintentar',
 
-  a11yKeyboard: 'Teclado',
   a11yTab: 'En el editor, Tab y Mayús+Tab cambian la sangría. Para salir, pulsa Escape y después Tab.',
-  a11yToolbar: 'Las flechas, Inicio y Fin recorren la barra de formato.',
-  a11ySlash: 'Escribe / al principio de una línea para insertar bloques.',
-  a11yArrows: 'Las flechas cambian de opción en el selector de vista.',
-  a11yMenu: 'En los menús, las flechas cambian de opción e Intro la elige.',
-  a11yShortcuts: (key: (keys: string) => string) =>
-    `${key('K')} abre los comandos, ${key('P')} un documento, ${key('O')} el índice y ${key('Shift+F')} busca en todo.`,
-  a11yViews: (key: (keys: string) => string) =>
-    `${key('S')} guarda ya, ${key('E')} alterna editor y vista previa, y ${key('1')}, ${key('2')} y ${key('3')} cambian de vista. Si el navegador se queda un atajo, la acción está en los comandos.`,
-  a11yLinks: (key: (keys: string) => string) =>
-    `Escribe [[ para enlazar otro documento. ${key('clic')} abre el enlace; con el teclado, está en los comandos.`,
-  a11yEscape: 'Escape cierra las ventanas y el menú.',
-  a11yDisplay: 'Pantalla',
-  a11yMotion: 'Las transiciones se desactivan si tu sistema pide reducir el movimiento.',
-  a11yTheme: 'El tema Sistema sigue la preferencia de claro u oscuro de tu dispositivo.',
-
-  aboutVersion: (version: string) => `Versión ${version}`,
-  aboutPrivacy:
-    'Tu texto no sale de este dispositivo, salvo que actives la sincronización con tu Google Drive.',
-  aboutLicense: 'Software libre con licencia MIT.',
 };

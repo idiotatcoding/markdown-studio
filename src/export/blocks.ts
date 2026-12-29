@@ -9,6 +9,7 @@ import { ID_PREFIX, nodeSanitizers, type SafeProfile } from '../renderer/sanitiz
 import { assetUrl, getAsset } from '../storage/assets';
 import { toBase64 } from '../storage/base64';
 import { diagramColors } from '../themes/variables';
+import { forPaste, toPng } from './paste';
 import type { DocumentTheme, Locale, RenderedBlock } from '../types';
 
 export type ExportStep = 'render' | 'blocks' | 'images';
@@ -17,8 +18,11 @@ export interface ExportJob {
   markdown: string;
   locale: Locale;
   theme: DocumentTheme;
-  /** `print`: el contenido se imprime desde la propia página, junto a la vista previa. */
-  target: 'html' | 'print';
+  /**
+   * `print`: el contenido se imprime desde la propia página, junto a la vista previa.
+   * `paste`: para pegarlo en otra aplicación.
+   */
+  target: 'html' | 'print' | 'paste';
   signal: AbortSignal;
   onProgress: (step: ExportStep, done: number, total: number) => void;
 }
@@ -90,25 +94,34 @@ async function generated(
 
 let diagramCount = 0;
 
+const diagram = (source: string, theme: DocumentTheme): Promise<DocumentFragment | null> =>
+  generated('diagram', renderDiagram(`exportado-${++diagramCount}`, source, diagramColors(theme)));
+
+async function diagramImage(source: string, theme: DocumentTheme, alt: string) {
+  const svg = (await diagram(source, theme))?.querySelector('svg');
+  if (!svg) return null;
+  return toPng(svg, { background: theme.colors.background, alt }).catch(() => null);
+}
+
 /** Bloque saneado, con el código, las fórmulas y los diagramas ya dibujados. */
 async function prepare(html: string, { theme, target }: ExportJob, t: Dictionary) {
   const root = nodeSanitizers.user(html);
   const print = target === 'print';
   // Fuera de la aplicación no hay a dónde ir.
   for (const link of root.querySelectorAll('a.md-wikilink')) link.replaceWith(link.textContent);
+  if (target === 'paste') return forPaste(root, (source) => diagramImage(source, theme, t.diagram));
   linkAnchors(root, print ? 'print-' : '');
 
   for (const code of root.querySelectorAll('pre > code')) {
     const pre = code.parentElement as HTMLElement;
     const language = /language-(\S+)/.exec(code.className)?.[1];
     if (language === 'mermaid') {
-      const id = `exportado-${++diagramCount}`;
-      const svg = await generated('diagram', renderDiagram(id, code.textContent, diagramColors(theme)));
+      const svg = await diagram(code.textContent, theme);
       if (svg) {
-        const diagram = element('div', 'md-diagram md-diagram-frame', svg);
-        diagram.setAttribute('role', 'img');
-        diagram.setAttribute('aria-label', t.diagram);
-        pre.replaceWith(diagram);
+        const frame = element('div', 'md-diagram md-diagram-frame', svg);
+        frame.setAttribute('role', 'img');
+        frame.setAttribute('aria-label', t.diagram);
+        pre.replaceWith(frame);
         continue;
       }
     } else if (language) await highlightNow(code, language).catch(() => undefined);

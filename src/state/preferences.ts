@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import type { AppTheme, Locale, Preferences, ViewMode } from '../types';
+import type { AppTheme, ListOrder, Locale, Preferences, ViewMode } from '../types';
 
 export const PREFERENCES_KEY = 'markdown-studio:preferences';
 
 const THEMES: readonly AppTheme[] = ['light', 'dark', 'system'];
 const LOCALES: readonly Locale[] = ['es', 'en'];
 const VIEW_MODES: readonly ViewMode[] = ['editor', 'preview', 'split'];
+const ORDERS: readonly ListOrder[] = ['modified', 'created', 'name'];
 
 function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {
   return allowed.find((item) => item === value) ?? fallback;
@@ -29,6 +30,11 @@ export function parsePreferences(raw: string | null, language: string): Preferen
     focusMode: oneOf([true, false], stored.focusMode, false),
     typewriterMode: oneOf([true, false], stored.typewriterMode, false),
     spellcheck: oneOf([true, false], stored.spellcheck, true),
+    order: oneOf(ORDERS, stored.order, 'modified'),
+    folderTree: oneOf([true, false], stored.folderTree, true),
+    closedFolders: Array.isArray(stored.closedFolders)
+      ? stored.closedFolders.filter((path) => typeof path === 'string')
+      : [],
   };
 }
 

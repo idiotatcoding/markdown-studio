@@ -317,7 +317,7 @@ test('barra de herramientas con teclado, ratón e historial', async ({ page }) =
   await page.keyboard.press('End');
   await expect(page.getByRole('button', { name: /Typewriter/ })).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('button', { name: 'Encabezado 1' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Encabezados' })).toBeFocused();
 });
 
 test('comandos con / e inserción de plantillas', async ({ page }) => {

@@ -7,6 +7,33 @@ const es = {
   name: 'Nombre',
   folder: 'Carpeta',
   folderHint: 'Separa las subcarpetas con /. Vacío para dejarlo fuera de carpetas.',
+  folderPathHint:
+    'Escribe la ruta completa, con / entre las subcarpetas. Si ya existe, se juntan las dos carpetas.',
+  folderRenamed: (name: string) => `La carpeta ahora es «${name}».`,
+  movedTo: (n: number, folder: string) =>
+    `${n === 1 ? '1 documento movido' : `${n} documentos movidos`} ${
+      folder ? `a «${folder}»` : 'fuera de carpetas'
+    }.`,
+  renamedToFit: (n: number) =>
+    n === 1
+      ? '1 ha cambiado de nombre porque ya había otro igual.'
+      : `${n} han cambiado de nombre porque ya había otros iguales.`,
+  trashed: (n: number) =>
+    n === 1 ? '1 documento enviado a la papelera.' : `${n} documentos enviados a la papelera.`,
+  listOptions: 'Opciones de la lista',
+  orders: {
+    modified: 'Ordenar por último cambio',
+    created: 'Ordenar por fecha de creación',
+    name: 'Ordenar por nombre',
+  },
+  folderTree: 'Agrupar por carpetas',
+  closeFolders: 'Plegar las carpetas',
+  openFolders: 'Desplegar las carpetas',
+  selectMany: 'Seleccionar varios',
+  selection: 'Documentos seleccionados',
+  selected: (n: number) => (n === 1 ? '1 seleccionado' : `${n} seleccionados`),
+  selectAll: 'Seleccionar todos',
+  endSelection: 'Dejar de seleccionar',
   tagsHint: 'Separa las etiquetas con comas.',
   cannotUndo: 'No se puede deshacer.',
   confirmPurge: (name: string) => `Se borrará «${name}» con todas sus versiones.`,
@@ -21,7 +48,7 @@ const es = {
   confirmDeleteTheme: (name: string, used: number) =>
     `Se eliminará el tema «${name}».${
       used > 0
-        ? ` ${used === 1 ? '1 documento que lo usa pasa' : `${used} documentos que lo usan pasan`} a verse con Things.`
+        ? ` ${used === 1 ? '1 documento que lo usa pasa' : `${used} documentos que lo usan pasan`} a verse con «Cuaderno suizo».`
         : ''
     }`,
 
@@ -200,6 +227,27 @@ const es = {
   diagnosticsHint:
     'Incluye estos datos, la versión del navegador y el registro. No incluye textos, nombres de documentos ni direcciones.',
 
+  a11yKeyboard: 'Teclado',
+  a11yToolbar: 'Las flechas, Inicio y Fin recorren la barra de formato.',
+  a11ySlash: 'Escribe / al principio de una línea para insertar bloques.',
+  a11yArrows: 'Las flechas cambian de opción en el selector de vista.',
+  a11yMenu: 'En los menús, las flechas cambian de opción e Intro la elige.',
+  a11yShortcuts: (key: (keys: string) => string) =>
+    `${key('K')} abre los comandos, ${key('P')} un documento, ${key('O')} el índice y ${key('Shift+F')} busca en todo.`,
+  a11yViews: (key: (keys: string) => string) =>
+    `${key('S')} guarda ya, ${key('E')} alterna editor y vista previa, y ${key('1')}, ${key('2')} y ${key('3')} cambian de vista. Si el navegador se queda un atajo, la acción está en los comandos.`,
+  a11yLinks: (key: (keys: string) => string) =>
+    `Escribe [[ para enlazar otro documento. ${key('clic')} abre el enlace; con el teclado, está en los comandos.`,
+  a11yEscape: 'Escape cierra las ventanas y el menú.',
+  a11yDisplay: 'Pantalla',
+  a11yMotion: 'Las transiciones se desactivan si tu sistema pide reducir el movimiento.',
+  a11yTheme: 'El tema Sistema sigue la preferencia de claro u oscuro de tu dispositivo.',
+
+  aboutVersion: (version: string) => `Versión ${version}`,
+  aboutPrivacy:
+    'Tu texto no sale de este dispositivo, salvo que actives la sincronización con tu Google Drive.',
+  aboutLicense: 'Software libre con licencia MIT.',
+
   updateReady: 'Nueva versión disponible',
   update: 'Actualizar',
   cannotUpdate: 'No se ha actualizado: hay texto que no se puede guardar. Descárgalo antes.',
@@ -213,6 +261,32 @@ const en: VaultDictionary = {
   name: 'Name',
   folder: 'Folder',
   folderHint: 'Separate subfolders with /. Leave empty to keep it out of folders.',
+  folderPathHint:
+    'Write the full path, with / between subfolders. If it already exists, both folders are merged.',
+  folderRenamed: (name) => `The folder is now “${name}”.`,
+  movedTo: (n, folder) =>
+    `${n === 1 ? '1 document moved' : `${n} documents moved`} ${
+      folder ? `to “${folder}”` : 'out of folders'
+    }.`,
+  renamedToFit: (n) =>
+    n === 1
+      ? '1 was renamed because there was another with the same name.'
+      : `${n} were renamed because there were others with the same name.`,
+  trashed: (n) => (n === 1 ? '1 document moved to trash.' : `${n} documents moved to trash.`),
+  listOptions: 'List options',
+  orders: {
+    modified: 'Sort by last change',
+    created: 'Sort by creation date',
+    name: 'Sort by name',
+  },
+  folderTree: 'Group by folder',
+  closeFolders: 'Collapse folders',
+  openFolders: 'Expand folders',
+  selectMany: 'Select several',
+  selection: 'Selected documents',
+  selected: (n) => `${n} selected`,
+  selectAll: 'Select all',
+  endSelection: 'Stop selecting',
   tagsHint: 'Separate tags with commas.',
   cannotUndo: 'This cannot be undone.',
   confirmPurge: (name) => `“${name}” and all its versions will be deleted.`,
@@ -227,7 +301,7 @@ const en: VaultDictionary = {
   confirmDeleteTheme: (name, used) =>
     `The theme “${name}” will be deleted.${
       used > 0
-        ? ` ${used === 1 ? '1 document that uses it' : `${used} documents that use it`} will be shown with Things.`
+        ? ` ${used === 1 ? '1 document that uses it' : `${used} documents that use it`} will be shown with “Cuaderno suizo”.`
         : ''
     }`,
 
@@ -401,6 +475,26 @@ const en: VaultDictionary = {
   downloadDiagnostics: 'Download diagnostics',
   diagnosticsHint:
     'It includes this data, the browser version and the log. It does not include texts, document names or addresses.',
+
+  a11yKeyboard: 'Keyboard',
+  a11yToolbar: 'The arrow keys, Home and End move through the formatting bar.',
+  a11ySlash: 'Type / at the start of a line to insert blocks.',
+  a11yArrows: 'The arrow keys change the option in the view selector.',
+  a11yMenu: 'In menus, the arrow keys change the option and Enter chooses it.',
+  a11yShortcuts: (key) =>
+    `${key('K')} opens the commands, ${key('P')} a document, ${key('O')} the outline, and ${key('Shift+F')} searches everything.`,
+  a11yViews: (key) =>
+    `${key('S')} saves now, ${key('E')} switches between editor and preview, and ${key('1')}, ${key('2')} and ${key('3')} change the view. If the browser keeps a shortcut for itself, the action is in the commands.`,
+  a11yLinks: (key) =>
+    `Type [[ to link another document. ${key('click')} opens the link; with the keyboard, it is in the commands.`,
+  a11yEscape: 'Escape closes windows and the menu.',
+  a11yDisplay: 'Display',
+  a11yMotion: 'Transitions are turned off if your system asks for reduced motion.',
+  a11yTheme: "The System theme follows your device's light or dark preference.",
+
+  aboutVersion: (version) => `Version ${version}`,
+  aboutPrivacy: 'Your text never leaves this device unless you turn on sync with your Google Drive.',
+  aboutLicense: 'Free software under the MIT license.',
 
   updateReady: 'New version available',
   update: 'Update',

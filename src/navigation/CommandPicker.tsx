@@ -4,11 +4,13 @@ import { importFromPicker } from '../documents/importing';
 import { session, useReadOnly } from '../documents/session';
 import { getEditor } from '../editor/activeEditor';
 import type { TemplateId } from '../editor/templates';
+import { copyFormatted } from '../export/copy';
 import { linkAt } from '../editor/wikiLinks';
 import { findFrontmatter } from '../frontmatter/block';
 import { showProperties } from '../frontmatter/properties';
 import { type Dictionary, setLocale, useI18n } from '../i18n';
 import { type NavigationDictionary, useNavigationI18n } from '../i18n/navigation';
+import { type StudioDictionary, useStudioI18n } from '../i18n/studio';
 import { useVaultI18n, type VaultDictionary } from '../i18n/vault';
 import { type DocumentDialog, openDialog, type PageDialog } from '../state/dialog';
 import { getDraftText } from '../state/draft';
@@ -26,6 +28,7 @@ interface Context {
   t: Dictionary;
   n: NavigationDictionary;
   v: VaultDictionary;
+  s: StudioDictionary;
   preferences: Preferences;
   /** null si el navegador no permite guardar. */
   doc: DocumentSummary | null;
@@ -178,7 +181,7 @@ function current({ t, n, v }: Context, doc: DocumentSummary, readOnly: boolean):
 }
 
 function commands(context: Context): Option[] {
-  const { t, n, doc, readOnly, drive } = context;
+  const { t, n, s, doc, readOnly, drive } = context;
   return [
     ...(doc ? library(context) : []),
     page(t.outline, 'headings', 'O'),
@@ -187,7 +190,20 @@ function commands(context: Context): Option[] {
     ...views(context),
     ...(doc ? current(context, doc, readOnly) : []),
     ...preferences(context),
-    page(t.export, 'export'),
+    page(t.exportAndShare, 'export'),
+    {
+      label: s.copyFormatted,
+      run: () => {
+        copyFormatted().then(
+          (missing) => {
+            notify(missing > 0 ? `${s.copied} ${s.missingImages(missing)}` : s.copied);
+          },
+          () => {
+            notify(t.copyFailed);
+          },
+        );
+      },
+    },
     ...(drive
       ? [
           {
@@ -213,6 +229,7 @@ export default function CommandPicker() {
     t: useI18n(),
     n,
     v: useVaultI18n(),
+    s: useStudioI18n(),
     preferences: usePreferences(),
     doc: session.use().doc,
     readOnly: useReadOnly(),

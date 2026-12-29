@@ -68,23 +68,31 @@ export const addDocuments = (docs: MarkdownDocument[]): Promise<void> =>
     }
   });
 
-type Patch = Partial<
+export type Patch = Partial<
   Pick<MarkdownDocument, 'nombre' | 'carpeta' | 'etiquetas' | 'favorito' | 'enPapelera' | 'temaId'>
 >;
 
 /** Cambia los datos del documento sin tocar el texto, que puede estar guardándose a la vez. */
 export const patchDocument = (id: DocumentId, patch: Patch): Promise<boolean> =>
+  write((tx) => applyPatch(tx, id, patch));
+
+/** Como `patchDocument`, con varios. Todo o nada. */
+export const patchDocuments = (patches: ReadonlyMap<DocumentId, Patch>): Promise<void> =>
   write(async (tx) => {
-    const doc = await tx.objectStore('docs').get(id);
-    if (!doc) return false;
-    const next: MarkdownDocument = { ...doc, ...patch };
-    if (patch.nombre !== undefined) next.modificado = Date.now();
-    if (patch.enPapelera) next.deletedAt = Date.now();
-    else if (patch.enPapelera === false) delete next.deletedAt;
-    await tx.objectStore('docs').put(next);
-    await markPending(tx, `doc:${id}`);
-    return true;
+    for (const [id, patch] of patches) await applyPatch(tx, id, patch);
   });
+
+async function applyPatch(tx: WriteTx, id: DocumentId, patch: Patch): Promise<boolean> {
+  const doc = await tx.objectStore('docs').get(id);
+  if (!doc) return false;
+  const next: MarkdownDocument = { ...doc, ...patch };
+  if (patch.nombre !== undefined) next.modificado = Date.now();
+  if (patch.enPapelera) next.deletedAt = Date.now();
+  else if (patch.enPapelera === false) delete next.deletedAt;
+  await tx.objectStore('docs').put(next);
+  await markPending(tx, `doc:${id}`);
+  return true;
+}
 
 async function hasTombstone(tx: WriteTx, id: DocumentId): Promise<boolean> {
   return (await tx.objectStore('tombstones').getKey(tombstonesOf(id))) !== undefined;

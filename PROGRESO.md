@@ -15,20 +15,28 @@
 
 WikiLinks, el panel de frontmatter y los atajos de vista (`Ctrl+E`, `Ctrl+1/2/3`) son de la Fase 6.
 
+## Fase 3: documentos y persistencia (completa)
+
+- Autoguardado en IndexedDB, también al cerrar, con solo lectura si se agota el espacio y coordinación entre pestañas.
+- Lista de documentos con carpetas, etiquetas, favoritos, papelera, plantillas e importación de `.md`.
+- Borrado definitivo con lápidas y conflicto de borrado entre pestañas.
+- Historial de versiones con diferencias, búsqueda global con reemplazo, backup de bóveda, recordatorio y diagnóstico.
+- [ADR 0003](docs/adr/0003-documentos-y-persistencia.md), con las cifras de tamaño y rendimiento.
+
 ## Pendiente
 
-- Fase 3: documentos, persistencia, importación, búsqueda, snapshots, backup y recordatorio.
-- Fase 4: temas y exportación.
-- Fase 5: PWA, "Abrir con", offline y rendimiento. La pulsación con 100 KB y CPU 4x tarda unos 37 ms (p95) y el objetivo es 16 ms; ya ocurría en la Fase 1.
-- Fase 6: paleta, apertura rápida, índice, WikiLinks, frontmatter y Google Drive.
+- Fase 4: temas y exportación. Incluye validar los temas que traiga un backup: hoy se cuentan como no leídos.
+- Fase 5: PWA, "Abrir con", offline y rendimiento. La pulsación con 100 KB y CPU 4x tarda unos 37 ms (p95) y el objetivo es 16 ms; ya ocurría en la Fase 1. Faltan también los registros y métricas de `Diagnóstico`.
+- Fase 6: paleta, apertura rápida, índice, WikiLinks, frontmatter y Google Drive, con las reglas de lápidas ajenas.
 - Fase 7: verificación final y `README.md`.
 
 ## Decisiones abiertas
 
-- Ninguna. El PR 3 (borrado definitivo) ya está fusionado: la Fase 3 debe adaptar los contratos de tipos.
+- Ninguna.
 
 ## Límites actuales
 
-- El texto solo está en memoria hasta la Fase 3. La interfaz lo avisa y el navegador pide confirmación al cerrar.
-- Las imágenes pegadas se guardan en el dispositivo, pero el documento que las usa todavía no.
-- El control real con lectores de pantalla no se ha verificado: solo axe y pruebas de teclado.
+- El backup no incluye el historial de versiones y no va cifrado.
+- Sin service worker hasta la Fase 5, la aplicación necesita conexión para abrirse, aunque los documentos estén en el dispositivo.
+- El agotamiento de la cuota se ha probado simulando el error, no llenando un dispositivo.
+- El control real con lectores de pantalla no se ha verificado: solo axe y pruebas de teclado. Tampoco Firefox ni Safari.

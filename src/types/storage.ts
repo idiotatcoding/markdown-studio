@@ -1,7 +1,8 @@
 import type { AppTheme, Locale, Sha256, Timestamp, ViewMode } from './common';
-import type { DocumentId, MarkdownDocument } from './document';
+import type { DocumentId, MarkdownDocument, Tombstone } from './document';
 import type { DocumentTheme } from './theme';
 
+/** Versión del formato de los datos, también en el backup. La de IndexedDB está en `database.ts`. */
 export const SCHEMA_VERSION = 1;
 
 export interface Asset {
@@ -14,7 +15,8 @@ export interface Asset {
   creado: Timestamp;
 }
 
-export type SnapshotReason = 'manual' | 'before-sync' | 'before-replace' | 'large-change';
+export type SnapshotReason =
+  'manual' | 'before-sync' | 'before-replace' | 'before-restore' | 'large-change';
 
 export interface Snapshot {
   id: string;
@@ -49,20 +51,24 @@ export interface MetaRecord {
 
 /** Almacenes de IndexedDB: nombre, clave y valor. */
 export interface StorageSchema {
-  docs: { key: DocumentId; value: MarkdownDocument };
+  docs: { key: DocumentId; value: MarkdownDocument; indexes: { modificado: Timestamp } };
   themes: { key: string; value: DocumentTheme };
   assets: { key: string; value: Asset };
-  snapshots: { key: string; value: Snapshot };
+  snapshots: { key: string; value: Snapshot; indexes: { docId: DocumentId } };
+  /** Un documento puede tener varias: la clave son sus tres datos. */
+  tombstones: { key: [DocumentId, number, string]; value: Tombstone };
   meta: { key: string; value: MetaRecord };
 }
 
+/** Primer y último cambio de un documento o imagen que aún no está en un backup. */
+export interface PendingChange {
+  since: Timestamp;
+  last: Timestamp;
+}
+
 /**
- * `memory`: el texto todavía no tiene copia en el dispositivo.
+ * `memory`: el navegador no permite guardar y el texto solo está en la pestaña.
  * `read-only`: se agotó la cuota y solo se permite descargar.
  */
 export type SaveState =
-  | { kind: 'memory'; dirty: boolean }
-  | { kind: 'saving' }
-  | { kind: 'saved'; at: Timestamp }
-  | { kind: 'read-only'; reason: 'quota' }
-  | { kind: 'error'; message: string };
+  { kind: 'memory' } | { kind: 'saved'; at: Timestamp } | { kind: 'read-only' } | { kind: 'error' };

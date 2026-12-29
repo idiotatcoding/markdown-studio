@@ -1,19 +1,32 @@
 import { version } from '../../package.json';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
+import { type ComponentType } from 'react';
+import { closeDialog, type DialogRequest } from '../state/dialog';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { lazyComponent } from '../ui/lazy';
 import { LocaleSelect, ThemeSelect } from './PreferenceSelects';
 
-export type DialogName = 'settings' | 'accessibility' | 'about';
+const ReminderSettings = lazyComponent(() => import('../backup/ReminderSettings'));
+const DocumentForms = lazyComponent(() => import('../documents/DocumentForms'));
+const HistoryDialog = lazyComponent(() => import('../documents/HistoryDialog'));
+const ImportReportView = lazyComponent(() => import('../documents/ImportReportView'));
 
 function SettingsContent() {
   const t = useI18n();
   return (
-    <div className="fields">
-      <label htmlFor="settings-theme">{t.appTheme}</label>
-      <ThemeSelect id="settings-theme" />
-      <label htmlFor="settings-locale">{t.language}</label>
-      <LocaleSelect id="settings-locale" />
-    </div>
+    <>
+      <div className="fields">
+        <label htmlFor="settings-theme">{t.appTheme}</label>
+        <ThemeSelect id="settings-theme" />
+        <label htmlFor="settings-locale">{t.language}</label>
+        <LocaleSelect id="settings-locale" />
+      </div>
+      {/* Aparte: si no se puede descargar, el resto de los ajustes sigue. */}
+      <ErrorBoundary fallback={() => null}>
+        <ReminderSettings />
+      </ErrorBoundary>
+    </>
   );
 }
 
@@ -27,6 +40,8 @@ function AccessibilityContent() {
         <li>{t.a11yToolbar}</li>
         <li>{t.a11ySlash}</li>
         <li>{t.a11yArrows}</li>
+        <li>{t.a11yMenu}</li>
+        <li>{t.a11ySave}</li>
         <li>{t.a11yEscape}</li>
       </ul>
       <h3>{t.a11yDisplay}</h3>
@@ -49,18 +64,52 @@ function AboutContent() {
   );
 }
 
-const CONTENT = {
+const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
   settings: SettingsContent,
   accessibility: AccessibilityContent,
   about: AboutContent,
+  search: lazyComponent(() => import('../search/SearchDialog')),
+  backup: lazyComponent(() => import('../backup/BackupDialog')),
+  diagnostics: lazyComponent(() => import('./DiagnosticsDialog')),
 };
 
-export function AppDialog({ name, onClose }: { name: DialogName; onClose: () => void }) {
+const ALERTS: readonly DialogRequest['name'][] = ['purge', 'emptyTrash', 'acceptDeletion'];
+const WIDE: readonly DialogRequest['name'][] = ['search', 'history'];
+
+function Content({ request }: { request: DialogRequest }) {
+  if (request.name === 'history') return <HistoryDialog docId={request.docId} />;
+  if (request.name === 'importReport') return <ImportReportView report={request.report} />;
+  const Page = PAGES[request.name];
+  return Page ? <Page /> : <DocumentForms request={request} />;
+}
+
+export function AppDialog({ request }: { request: DialogRequest }) {
   const t = useI18n();
-  const Content = CONTENT[name];
+  const { name } = request;
+  const titles: Record<DialogRequest['name'], string> = {
+    settings: t.settings,
+    accessibility: t.accessibility,
+    about: t.about,
+    search: t.searchAll,
+    backup: t.backup,
+    diagnostics: t.diagnostics,
+    rename: t.rename,
+    move: t.move,
+    tags: t.tags,
+    history: t.history,
+    purge: t.deleteForever,
+    acceptDeletion: t.acceptDeletion,
+    emptyTrash: t.emptyTrash,
+    importReport: t.importReport,
+  };
   return (
-    <Dialog title={t[name]} onClose={onClose}>
-      <Content />
+    <Dialog
+      title={titles[name]}
+      variant={WIDE.includes(name) ? 'wide' : 'modal'}
+      alert={ALERTS.includes(name)}
+      onClose={closeDialog}
+    >
+      <Content request={request} />
     </Dialog>
   );
 }

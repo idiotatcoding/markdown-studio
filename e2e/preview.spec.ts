@@ -72,7 +72,9 @@ test.beforeEach(async ({ page }) => {
   });
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto('/');
-  await expect(editor(page)).toBeVisible();
+  // El documento de bienvenida tiene sus propias pruebas en vault.spec.ts.
+  await editor(page).fill('');
+  await editor(page).blur();
 });
 
 test.afterEach(() => {

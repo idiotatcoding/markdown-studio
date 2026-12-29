@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
-import { setDraftText } from '../state/draft';
+import { loadDraft } from '../state/draft';
 import { parsePreferences, setPreferences } from '../state/preferences';
 import { setMedia } from './media';
 import { TestWorker } from './worker';
@@ -13,6 +13,14 @@ HTMLDialogElement.prototype.showModal = function () {
 };
 HTMLDialogElement.prototype.close = function () {
   this.open = false;
+};
+
+// Tampoco los `popover`, pero su hoja de estilos sí los oculta.
+HTMLElement.prototype.showPopover = function () {
+  this.style.display = 'block';
+};
+HTMLElement.prototype.hidePopover = function () {
+  this.dispatchEvent(Object.assign(new Event('toggle'), { newState: 'closed' }));
 };
 
 // jsdom no calcula el diseño ni tiene workers: Playwright cubre los reales.
@@ -32,6 +40,6 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  setDraftText('');
+  loadDraft('');
   localStorage.clear();
 });

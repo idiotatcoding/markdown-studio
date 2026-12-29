@@ -29,12 +29,12 @@ export type RemoteMetadata = Pick<
   | 'deletedAt'
   | 'creado'
   | 'modificado'
-> & { contentHash: Sha256 };
+> & { contentHash: Sha256; revision: number };
 
 export type ConflictResolution = 'keep-local' | 'keep-remote' | 'duplicate';
 
 export interface SyncConflict {
   docId: DocumentId;
   local: MarkdownDocument;
-  remote: RemoteMetadata & { contenido: string; revision: number };
+  remote: RemoteMetadata & { contenido: string };
 }

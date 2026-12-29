@@ -1,29 +1,176 @@
-import { Accessibility, FileText, Info, Settings } from 'lucide-react';
+import {
+  Accessibility,
+  Activity,
+  Archive,
+  FilterX,
+  Info,
+  Search,
+  Settings,
+  Trash2,
+} from 'lucide-react';
+import { useMemo } from 'react';
+import {
+  countDocuments,
+  clearFilters,
+  type Filters,
+  filterDocuments,
+  filters,
+  isFiltered,
+} from '../documents/filters';
+import { library } from '../documents/library';
+import { session } from '../documents/session';
 import { useI18n } from '../i18n';
+import { openDialog, type PageDialog } from '../state/dialog';
+import { IconButton } from '../ui/IconButton';
 import { ICON } from '../ui/icon';
-import type { DialogName } from './dialogs';
+import { DocumentList } from './DocumentList';
+import { NewMenu } from './NewMenu';
+import { SaveStatus } from './SaveStatus';
 
-export function Sidebar({ onOpen }: { onOpen: (dialog: DialogName) => void }) {
+const FOLDER = 'folder:';
+
+function parseScope(value: string): Pick<Filters, 'scope' | 'folder'> {
+  if (value.startsWith(FOLDER)) return { scope: 'all', folder: value.slice(FOLDER.length) };
+  return { scope: value as Filters['scope'], folder: null };
+}
+
+/** `onNavigate` se llama al abrir un documento o una ventana, para cerrar el menú en móvil. */
+export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer: boolean }) {
   const t = useI18n();
+  const { status, docs, conflicts } = library.use();
+  const active = filters.use();
+  const { doc: current } = session.use();
+  const counts = useMemo(() => countDocuments(docs), [docs]);
+  const visible = useMemo(() => filterDocuments(docs, active), [docs, active]);
+  const { folder } = active;
+  // La carpeta elegida puede haberse quedado sin documentos.
+  const folders: [string, number][] =
+    folder === null || counts.folders.some(([name]) => name === folder)
+      ? counts.folders
+      : [...counts.folders, [folder, 0]];
+  const inTrash = active.scope === 'trash';
+
+  const open = (name: PageDialog) => () => {
+    onNavigate();
+    openDialog({ name });
+  };
   const links = [
     { name: 'settings', label: t.settings, Icon: Settings },
+    { name: 'backup', label: t.backup, Icon: Archive },
+    { name: 'diagnostics', label: t.diagnostics, Icon: Activity },
     { name: 'accessibility', label: t.accessibility, Icon: Accessibility },
     { name: 'about', label: t.about, Icon: Info },
   ] as const;
 
   return (
     <div className="sidebar-content">
-      <section aria-labelledby="sidebar-documents">
-        <h2 id="sidebar-documents">{t.documents}</h2>
-        <ul>
-          <li className="sidebar-item sidebar-current" aria-current="true">
-            <FileText {...ICON.button} />
-            <span>{t.untitled}</span>
-          </li>
-        </ul>
-      </section>
+      {status !== 'unavailable' && (
+        <section className="sidebar-documents" aria-labelledby="sidebar-documents">
+          <h2 id="sidebar-documents" className="visually-hidden">
+            {t.documents}
+          </h2>
+          <NewMenu onNavigate={onNavigate} />
+          <div className="sidebar-filters">
+            <select
+              className="select"
+              aria-label={t.showDocuments}
+              value={folder === null ? active.scope : FOLDER + folder}
+              onChange={(event) => {
+                filters.set({ ...active, ...parseScope(event.target.value) });
+              }}
+            >
+              <option value="all">{t.count(t.all, counts.all)}</option>
+              <option value="favorites">{t.count(t.favorites, counts.favorites)}</option>
+              <option value="trash">{t.count(t.trash, counts.trash)}</option>
+              {folders.length > 0 && (
+                <optgroup label={t.folders}>
+                  {folders.map(([name, count]) => (
+                    <option key={name} value={FOLDER + name}>
+                      {t.count(name, count)}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            {isFiltered(active) && (
+              <IconButton
+                label={t.clearFilters}
+                onClick={() => {
+                  clearFilters();
+                }}
+              >
+                <FilterX {...ICON.button} />
+              </IconButton>
+            )}
+            <IconButton label={t.searchAll} aria-haspopup="dialog" onClick={open('search')}>
+              <Search {...ICON.button} />
+            </IconButton>
+          </div>
+          {inTrash && counts.trash > 0 && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                onNavigate();
+                openDialog({ name: 'emptyTrash' });
+              }}
+            >
+              {t.emptyTrash}
+            </button>
+          )}
+          {status === 'ready' && visible.length === 0 ? (
+            <p className="doc-list">{inTrash ? t.trashEmpty : t.noDocuments}</p>
+          ) : (
+            <DocumentList
+              docs={visible}
+              currentId={current?.id}
+              conflicts={conflicts}
+              onNavigate={onNavigate}
+            />
+          )}
+          {counts.tags.length > 0 && (
+            <ul className="tag-cloud" aria-label={t.tags}>
+              {counts.tags.map(([tag, count]) => {
+                const pressed = active.tags.includes(tag);
+                return (
+                  <li key={tag}>
+                    <button
+                      type="button"
+                      className="chip"
+                      aria-pressed={pressed}
+                      onClick={() => {
+                        filters.set({
+                          ...active,
+                          tags: pressed
+                            ? active.tags.filter((other) => other !== tag)
+                            : [...active.tags, tag],
+                        });
+                      }}
+                    >
+                      {t.count(tag, count)}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <button
+            type="button"
+            className="sidebar-item"
+            aria-pressed={inTrash}
+            onClick={() => {
+              filters.set({ ...active, scope: inTrash ? 'all' : 'trash', folder: null });
+            }}
+          >
+            <Trash2 {...ICON.button} />
+            <span>{t.count(t.trash, counts.trash)}</span>
+          </button>
+        </section>
+      )}
       <section className="sidebar-app" aria-labelledby="sidebar-app">
-        <h2 id="sidebar-app">{t.application}</h2>
+        <h2 id="sidebar-app" className="visually-hidden">
+          {t.application}
+        </h2>
         <ul>
           {links.map(({ name, label, Icon }) => (
             <li key={name}>
@@ -31,9 +178,7 @@ export function Sidebar({ onOpen }: { onOpen: (dialog: DialogName) => void }) {
                 type="button"
                 className="sidebar-item"
                 aria-haspopup="dialog"
-                onClick={() => {
-                  onOpen(name);
-                }}
+                onClick={open(name)}
               >
                 <Icon {...ICON.button} />
                 <span>{label}</span>
@@ -42,6 +187,7 @@ export function Sidebar({ onOpen }: { onOpen: (dialog: DialogName) => void }) {
           ))}
         </ul>
       </section>
+      {footer && <SaveStatus />}
     </div>
   );
 }

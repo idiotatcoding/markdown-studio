@@ -25,6 +25,8 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+export const getNotice = (): string => message;
+
 export function useNotice(): string {
-  return useSyncExternalStore(subscribe, () => message);
+  return useSyncExternalStore(subscribe, getNotice);
 }

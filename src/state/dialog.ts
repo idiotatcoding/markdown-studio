@@ -1,0 +1,24 @@
+import type { ImportReport } from '../documents/importFiles';
+import type { DocumentId } from '../types';
+import { createStore } from './store';
+
+export type PageDialog =
+  'settings' | 'accessibility' | 'about' | 'search' | 'backup' | 'diagnostics';
+export type DocumentDialog = 'rename' | 'move' | 'tags' | 'history' | 'purge' | 'acceptDeletion';
+
+export type DialogRequest =
+  | { name: PageDialog }
+  | { name: DocumentDialog; docId: DocumentId }
+  | { name: 'emptyTrash' }
+  | { name: 'importReport'; report: ImportReport };
+
+/** Ventana abierta. Se puede pedir desde cualquier parte, también con un atajo. */
+export const dialog = createStore<DialogRequest | null>(null);
+
+export const openDialog = (request: DialogRequest): void => {
+  dialog.set(request);
+};
+
+export const closeDialog = (): void => {
+  dialog.set(null);
+};

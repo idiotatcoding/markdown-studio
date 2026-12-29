@@ -23,9 +23,76 @@ export const es = {
   application: 'Aplicación',
 
   settings: 'Ajustes',
+  backup: 'Backup de bóveda',
+  diagnostics: 'Diagnóstico',
   accessibility: 'Accesibilidad',
   about: 'Acerca de',
   close: 'Cerrar',
+
+  newDocument: 'Nuevo',
+  blank: 'En blanco',
+  templates: { guide: 'Guía de sintaxis', blog: 'Artículo para Astro', readme: 'README' },
+  importFiles: 'Importar archivos .md',
+  importFolder: 'Importar carpeta',
+  imported: (n: number) => (n === 1 ? '1 documento importado.' : `${n} documentos importados.`),
+  importReport: 'Resultado de la importación',
+
+  showDocuments: 'Mostrar',
+  count: (name: string, n: number) => `${name} (${n})`,
+  all: 'Todos',
+  favorites: 'Favoritos',
+  folders: 'Carpetas',
+  tags: 'Etiquetas',
+  trash: 'Papelera',
+  emptyTrash: 'Vaciar papelera',
+  trashEmpty: 'La papelera está vacía.',
+  noDocuments: 'Ningún documento coincide con los filtros.',
+  clearFilters: 'Limpiar filtros',
+  searchAll: 'Buscar en todo',
+  searchShortcut: 'Ctrl+Shift+F',
+
+  actionsFor: (name: string) => `Acciones de ${name}`,
+  favorite: 'Favorito',
+  rename: 'Renombrar',
+  duplicate: 'Duplicar',
+  move: 'Mover',
+  addFavorite: 'Añadir a favoritos',
+  removeFavorite: 'Quitar de favoritos',
+  history: 'Historial',
+  moveToTrash: 'Enviar a la papelera',
+  restore: 'Restaurar',
+  deleteForever: 'Borrar',
+  cancel: 'Cancelar',
+  copyOf: (name: string) => `${name} (copia)`,
+
+  deletionConflict: 'Conflicto de borrado',
+  keep: 'Conservar',
+  acceptDeletion: 'Aceptar el borrado',
+  downloadText: 'Descargar el texto',
+  bannerReadOnly:
+    'No queda espacio en el dispositivo y no se puede escribir. Descarga el texto, libera espacio y reintenta.',
+  bannerError: 'No se ha podido guardar. Se volverá a intentar en unos segundos.',
+  bannerMemory:
+    'Este navegador no permite guardar documentos. El texto se pierde al cerrar la pestaña: descárgalo antes.',
+  bannerConflict:
+    'Este documento se borró de forma definitiva, pero aquí había cambios sin guardar. Elige si lo conservas.',
+  bannerTrashed: 'Este documento está en la papelera y no se puede editar.',
+
+  conflictCopy: (name: string) => `${name} (copia en conflicto)`,
+  savedAsCopy: (name: string) =>
+    `Otra pestaña cambió este documento. Tu versión se ha guardado como «${name}».`,
+  deletedWithUnsaved: 'El documento se borró en otra pestaña. Tu texto sin guardar sigue aquí.',
+  deletedElsewhere: (name: string) => `«${name}» se ha borrado en otra pestaña.`,
+  stillNotSaved: 'Sigue sin poder guardarse.',
+  cannotSwitch: 'El texto actual no se ha podido guardar. Descárgalo antes de cambiar de documento.',
+  openFailed: 'No se ha podido abrir el documento.',
+  quotaExceeded: 'No queda espacio en el dispositivo. No se ha cambiado nada.',
+  actionFailed: 'No se ha podido completar la acción. No se ha cambiado nada.',
+  notPurged: (n: number) =>
+    n === 1
+      ? '1 documento no se ha borrado porque ya no estaba en la papelera.'
+      : `${n} documentos no se han borrado porque ya no estaban en la papelera.`,
+  savedNow: 'Guardado.',
 
   editorLabel: 'Editor de Markdown',
   editorPlaceholder: 'Escribe en Markdown',
@@ -96,7 +163,10 @@ export const es = {
   characters: (n: number) => (n === 1 ? '1 carácter' : `${n} caracteres`),
   readingTime: (min: number) => `${min} min de lectura`,
 
-  statusClean: 'Sin cambios',
+  statusSaved: 'Guardado automáticamente',
+  statusReadOnly: 'Solo lectura: sin espacio',
+  statusError: 'No se ha podido guardar',
+  justNow: 'ahora mismo',
   statusMemory: 'Sin guardar. El texto se pierde al cerrar la pestaña.',
 
   errorEditor: 'El editor ha fallado. Tu texto sigue aquí y puedes seguir escribiendo.',
@@ -109,6 +179,8 @@ export const es = {
   a11yToolbar: 'Las flechas, Inicio y Fin recorren la barra de formato.',
   a11ySlash: 'Escribe / al principio de una línea para insertar bloques.',
   a11yArrows: 'Las flechas cambian de opción en el selector de vista.',
+  a11yMenu: 'En los menús, las flechas cambian de opción e Intro la elige.',
+  a11ySave: 'Ctrl+S guarda ya y Ctrl+Shift+F busca en todos los documentos.',
   a11yEscape: 'Escape cierra las ventanas y el menú.',
   a11yDisplay: 'Pantalla',
   a11yMotion: 'Las transiciones se desactivan si tu sistema pide reducir el movimiento.',

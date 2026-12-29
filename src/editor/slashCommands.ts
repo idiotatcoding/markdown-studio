@@ -7,6 +7,7 @@ import { dictionaries } from '../i18n';
 import { notify } from '../state/notice';
 import type { Locale } from '../types';
 import { insertBlock } from './commands';
+import { pickImages } from './insertImages';
 import { replaceSelectionLater } from './pendingRanges';
 import type { TemplateId } from './templates';
 
@@ -62,12 +63,22 @@ function commands(locale: Locale): Completion[] {
     },
   });
 
+  const image: Completion = {
+    ...slash.image,
+    type: 'text',
+    apply: (view, _completion, from, to) => {
+      view.dispatch({ changes: { from, to }, userEvent: 'input.complete' });
+      pickImages(view);
+    },
+  };
+
   const callout = (kind: string) => `> [!${kind}]\n> \u0000`;
   return [
     block(slash.table, tableText(locale)),
     block(slash.code, '```\u0000\n\n```'),
     block(slash.task, '- [ ] \u0000'),
     block(slash.rule, '---'),
+    image,
     block(slash.note, callout('NOTE')),
     block(slash.tip, callout('TIP')),
     block(slash.important, callout('IMPORTANT')),

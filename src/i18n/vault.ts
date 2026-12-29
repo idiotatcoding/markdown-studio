@@ -81,16 +81,31 @@ const es = {
   export: 'Exportar',
   import: 'Importar',
   backupContents:
-    'Un archivo con todos los documentos, las imágenes, los temas propios, los ajustes y el registro de borrados. No incluye el historial de versiones ni va cifrado.',
+    'Un archivo con todos los documentos, las imágenes, los temas propios, los ajustes y el registro de borrados.',
+  includeHistory: 'Incluir el historial de versiones',
+  protectBackup: 'Proteger con contraseña',
+  passwordHint:
+    'El archivo va cifrado. La contraseña no se guarda en ningún sitio: si la olvidas, no se puede recuperar lo que contiene.',
+  password: 'Contraseña',
+  repeatPassword: 'Repite la contraseña',
+  shortPassword: (min: number) => `La contraseña debe tener al menos ${min} caracteres.`,
+  differentPasswords: 'Las contraseñas no coinciden.',
+  backupPassword: 'Contraseña de este backup',
+  unlock: 'Abrir',
   noBackup: 'Todavía no has hecho ningún backup en este dispositivo.',
   lastBackup: (date: string) => `Último backup: ${date}.`,
   downloadBackup: 'Descargar backup',
   importHint: 'Añade lo que falte. No sobrescribe ni elimina nada de este dispositivo.',
+  markdownZip: 'Todo en Markdown',
+  markdownZipHint:
+    'Un .zip con los documentos en sus carpetas y sus imágenes, para usarlos en otro programa. No sustituye al backup: no lleva la papelera, los favoritos, las etiquetas ni los temas.',
+  downloadZip: 'Descargar .zip',
   backupFile: 'Archivo de backup',
   backupErrors: {
     'not-a-backup': 'Este archivo no es un backup de Markdown Studio.',
     'newer-version': 'Este backup es de una versión más reciente. Actualiza la aplicación.',
     'unreadable-file': 'No se ha podido leer el archivo.',
+    'wrong-password': 'La contraseña no es correcta o el archivo está dañado.',
   },
   backupSummary: (date: string, documents: number, assets: number) =>
     `Backup del ${date}, con ${documents === 1 ? '1 documento' : `${documents} documentos`} y ${
@@ -116,6 +131,7 @@ const es = {
   savedAs: (from: string, to: string) => `${from}: guardado como ${to}`,
   assetsAdded: (n: number) => `Imágenes añadidas: ${n}`,
   assetConflicts: (n: number) => `Imágenes distintas que no se han sustituido: ${n}`,
+  snapshotsAdded: (n: number) => `Versiones añadidas al historial: ${n}`,
   themesAdded: (n: number) => `Temas añadidos: ${n}`,
   themeConflicts: (n: number) => `Temas distintos de los de este dispositivo. Se conservan los dos: ${n}`,
   unreadable: (n: number) => `Elementos que no se han podido leer: ${n}`,
@@ -133,9 +149,11 @@ const es = {
   renamedFiles: 'Con otro nombre, porque ya existía',
   skippedFiles: 'No importados',
   skipReasons: {
-    type: 'no es un archivo .md',
+    type: 'no es un archivo .md ni una imagen',
     size: 'supera los 10 MB',
     read: 'no se ha podido leer',
+    image: 'imagen no admitida o de más de 5 MB',
+    unused: 'ningún documento importado la usa',
   },
 
   protectedStorage: 'Almacenamiento protegido',
@@ -268,16 +286,31 @@ const en: VaultDictionary = {
   export: 'Export',
   import: 'Import',
   backupContents:
-    'A file with all your documents, images, custom themes, settings and the deletion record. It does not include the version history and it is not encrypted.',
+    'A file with all your documents, images, custom themes, settings and the deletion record.',
+  includeHistory: 'Include the version history',
+  protectBackup: 'Protect with a password',
+  passwordHint:
+    'The file is encrypted. The password is not stored anywhere: if you forget it, its contents cannot be recovered.',
+  password: 'Password',
+  repeatPassword: 'Repeat the password',
+  shortPassword: (min) => `The password must have at least ${min} characters.`,
+  differentPasswords: 'The passwords do not match.',
+  backupPassword: 'Password of this backup',
+  unlock: 'Open',
   noBackup: 'You have not made any backup on this device yet.',
   lastBackup: (date) => `Last backup: ${date}.`,
   downloadBackup: 'Download backup',
   importHint: 'Adds what is missing. It does not overwrite or delete anything on this device.',
+  markdownZip: 'Everything as Markdown',
+  markdownZipHint:
+    'A .zip with the documents in their folders and their images, to use them in another program. It does not replace the backup: it leaves out the trash, favorites, tags and themes.',
+  downloadZip: 'Download .zip',
   backupFile: 'Backup file',
   backupErrors: {
     'not-a-backup': 'This file is not a Markdown Studio backup.',
     'newer-version': 'This backup comes from a newer version. Update the app.',
     'unreadable-file': 'The file could not be read.',
+    'wrong-password': 'The password is wrong or the file is damaged.',
   },
   backupSummary: (date, documents, assets) =>
     `Backup from ${date}, with ${documents === 1 ? '1 document' : `${documents} documents`} and ${
@@ -303,6 +336,7 @@ const en: VaultDictionary = {
   savedAs: (from, to) => `${from}: saved as ${to}`,
   assetsAdded: (n) => `Images added: ${n}`,
   assetConflicts: (n) => `Different images that were not replaced: ${n}`,
+  snapshotsAdded: (n) => `Versions added to the history: ${n}`,
   themesAdded: (n) => `Themes added: ${n}`,
   themeConflicts: (n) => `Themes that differ from the ones on this device. Both are kept: ${n}`,
   unreadable: (n) => `Items that could not be read: ${n}`,
@@ -320,9 +354,11 @@ const en: VaultDictionary = {
   renamedFiles: 'With another name, because it already existed',
   skippedFiles: 'Not imported',
   skipReasons: {
-    type: 'not a .md file',
+    type: 'not a .md file or an image',
     size: 'larger than 10 MB',
     read: 'could not be read',
+    image: 'image not supported or larger than 5 MB',
+    unused: 'no imported document uses it',
   },
 
   protectedStorage: 'Protected storage',

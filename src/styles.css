@@ -1256,6 +1256,13 @@ del {
   background: var(--surface-subtle);
 }
 
+.backup-export {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .backup-preview {
   display: flex;
   flex-direction: column;

@@ -21,7 +21,7 @@ function FileInput({ ref, label, directory = false, onNavigate }: FileInputProps
       type="file"
       hidden
       multiple
-      accept=".md,.markdown"
+      accept=".md,.markdown,.zip"
       aria-label={label}
       {...(directory ? { webkitdirectory: '' } : {})}
       onChange={(event) => {

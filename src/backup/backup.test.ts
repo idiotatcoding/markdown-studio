@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  createSnapshot,
   getAllDocuments,
   getDocument,
+  getSnapshots,
   patchDocument,
   purgeDocuments,
   saveText,
@@ -238,9 +240,9 @@ describe('backup de bóveda', () => {
     });
 
     it('lee los backups de la versión 1, con las imágenes dentro de `payload`', async () => {
-      const { images, ...file } = JSON.parse(await withImages()) as {
+      const { contents: images, ...file } = JSON.parse(await withImages()) as {
         payload: { assets: object[] };
-        images: { base64: string }[];
+        contents: { base64: string }[];
       };
       const assets = file.payload.assets.map((asset, n) => ({ ...asset, base64: images[n]?.base64 }));
       const payload = { ...file.payload, assets };
@@ -249,6 +251,37 @@ describe('backup de bóveda', () => {
       expect([backup.intact, backup.unreadable]).toEqual([true, 0]);
       expect(await bytesOf(backup)).toEqual(contents);
     });
+  });
+
+  it('con historial, cada versión vuelve a su documento, también si cambia de id', async () => {
+    const doc = await seed({ contenido: 'uno' });
+    await createSnapshot(doc.id);
+    await edit(doc, 'dos');
+    await createSnapshot(doc.id);
+    expect(await backupText()).not.toContain('snapshots');
+    const text = await (await createBackup({ history: true })).file.text();
+    const versions = async (id: string) =>
+      (await getSnapshots(id)).map(({ contenido, reason }) => [contenido, reason]);
+    const expected = [
+      ['dos', 'manual'],
+      ['uno', 'manual'],
+    ];
+    // En el mismo dispositivo ya están.
+    expect(await restore(text)).toMatchObject({ snapshots: 0, unreadable: 0 });
+
+    await clearDatabase();
+    expect((await restore(text)).snapshots).toBe(2);
+    expect(await versions(doc.id)).toEqual(expected);
+
+    await purgeDocuments([doc.id], { onlyTrashed: false });
+    expect(await restore(text)).toMatchObject({ snapshots: 2 });
+    const [recovered] = await getAllDocuments();
+    expect(recovered?.id).not.toBe(doc.id);
+    expect(await versions(recovered?.id ?? '')).toEqual(expected);
+    expect((await restore(text)).snapshots).toBe(0);
+
+    const damaged = await parsed(text.replace('"contenido":"uno"}', '"contenido":"uña"}'));
+    expect([damaged.intact, damaged.unreadable, damaged.snapshots.length]).toEqual([false, 1, 1]);
   });
 
   it('incluye los temas propios y no sustituye los del dispositivo', async () => {

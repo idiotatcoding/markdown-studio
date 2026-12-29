@@ -11,7 +11,7 @@ import type { ExportStep } from './blocks';
 import './export.css';
 import { baseName, exportDocument, type ExportFormat } from './exportDocument';
 
-const FORMATS: readonly ExportFormat[] = ['md', 'html', 'pdf'];
+const FORMATS: readonly ExportFormat[] = ['md', 'zip', 'html', 'pdf'];
 
 export default function ExportDialog() {
   const t = useI18n();

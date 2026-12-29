@@ -8,6 +8,8 @@ import {
   type MarkdownDocument,
   type DriveSettings,
   type Preferences,
+  type Snapshot,
+  type SnapshotReason,
   type Tombstone,
 } from '../types';
 import { isSupportedImage, MAX_ASSET_BYTES } from '../storage/assets';
@@ -19,8 +21,8 @@ import { parseReminder } from './reminder';
 const TYPE = 'markdown-studio-backup';
 /** La 1 llevaba cada imagen dentro de `payload.assets`. Se sigue leyendo. */
 const VERSION = 2;
-/** Fin de la primera línea. Después va una imagen por línea. */
-const IMAGES = '"images":[';
+/** Fin de la primera línea. Después va una imagen o una versión por línea. */
+const CONTENTS = '"contents":[';
 const CHUNK = 8 * 1024 * 1024;
 
 /** Lo que hay que escribir para volver a conectar. No activa nada ni lleva permisos. */
@@ -36,14 +38,17 @@ interface Settings {
 interface Payload {
   documents: MarkdownDocument[];
   tombstones: Tombstone[];
-  /** Los datos van aparte, en `images`; `hash` permite comprobarlos. */
+  /** Los datos van aparte, en `contents`; `hash` permite comprobarlos. */
   assets: Omit<Asset, 'data'>[];
+  /** Historial, si se ha pedido. El texto también va aparte. */
+  snapshots?: Omit<Snapshot, 'contenido'>[];
   themes: DocumentTheme[];
   settings: Settings;
 }
 
-export interface VaultContents extends Omit<Payload, 'assets'> {
+export interface VaultContents extends Omit<Payload, 'assets' | 'snapshots'> {
   assets: Asset[];
+  snapshots?: Snapshot[];
 }
 
 const describeAsset = ({ id, nombre, mimeType, size, hash, creado }: Asset) => ({
@@ -55,12 +60,28 @@ const describeAsset = ({ id, nombre, mimeType, size, hash, creado }: Asset) => (
   creado,
 });
 
+const describeSnapshot = ({ id, docId, contentHash, reason, creado }: Snapshot) => ({
+  id,
+  docId,
+  contentHash,
+  reason,
+  creado,
+});
+
 /**
  * JSON con una suma SHA-256 de `payload` tal como lo escribe `JSON.stringify`. Se monta por partes:
  * con muchas imágenes no cabe en un solo texto.
  */
-export async function serializeBackup({ assets, ...vault }: VaultContents): Promise<Blob> {
-  const payload: Payload = { ...vault, assets: assets.map(describeAsset) };
+export async function serializeBackup({
+  assets,
+  snapshots,
+  ...vault
+}: VaultContents): Promise<Blob> {
+  const payload: Payload = {
+    ...vault,
+    assets: assets.map(describeAsset),
+    ...(snapshots && { snapshots: snapshots.map(describeSnapshot) }),
+  };
   const text = JSON.stringify(payload);
   const header = {
     type: TYPE,
@@ -68,11 +89,16 @@ export async function serializeBackup({ assets, ...vault }: VaultContents): Prom
     createdAt: new Date().toISOString(),
     checksum: await sha256(text),
   };
-  const parts: BlobPart[] = [`${JSON.stringify(header).slice(0, -1)},"payload":${text},${IMAGES}`];
+  const parts: BlobPart[] = [`${JSON.stringify(header).slice(0, -1)},"payload":${text},${CONTENTS}`];
   // De una en una: así solo hay una imagen en memoria.
-  for (const [index, { id, data }] of assets.entries()) {
-    const line = [index > 0 ? ',' : '', `\n{"id":"${id}","base64":"`, await toBase64(data), '"}'];
-    parts.push(new Blob(line));
+  let comma = '';
+  for (const { id, data } of assets) {
+    parts.push(new Blob([`${comma}\n{"id":"${id}","base64":"`, await toBase64(data), '"}']));
+    comma = ',';
+  }
+  for (const { id, contenido } of snapshots ?? []) {
+    parts.push(new Blob([`${comma}\n${JSON.stringify({ id, contenido })}`]));
+    comma = ',';
   }
   parts.push('\n]}');
   return new Blob(parts, { type: 'application/json' });
@@ -105,20 +131,20 @@ async function* parseLines(lines: AsyncGenerator<string>): AsyncGenerator {
   for await (const line of lines) yield parseJson(line.replace(/,$/, ''));
 }
 
-type Images = Iterable<unknown> | AsyncIterable<unknown>;
+type Contents = Iterable<unknown> | AsyncIterable<unknown>;
 
-/** Lo que va en la primera línea y las imágenes, que se leen según se piden. */
-async function openBackup(file: Blob): Promise<{ head: unknown; images: Images }> {
+/** Lo que va en la primera línea y lo demás, que se lee según se pide. */
+async function openBackup(file: Blob): Promise<{ head: unknown; contents: Contents }> {
   const lines = readLines(file);
   const first = await lines.next();
-  if (!first.done && first.value.endsWith(IMAGES)) {
-    return { head: parseJson(`${first.value}]}`), images: parseLines(lines) };
+  if (!first.done && first.value.endsWith(CONTENTS)) {
+    return { head: parseJson(`${first.value}]}`), contents: parseLines(lines) };
   }
   // De la versión 1, o cambiado por otro programa.
   const head = parseJson(await file.text());
-  const { payload, images } = isObject(head) ? head : {};
+  const { payload, contents } = isObject(head) ? head : {};
   const inside = isObject(payload) ? list(payload.assets) : [];
-  return { head, images: [...inside, ...list(images)] };
+  return { head, contents: [...inside, ...list(contents)] };
 }
 
 type Raw = Partial<Record<string, unknown>>;
@@ -194,6 +220,23 @@ async function parseAsset(raw: unknown): Promise<Asset | null> {
   };
 }
 
+const REASONS: readonly SnapshotReason[] = [
+  'manual',
+  'before-sync',
+  'before-replace',
+  'before-restore',
+  'large-change',
+];
+
+async function parseSnapshot(raw: Raw): Promise<Snapshot | null> {
+  const { id, docId, contenido, creado } = raw;
+  const reason = REASONS.find((known) => known === raw.reason);
+  if (!isId(id) || !isId(docId) || typeof contenido !== 'string') return null;
+  if (!reason || !isTime(creado)) return null;
+  const contentHash = await sha256(contenido);
+  return contentHash === raw.contentHash ? { id, docId, contenido, contentHash, reason, creado } : null;
+}
+
 /** Los de serie no se guardan: uno con su `id` lo suplantaría. */
 function parseStoredTheme(raw: unknown): DocumentTheme | null {
   if (!isObject(raw) || !isId(raw.id) || Object.hasOwn(PRESET_NAMES, raw.id)) return null;
@@ -213,6 +256,7 @@ export interface ParsedBackup {
   documents: ParsedDocument[];
   tombstones: Tombstone[];
   assets: Asset[];
+  snapshots: Snapshot[];
   themes: DocumentTheme[];
   settings: Settings | null;
   /** Elementos que faltan o no son válidos. */
@@ -221,38 +265,53 @@ export interface ParsedBackup {
 
 export type BackupError = 'not-a-backup' | 'newer-version';
 
-/** null en las que faltan o no coinciden con su hash. */
-async function readAssets(
-  entries: unknown[],
-  images: Images,
-): Promise<(Asset | null)[]> {
-  const known = new Map(entries.map((entry) => [isObject(entry) ? entry.id : null, entry]));
+/** null en lo que falta o no coincide con su hash. */
+async function readContents(
+  payload: Raw,
+  contents: Contents,
+): Promise<{ assets: (Asset | null)[]; snapshots: (Snapshot | null)[] }> {
+  const idOf = (entry: unknown) => (isObject(entry) ? entry.id : null);
+  const lists = [list(payload.assets), list(payload.snapshots)] as const;
+  const [assetsById, snapshotsById] = lists.map((entries) => new Map(entries.map((e) => [idOf(e), e])));
   const assets = new Map<unknown, Asset>();
-  for await (const image of images) {
-    const entry = isObject(image) ? known.get(image.id) : null;
-    const asset = isObject(image) && isObject(entry) ? await parseAsset({ ...image, ...entry }) : null;
+  const snapshots = new Map<unknown, Snapshot>();
+  for await (const content of contents) {
+    if (!isObject(content)) continue;
+    const isImage = typeof content.base64 === 'string';
+    const entry = (isImage ? assetsById : snapshotsById)?.get(content.id);
+    if (!isObject(entry)) continue;
+    const whole = { ...content, ...entry };
+    const asset = isImage ? await parseAsset(whole) : null;
+    const snapshot = isImage ? null : await parseSnapshot(whole);
     if (asset) assets.set(asset.id, asset);
+    if (snapshot) snapshots.set(snapshot.id, snapshot);
   }
-  return entries.map((entry) => (isObject(entry) && assets.get(entry.id)) || null);
+  return {
+    assets: lists[0].map((entry) => assets.get(idOf(entry)) ?? null),
+    snapshots: lists[1].map((entry) => snapshots.get(idOf(entry)) ?? null),
+  };
 }
 
 /** Lee un archivo que puede venir de cualquier parte: valida cada campo. */
 export async function parseBackup(file: Blob): Promise<ParsedBackup | BackupError> {
-  const { head, images } = await openBackup(file);
+  const { head, contents } = await openBackup(file);
   if (!isObject(head) || head.type !== TYPE || !isObject(head.payload)) return 'not-a-backup';
   if (Number(head.schemaVersion) > VERSION) return 'newer-version';
   const { payload } = head;
   const documents = await Promise.all(list(payload.documents).map(parseDocument));
-  const assets = await readAssets(list(payload.assets), images);
+  const { assets, snapshots } = await readContents(payload, contents);
   const tombstones = list(payload.tombstones).map(parseTombstone);
   const themes = list(payload.themes).map(parseStoredTheme);
-  const all = [...documents, ...assets, ...tombstones, ...themes];
+  const all = [...documents, ...assets, ...snapshots, ...tombstones, ...themes];
   return {
     createdAt: typeof head.createdAt === 'string' ? head.createdAt : '',
     intact:
-      !assets.includes(null) && head.checksum === (await sha256(JSON.stringify(payload))),
+      !assets.includes(null) &&
+      !snapshots.includes(null) &&
+      head.checksum === (await sha256(JSON.stringify(payload))),
     documents: documents.filter((entry) => entry !== null),
     assets: assets.filter((entry) => entry !== null),
+    snapshots: snapshots.filter((entry) => entry !== null),
     tombstones: tombstones.filter((entry) => entry !== null),
     themes: themes.filter((entry) => entry !== null),
     settings: isObject(payload.settings)

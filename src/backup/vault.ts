@@ -1,5 +1,6 @@
 import { announceBackup, announceDocuments } from '../documents/changes';
 import { cleanFolder, cleanName, cleanTags, namesIn, normalizeText, uniqueName } from '../documents/model';
+import { getAllDocuments } from '../documents/repository';
 import { flush } from '../documents/session';
 import { setLocale } from '../i18n';
 import { getPreferences, setPreferences } from '../state/preferences';
@@ -21,21 +22,24 @@ import { driveBackup, type ParsedBackup, serializeBackup } from './format';
 import { parseReminder, setReminder } from './reminder';
 
 const LAST_BACKUP = 'last-backup';
+const OPTIONS = 'backup-options';
 
-/** Todos los documentos, también los de la papelera. Las versiones anteriores no se incluyen. */
-export async function createBackup(): Promise<{ file: Blob; at: Timestamp }> {
+/** Todos los documentos, también los de la papelera. */
+export async function createBackup({ history = false } = {}): Promise<{ file: Blob; at: Timestamp }> {
   await flush();
   const { at, reminder, drive, ...stored } = await read(async (tx) => {
     const at = Date.now();
-    const [documents, tombstones, assets, themes, reminder, drive] = await Promise.all([
+    const [documents, tombstones, assets, themes, reminder, drive, snapshots] = await Promise.all([
       tx.objectStore('docs').getAll(),
       tx.objectStore('tombstones').getAll(),
       tx.objectStore('assets').getAll(),
       tx.objectStore('themes').getAll(),
       tx.objectStore('meta').get('backup-reminder'),
       tx.objectStore('meta').get(SETTINGS_KEY),
+      history ? tx.objectStore('snapshots').getAll() : undefined,
     ]);
-    return { at, documents, tombstones, assets, themes, reminder, drive };
+    const stored = { documents, tombstones, assets, themes, ...(snapshots && { snapshots }) };
+    return { at, reminder, drive, ...stored };
   });
   const file = await serializeBackup({
     ...stored,
@@ -68,11 +72,39 @@ export const getLastBackup = (): Promise<Timestamp | null> =>
     return typeof value === 'number' ? value : null;
   });
 
-export async function downloadBackup(): Promise<void> {
-  const { file, at } = await createBackup();
-  const date = new Date(at).toLocaleString('sv').replace(/[ :]/g, '-');
-  downloadBlob(file, `markdown-studio-${date}.json`);
+const fileName = (at: Timestamp) =>
+  `markdown-studio-${new Date(at).toLocaleString('sv').replace(/[ :]/g, '-')}`;
+
+/** Lo elegido la última vez. La contraseña no se guarda. */
+export interface BackupOptions {
+  history: boolean;
+  encrypted: boolean;
+}
+
+export const getBackupOptions = (): Promise<BackupOptions> =>
+  read(async (tx) => {
+    const value = (await tx.objectStore('meta').get(OPTIONS))?.value as
+      Partial<BackupOptions> | undefined;
+    return { history: value?.history === true, encrypted: value?.encrypted === true };
+  });
+
+export async function downloadBackup(history = false, password = ''): Promise<void> {
+  const { file, at } = await createBackup({ history });
+  if (password) {
+    const { encryptBackup } = await import('./encryption');
+    downloadBlob(await encryptBackup(file, password), `${fileName(at)}.backup`);
+  } else downloadBlob(file, `${fileName(at)}.json`);
+  const value: BackupOptions = { history, encrypted: password !== '' };
+  await write((tx) => tx.objectStore('meta').put({ key: OPTIONS, value }));
   await markBackedUp(at);
+}
+
+/** Todos los documentos fuera de la papelera, para otro programa. No cuenta como backup. */
+export async function downloadMarkdownZip(): Promise<void> {
+  await flush();
+  const { markdownZip } = await import('../export/markdownZip');
+  const docs = (await getAllDocuments()).filter(({ enPapelera }) => !enPapelera);
+  downloadBlob((await markdownZip(docs)).file, `${fileName(Date.now())}.zip`);
 }
 
 /**
@@ -88,6 +120,8 @@ export interface BackupReport {
   /** `conflicts`: mismo `id` con otros valores; se conservan los dos. */
   themes: { added: number; conflicts: number };
   tombstones: number;
+  /** Versiones anteriores añadidas al historial. */
+  snapshots: number;
   unreadable: number;
 }
 
@@ -157,6 +191,7 @@ async function importAll(
     assets: { added: 0, conflicts: 0 },
     themes: { added: 0, conflicts: 0 },
     tombstones: 0,
+    snapshots: 0,
     unreadable: backup.unreadable,
   };
 
@@ -171,6 +206,8 @@ async function importAll(
   const movedThemes = await importThemes(tx, backup.themes, report.themes);
   const purged = new Set((await tombstones.getAllKeys()).map(([docId]) => docId));
 
+  /** Con qué `id` está aquí cada documento del backup. */
+  const owners = new Map<string, string>();
   for (const { doc, damaged } of backup.documents) {
     const nombre = doc.nombre || names.untitled;
     const existing = byId.get(doc.id);
@@ -182,6 +219,7 @@ async function importAll(
     } else if (purged.has(doc.id)) outcome = 'recovered';
 
     // Al importar dos veces el mismo archivo, las copias de la primera vez ya están.
+    owners.set(doc.id, doc.id);
     const target = damaged ? names.damaged(nombre) : nombre;
     if (outcome === 'conflict' || outcome === 'recovered' || outcome === 'damaged') {
       const copy = known.find(
@@ -190,7 +228,10 @@ async function importAll(
           other.contentHash === doc.contentHash &&
           (other.nombre === target || other.nombre.startsWith(`${target} (`)),
       );
-      if (copy) outcome = 'same';
+      if (copy) {
+        outcome = 'same';
+        owners.set(doc.id, copy.id);
+      }
     }
     if (outcome === 'same' || outcome === 'kept') {
       report.documents.push({ nombre, outcome });
@@ -205,6 +246,7 @@ async function importAll(
     await docs.add(next);
     await markPending(tx, `doc:${next.id}`);
     known.push(next);
+    owners.set(doc.id, next.id);
     byId.set(next.id, next);
     changed.push(next.id);
     report.documents.push({
@@ -223,6 +265,18 @@ async function importAll(
     await tx.objectStore('assets').add(asset);
     await markPending(tx, `asset:${asset.id}`);
     report.assets.added++;
+  }
+
+  const snapshots = tx.objectStore('snapshots');
+  for (const snapshot of backup.snapshots) {
+    const docId = owners.get(snapshot.docId);
+    if (!docId) continue;
+    const { creado, contentHash } = snapshot;
+    const existing = await snapshots.index('docId').getAll(docId);
+    if (existing.some((other) => other.creado === creado && other.contentHash === contentHash)) continue;
+    const free = docId === snapshot.docId && (await snapshots.getKey(snapshot.id)) === undefined;
+    await snapshots.add({ ...snapshot, docId, id: free ? snapshot.id : crypto.randomUUID() });
+    report.snapshots++;
   }
   return { report, changed };
 }

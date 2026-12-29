@@ -3,9 +3,10 @@ import { attempt } from '../documents/actions';
 import { onBackupChanged } from '../documents/changes';
 import { saveState } from '../documents/session';
 import { useVaultI18n } from '../i18n/vault';
+import { openDialog } from '../state/dialog';
 import { DAY, getReminder, isReminderDue, oldestPendingChange, setReminder } from './reminder';
 import { dismissSafariNotice, safariNoticePending } from './safari';
-import { downloadBackup } from './vault';
+import { downloadBackup, getBackupOptions } from './vault';
 
 const CHECK_EVERY = 10 * 60 * 1000;
 
@@ -48,6 +49,12 @@ export default function BackupReminder() {
     );
   }, [saved]);
 
+  /** Con contraseña hay que escribirla: se abre la ventana. */
+  const backUp = async () => {
+    const { history, encrypted } = await getBackupOptions();
+    if (encrypted) openDialog({ name: 'backup' });
+    else await downloadBackup(history);
+  };
   const closeSafari = () => {
     dismissSafariNotice();
     setSafari(false);
@@ -61,7 +68,7 @@ export default function BackupReminder() {
           <button
             type="button"
             className="button"
-            onClick={() => void attempt(() => downloadBackup().then(closeSafari))}
+            onClick={() => void attempt(() => backUp().then(closeSafari))}
           >
             {v.backupNow}
           </button>
@@ -73,7 +80,7 @@ export default function BackupReminder() {
       {due && !safari && (
         <div className="notice reminder">
           <p>{v.reminder}</p>
-          <button type="button" className="button" onClick={() => void attempt(downloadBackup)}>
+          <button type="button" className="button" onClick={() => void attempt(backUp)}>
             {v.backupNow}
           </button>
           <button

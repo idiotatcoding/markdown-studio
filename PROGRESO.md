@@ -80,6 +80,14 @@
 - `Nuevo` abre las plantillas en una ventana con buscador. También están en la paleta de comandos y al escribir `/`.
 - [ADR 0010](docs/adr/0010-mas-temas-y-plantillas.md), con las decisiones.
 
+## Cinco temas propios
+
+- Andén, Rúbrica, Bitono, Cianotipo y Revelado sustituyen a los 18 anteriores. Cambian la estructura, no solo los colores, y llevan sus fuentes, también en el `.html` exportado.
+- Los documentos con un tema retirado se ven con el más parecido y conservan el dato original.
+- Los temas propios pueden partir de cualquiera de las cinco estructuras. Los que ya existían no cambian.
+- Los diagramas y los colores del código siguen la paleta de cada tema.
+- [ADR 0011](docs/adr/0011-temas-propios.md), con la valoración de los anteriores y las decisiones.
+
 ## Pendiente
 
 - Probar Google Drive con un identificador de cliente real.

@@ -4,22 +4,10 @@ import { setDocumentTheme } from '../documents/actions';
 import { DEFAULT_THEME } from '../documents/model';
 import { session, useReadOnly } from '../documents/session';
 import { useI18n } from '../i18n';
-import type { DocumentTheme } from '../types';
 import { customThemes } from './library';
 import { PRESETS, resolveTheme } from './presets';
+import { ThemeThumbnail } from './ThemeThumbnail';
 import './themes.css';
-
-/** Página en pequeño: un encabezado, dos líneas de texto y un enlace. */
-function Thumbnail({ colors }: Pick<DocumentTheme, 'colors'>) {
-  return (
-    <span className="theme-page" style={{ background: colors.background }} aria-hidden="true">
-      <span style={{ background: colors.heading, width: '55%', height: 5 }} />
-      <span style={{ background: colors.text }} />
-      <span style={{ background: colors.text, width: '80%' }} />
-      <span style={{ background: colors.accent, width: '35%' }} />
-    </span>
-  );
-}
 
 export default function ThemePicker() {
   const t = useI18n();
@@ -55,7 +43,7 @@ export default function ThemePicker() {
               if (doc) void setDocumentTheme(doc.id, theme.id);
             }}
           />
-          <Thumbnail colors={theme.colors} />
+          <ThemeThumbnail theme={theme} />
           <span className="theme-name">{theme.nombre}</span>
           {theme.id === active && (
             <span className="theme-check">

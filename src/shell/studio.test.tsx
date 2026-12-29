@@ -35,29 +35,29 @@ describe('temas', () => {
     const { container } = render(<App />);
     await within(pane()).findByRole('heading', { name: 'Hola' });
     expect(pane().style.getPropertyValue('--surface')).toBe('#ffffff');
-    await userEvent.selectOptions(picker(), 'Nord');
+    await userEvent.selectOptions(picker(), 'Cianotipo');
     await waitFor(() => {
-      expect(pane().style.getPropertyValue('--surface')).toBe('#2e3440');
+      expect(pane().style.getPropertyValue('--surface')).toBe('#123a6b');
     });
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(await temaId()).toBe('nord');
+    expect(await temaId()).toBe('cianotipo');
 
-    await userEvent.click(screen.getByText('Tema: Nord'));
-    expect(await screen.findByRole('radio', { name: 'Nord' })).toBeChecked();
-    await userEvent.click(screen.getByRole('radio', { name: 'Flexoki' }));
+    await userEvent.click(screen.getByText('Tema: Cianotipo'));
+    expect(await screen.findByRole('radio', { name: 'Cianotipo' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Rúbrica' }));
     await waitFor(() => {
-      expect(picker()).toHaveDisplayValue('Flexoki');
+      expect(picker()).toHaveDisplayValue('Rúbrica');
     });
     await expectAccessible(container);
   });
 
   it('se crean a partir de uno de serie, se cambian, se duplican y se eliminan', async () => {
     const { container } = render(<App />);
-    await userEvent.click(screen.getByText('Tema: Things'));
+    await userEvent.click(screen.getByText('Tema: Andén'));
     await userEvent.click(screen.getByRole('button', { name: 'Personalizar tema' }));
     const dialog = screen.getByRole('dialog', { name: 'Personalizar tema' });
     const name = await within(dialog).findByLabelText('Nombre');
-    expect(name).toHaveValue('Things (copia)');
+    expect(name).toHaveValue('Andén (copia)');
     await userEvent.clear(name);
     await userEvent.type(name, 'Mío');
     const background = within(dialog).getByRole('textbox', { name: 'Fondo' });
@@ -89,25 +89,25 @@ describe('temas', () => {
     await waitFor(() => {
       expect(customThemes.get()).toEqual([mine]);
     });
-    expect(picker()).toHaveDisplayValue('Things');
+    expect(picker()).toHaveDisplayValue('Andén');
   });
 
   it('los cambios sin guardar siguen ahí al volver a abrir la ventana', async () => {
     render(<App />);
-    await userEvent.click(screen.getByText('Tema: Things'));
+    await userEvent.click(screen.getByText('Tema: Andén'));
     const open = () => userEvent.click(screen.getByRole('button', { name: 'Personalizar tema' }));
     await open();
     await userEvent.type(await screen.findByLabelText('Nombre'), ' X');
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     await open();
-    expect(await screen.findByLabelText('Nombre')).toHaveValue('Things (copia) X');
+    expect(await screen.findByLabelText('Nombre')).toHaveValue('Andén (copia) X');
     await userEvent.click(screen.getByRole('button', { name: 'Descartar cambios' }));
-    expect(screen.getByLabelText('Nombre')).toHaveValue('Things (copia)');
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Andén (copia)');
   });
 
   it('importar un archivo que no es un tema explica el motivo', async () => {
     render(<App />);
-    await userEvent.click(screen.getByText('Tema: Things'));
+    await userEvent.click(screen.getByText('Tema: Andén'));
     await userEvent.click(screen.getByRole('button', { name: 'Personalizar tema' }));
     const input = await screen.findByLabelText('Archivo de tema');
     await userEvent.upload(input, new File(['{}'], 'x.json', { type: 'application/json' }));

@@ -1,6 +1,6 @@
 # ADR 0010: más temas y plantillas
 
-- Estado: aceptado
+- Estado: aceptado. El [ADR 0011](0011-temas-propios.md) sustituye la parte de los temas
 - Fecha: 2026-12-29
 - Alcance: ampliación pedida por la persona responsable
 

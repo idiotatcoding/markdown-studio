@@ -103,6 +103,36 @@
   cursor: default;
 }
 
+/* Para que los títulos se midan con la columna, que puede ser estrecha en una pantalla ancha. */
+.md-content[data-design] {
+  container-type: inline-size;
+}
+
+/* Con estructura propia, también la casilla lleva los colores del tema. */
+@media not (forced-colors: active) {
+  .md-content[data-design] .md-task {
+    position: relative;
+    appearance: none;
+    border: 1.5px solid var(--text-muted);
+    border-radius: 3px;
+    background: var(--surface);
+  }
+
+  .md-content[data-design] .md-task:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+    print-color-adjust: exact;
+  }
+
+  .md-content[data-design] .md-task:checked::before {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    background: var(--on-accent);
+    clip-path: polygon(14% 47%, 0 62%, 38% 98%, 100% 20%, 85% 6%, 37% 68%);
+  }
+}
+
 .md-content blockquote {
   margin: 0 0 16px;
   padding: 4px 0 4px 16px;
@@ -300,6 +330,7 @@
 }
 
 .md-footnote-back {
+  font-family: system-ui, sans-serif;
   display: inline-block;
   min-width: 24px;
   text-align: center;

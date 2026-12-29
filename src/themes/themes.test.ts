@@ -2,16 +2,17 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { oldestPendingChange } from '../backup/reminder';
 import { sha256 } from '../storage/hash';
 import { clearDatabase } from '../test/database';
-import type { DocumentTheme } from '../types';
+import type { DocumentTheme, ThemeDesign } from '../types';
 import { deleteTheme, importTheme, saveTheme } from './actions';
-import { contrast, parseColor, readable } from './color';
-import { FONTS, parseFont } from './fonts';
-import { MAX_THEME_BYTES, parseTheme, parseThemeFile, serializeTheme } from './format';
+import { contrast, isDark, mix, parseColor, readable } from './color';
+import { DESIGN_CSS } from './designs';
+import { filesOf, FONTS, parseFont } from './fonts';
+import { DESIGNS, FONT_FIELDS, MAX_THEME_BYTES, parseTheme, parseThemeFile, serializeTheme } from './format';
 import { customThemes, loadThemes, PRESET_NAMES } from './library';
 import { PRESETS, resolveTheme } from './presets';
 import { themeVariables } from './variables';
 
-const things = PRESETS.find(({ id }) => id === 'things') as DocumentTheme;
+const anden = PRESETS.find(({ id }) => id === 'anden') as DocumentTheme;
 
 describe('colores', () => {
   it.each([
@@ -80,35 +81,53 @@ describe('temas de serie', () => {
           expect(value, `${name} sobre ${background}`).toBeGreaterThanOrEqual(ratio);
         }
       };
-      check([...page, '--warning'], '--surface');
+      check([...page, ...callouts, '--warning'], '--surface');
       check([...page, ...callouts], '--surface-subtle');
       check([...code, '--md-code-text'], '--md-code-background');
       check(['--accent', '--focus'], '--surface', 3);
+      check(['--on-accent'], '--accent');
+      // Donde más se aclara el fondo con la retícula de Cianotipo y la luz de Revelado.
+      const lit = mix(theme.colors.background, theme.colors.accent, 0.21);
+      if (isDark(theme.colors.background)) expect(contrast(theme.colors.text, lit)).toBeGreaterThan(4.5);
     },
   );
 
-  it('un tema que no existe se muestra como Things', () => {
-    expect(resolveTheme('nord', []).id).toBe('nord');
-    expect(resolveTheme('eliminado', []).id).toBe('things');
-    // Uno propio no puede suplantar a uno de serie.
-    expect(resolveTheme('nord', [{ ...things, id: 'nord' }]).nombre).toBe('Nord');
+  it('los retirados se muestran con el más parecido y los que no existen, con Andén', () => {
+    expect(resolveTheme('things', []).id).toBe('anden');
+    expect(resolveTheme('academic', []).id).toBe('rubrica');
+    expect(resolveTheme('nord', []).id).toBe('cianotipo');
+    expect(resolveTheme('dracula', []).id).toBe('revelado');
+    expect(resolveTheme('eliminado', []).id).toBe('anden');
+    for (const id of ['constructor', '__proto__']) expect(resolveTheme(id, []).id).toBe('anden');
+    // Uno propio no puede suplantar a uno de serie, tampoco a los retirados.
+    expect(resolveTheme('cianotipo', [{ ...anden, id: 'cianotipo' }]).nombre).toBe('Cianotipo');
+    expect(resolveTheme('nord', [{ ...anden, id: 'nord' }]).nombre).toBe('Cianotipo');
+  });
+
+  it('cada uno tiene su estructura y lleva sus fuentes en la aplicación', () => {
+    expect(PRESETS.map(({ design }) => design)).toEqual(DESIGNS);
+    for (const { id, typography } of PRESETS) {
+      expect(DESIGN_CSS[id as ThemeDesign]).toContain(`[data-design='${id}']`);
+      for (const field of FONT_FIELDS) expect(filesOf(typography[field]), field).not.toHaveLength(0);
+    }
+    expect(filesOf(FONTS.system)).toEqual([]);
   });
 });
 
 describe('archivo de tema', () => {
   const file = async (change: (json: Record<string, unknown>) => void) => {
-    const json = JSON.parse(await serializeTheme(things)) as Record<string, unknown>;
+    const json = JSON.parse(await serializeTheme(anden)) as Record<string, unknown>;
     change(json);
     return JSON.stringify(json);
   };
 
   it('va y vuelve igual, con su suma y sin el id', async () => {
-    const text = await serializeTheme(things);
+    const text = await serializeTheme(anden);
     const json = JSON.parse(text) as Record<string, unknown>;
     expect(json).toMatchObject({ version: '1.0', type: 'markdown-studio-theme' });
     expect(json.checksum).toBe(await sha256(JSON.stringify(json.theme)));
     expect(json.theme).not.toHaveProperty('id');
-    expect({ ...(await parseThemeFile(text)), id: 'things' }).toEqual(things);
+    expect({ ...(await parseThemeFile(text)), id: 'anden' }).toEqual(anden);
   });
 
   it('la suma es opcional, pero si está tiene que coincidir', async () => {
@@ -132,24 +151,25 @@ describe('archivo de tema', () => {
     expect(await parseThemeFile(await file((json) => (json.version = '2.0')))).toEqual({
       error: 'newer-version',
     });
-    const text = await serializeTheme(things);
-    expect(await parseThemeFile(text.padEnd(MAX_THEME_BYTES))).toMatchObject({ nombre: 'Things' });
+    const text = await serializeTheme({ ...anden, nombre: 'Tema' }); // Un byte por letra.
+    expect(await parseThemeFile(text.padEnd(MAX_THEME_BYTES))).toMatchObject({ nombre: 'Tema' });
     expect(await parseThemeFile(text.padEnd(MAX_THEME_BYTES + 1))).toEqual({ error: 'too-large' });
   });
 
   it('dice qué dato falta o no es válido', () => {
-    const { colors, typography } = things;
+    const { colors, typography } = anden;
     const cases: [string, unknown][] = [
       ['theme', null],
-      ['nombre', { ...things, nombre: ' ' }],
-      ['headingStyle', { ...things, headingStyle: 'x' }],
-      ['colors', { ...things, colors: [] }],
-      ['colors.link', { ...things, colors: { ...colors, link: 'expression(1)' } }],
-      ['colors.text', { ...things, colors: { ...colors, text: undefined } }],
-      ['typography.bodyFont', { ...things, typography: { ...typography, bodyFont: 'a;b' } }],
-      ['typography.fontSize', { ...things, typography: { ...typography, fontSize: '16' } }],
-      ['typography.maxWidth', { ...things, typography: { ...typography, maxWidth: 1e9 } }],
-      ['typography.lineHeight', { ...things, typography: { ...typography, lineHeight: NaN } }],
+      ['nombre', { ...anden, nombre: ' ' }],
+      ['design', { ...anden, design: 'otro' }],
+      ['headingStyle', { ...anden, headingStyle: 'x' }],
+      ['colors', { ...anden, colors: [] }],
+      ['colors.link', { ...anden, colors: { ...colors, link: 'expression(1)' } }],
+      ['colors.text', { ...anden, colors: { ...colors, text: undefined } }],
+      ['typography.bodyFont', { ...anden, typography: { ...typography, bodyFont: 'a;b' } }],
+      ['typography.fontSize', { ...anden, typography: { ...typography, fontSize: '16' } }],
+      ['typography.maxWidth', { ...anden, typography: { ...typography, maxWidth: 1e9 } }],
+      ['typography.lineHeight', { ...anden, typography: { ...typography, lineHeight: NaN } }],
     ];
     for (const [field, raw] of cases) expect(parseTheme(raw)).toEqual({ error: 'invalid', field });
   });
@@ -162,21 +182,21 @@ describe('temas propios', () => {
   });
 
   it('se crean, se cambian y se eliminan, y cuentan para el recordatorio', async () => {
-    const first = await saveTheme(things);
-    expect(first?.nombre).toBe('Things (2)');
+    const first = await saveTheme(anden);
+    expect(first?.nombre).toBe('Andén (2)');
     expect(await oldestPendingChange()).not.toBeNull();
-    const changed = await saveTheme({ ...things, nombre: 'Mío' }, first?.id);
+    const changed = await saveTheme({ ...anden, nombre: 'Mío' }, first?.id);
     expect(changed?.id).toBe(first?.id);
     expect(customThemes.get()).toEqual([changed]);
     // Guardarlo sin cambiar el nombre no lo numera.
-    expect((await saveTheme({ ...things, nombre: 'Mío' }, first?.id))?.nombre).toBe('Mío');
+    expect((await saveTheme({ ...anden, nombre: 'Mío' }, first?.id))?.nombre).toBe('Mío');
     await deleteTheme(first?.id ?? '');
     expect(customThemes.get()).toEqual([]);
     expect(await oldestPendingChange()).toBeNull();
   });
 
   it('importar crea siempre uno nuevo', async () => {
-    const text = await serializeTheme({ ...things, nombre: 'Mío' });
+    const text = await serializeTheme({ ...anden, nombre: 'Mío' });
     const names = [];
     for (let n = 0; n < 2; n++) {
       const result = await importTheme(new File([text], 'mio.json'));

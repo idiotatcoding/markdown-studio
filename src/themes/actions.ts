@@ -29,6 +29,7 @@ export const saveTheme = (fields: ThemeFields, id?: string): Promise<DocumentThe
   attempt(async () => {
     const theme: DocumentTheme = {
       nombre: freeThemeName(fields.nombre, id),
+      ...(fields.design ? { design: fields.design } : {}),
       headingStyle: fields.headingStyle,
       colors: fields.colors,
       typography: fields.typography,

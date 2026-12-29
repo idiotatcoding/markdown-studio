@@ -5,6 +5,7 @@ import { ID_PREFIX } from '../renderer/sanitize';
 import { SafeHtml } from '../renderer/SafeHtml';
 import { getPreferences } from '../state/preferences';
 import { assetUrl, onAssetsAdded } from '../storage/assets';
+import type { DiagramColors } from '../themes/variables';
 import { showBrokenImage } from './brokenImage';
 import { highlightInto } from './highlightCode';
 import { CopyAnchor, CopyCode, Diagram, Formula } from './widgets';
@@ -12,7 +13,7 @@ import { CopyAnchor, CopyCode, Diagram, Formula } from './widgets';
 /** Hueco del HTML saneado donde React dibuja un control o un contenido generado. */
 interface Slot {
   host: Element;
-  render: (context: { line: number; dark: boolean }) => ReactNode;
+  render: (context: { line: number; colors: DiagramColors }) => ReactNode;
 }
 
 function host(tag: string, className: string): HTMLElement {
@@ -68,7 +69,7 @@ function prepare(root: Element): Slot[] {
       slots.push({
         host: frame,
         render: (context) => (
-          <Diagram source={source} line={context.line + Number(line)} dark={context.dark} />
+          <Diagram source={source} line={context.line + Number(line)} colors={context.colors} />
         ),
       });
       continue;
@@ -105,11 +106,11 @@ function prepare(root: Element): Slot[] {
 interface Props {
   unsafeHtml: string;
   line: number;
-  dark: boolean;
+  colors: DiagramColors;
 }
 
 /** Bloque de la vista previa. Su HTML no cambia nunca: si cambia el texto, se monta otro. */
-export const PreviewBlock = memo(function PreviewBlock({ unsafeHtml, line, dark }: Props) {
+export const PreviewBlock = memo(function PreviewBlock({ unsafeHtml, line, colors }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const prepared = useRef(false);
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -130,7 +131,7 @@ export const PreviewBlock = memo(function PreviewBlock({ unsafeHtml, line, dark 
         profile="user"
         unsafeHtml={unsafeHtml}
       />
-      {slots.map((slot, index) => createPortal(slot.render({ line, dark }), slot.host, index))}
+      {slots.map((slot, index) => createPortal(slot.render({ line, colors }), slot.host, index))}
     </>
   );
 });

@@ -1,6 +1,6 @@
 import { cleanName } from '../documents/model';
 import { sha256 } from '../storage/hash';
-import type { DocumentTheme, HeadingStyle, ThemeFile } from '../types';
+import type { DocumentTheme, HeadingStyle, ThemeDesign, ThemeFile } from '../types';
 import { parseColor } from './color';
 import { parseFont } from './fonts';
 
@@ -26,6 +26,14 @@ export const FONT_FIELDS = ['bodyFont', 'headingFont', 'codeFont'] as const;
 export const SIZE_FIELDS = ['fontSize', 'lineHeight', 'maxWidth'] as const;
 export const HEADING_STYLES: readonly HeadingStyle[] = ['bar', 'line', 'plain'];
 
+export const DESIGNS: readonly ThemeDesign[] = [
+  'anden',
+  'rubrica',
+  'bitono',
+  'cianotipo',
+  'revelado',
+];
+
 export type ThemeFields = Omit<DocumentTheme, 'id'>;
 export type ThemeError =
   | { error: 'too-large' | 'not-a-theme' | 'newer-version' | 'checksum' }
@@ -46,6 +54,8 @@ export function parseTheme(raw: unknown): ThemeFields | ThemeError {
   if (!nombre) return invalid('nombre');
   const headingStyle = HEADING_STYLES.find((style) => style === (raw.headingStyle ?? 'plain'));
   if (!headingStyle) return invalid('headingStyle');
+  const design = DESIGNS.find((known) => known === raw.design);
+  if (raw.design !== undefined && !design) return invalid('design');
   if (!isObject(raw.colors)) return invalid('colors');
   if (!isObject(raw.typography)) return invalid('typography');
 
@@ -73,6 +83,7 @@ export function parseTheme(raw: unknown): ThemeFields | ThemeError {
   }
   return {
     nombre,
+    ...(design ? { design } : {}),
     headingStyle,
     colors: colors as DocumentTheme['colors'],
     typography: typography as DocumentTheme['typography'],
@@ -97,11 +108,18 @@ export async function parseThemeFile(text: string): Promise<ThemeFields | ThemeE
 
 export async function serializeTheme({
   nombre,
+  design,
   headingStyle,
   colors,
   typography,
 }: DocumentTheme): Promise<string> {
-  const theme: ThemeFields = { nombre, headingStyle, colors, typography };
+  const theme: ThemeFields = {
+    nombre,
+    ...(design ? { design } : {}),
+    headingStyle,
+    colors,
+    typography,
+  };
   const file: ThemeFile = {
     version: '1.0',
     type: 'markdown-studio-theme',

@@ -6,10 +6,11 @@ import { safeFileName } from '../ui/download';
 import { buildContent, type ExportJob } from './blocks';
 import { baseName } from './exportDocument';
 import { htmlFile } from './file';
+import { fontsFor } from './fonts';
 import { printContent } from './print';
 import { fileCss } from './styles';
 
-const theme = PRESETS.find(({ id }) => id === 'things') as DocumentTheme;
+const theme = PRESETS.find(({ id }) => id === 'anden') as DocumentTheme;
 const { respond } = TestWorker;
 const page = (n: string, total: string) => `"Página " ${n} " de " ${total}`;
 
@@ -113,6 +114,28 @@ describe('contenido exportado', () => {
     const pending = build('uno', { signal: controller.signal });
     controller.abort();
     await expect(pending).rejects.toBe(controller.signal.reason);
+  });
+});
+
+describe('estructura y fuentes del tema', () => {
+  it('el documento lleva la estructura y el archivo, solo la suya', async () => {
+    const { main } = await build('# Uno');
+    expect(main.dataset.design).toBe('anden');
+    const css = fileCss(theme, { title: '', page });
+    expect(css).toContain("[data-design='anden']");
+    expect(css).not.toContain("[data-design='rubrica']");
+  });
+
+  it('incrusta las fuentes que usa el documento y, si no puede, sigue sin ellas', async () => {
+    const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(new Response('x')));
+    const plain = await build('uno');
+    const css = await fontsFor(plain.main, theme);
+    expect(css.match(/@font-face/g)).toHaveLength(1);
+    expect(css).toContain('url("data:font/woff2;base64,');
+    const rich = await build('*uno* `dos`');
+    expect((await fontsFor(rich.main, theme)).match(/@font-face/g)).toHaveLength(3);
+    fetched.mockRejectedValue(new TypeError('sin conexión'));
+    expect(await fontsFor(plain.main, theme)).toBe('');
   });
 });
 

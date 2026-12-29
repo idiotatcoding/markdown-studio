@@ -1,31 +1,49 @@
+import { DEFAULT_THEME } from '../documents/model';
 import { createStore } from '../state/store';
 import { openDatabase } from '../storage/database';
 import type { DocumentTheme, ThemePresetId } from '../types';
 
-/**
- * Primero los claros y después los oscuros. Va en la carga inicial, con el selector de la cabecera:
- * el resto de cada tema se descarga aparte.
- */
+/** Va en la carga inicial, con el selector de la cabecera. El resto de cada tema se descarga aparte. */
 export const PRESET_NAMES: Record<ThemePresetId, string> = {
-  minimal: 'Minimal',
-  github: 'GitHub',
-  academic: 'Academic',
-  notion: 'Notion',
-  things: 'Things',
-  typewriter: 'Typewriter',
-  flexoki: 'Flexoki',
-  solarized: 'Solarized',
-  sepia: 'Sepia',
-  editorial: 'Editorial',
-  latte: 'Latte',
-  contrast: 'Contrast',
-  nord: 'Nord',
-  dracula: 'Dracula',
-  gruvbox: 'Gruvbox',
-  'tokyo-night': 'Tokyo Night',
-  mocha: 'Mocha',
-  dark: 'Dark',
+  anden: 'Andén',
+  rubrica: 'Rúbrica',
+  bitono: 'Bitono',
+  cianotipo: 'Cianotipo',
+  revelado: 'Revelado',
 };
+
+/** Temas de serie retirados y el que más se parece a cada uno. Los documentos conservan su `temaId`. */
+const SUCCESSORS: Record<string, ThemePresetId> = {
+  minimal: 'anden',
+  github: 'anden',
+  notion: 'anden',
+  things: 'anden',
+  latte: 'anden',
+  contrast: 'anden',
+  academic: 'rubrica',
+  typewriter: 'rubrica',
+  flexoki: 'rubrica',
+  solarized: 'rubrica',
+  sepia: 'rubrica',
+  editorial: 'rubrica',
+  nord: 'cianotipo',
+  'tokyo-night': 'cianotipo',
+  dark: 'cianotipo',
+  dracula: 'revelado',
+  gruvbox: 'revelado',
+  mocha: 'revelado',
+};
+
+/** Ningún tema propio puede usar estos `id`, tampoco los retirados. */
+export const isReservedId = (id: string): boolean =>
+  Object.hasOwn(PRESET_NAMES, id) || Object.hasOwn(SUCCESSORS, id);
+
+/** `id` del tema con el que se muestra un documento. */
+export function currentThemeId(id: string, custom: readonly DocumentTheme[]): string {
+  if (Object.hasOwn(PRESET_NAMES, id)) return id;
+  if (Object.hasOwn(SUCCESSORS, id)) return SUCCESSORS[id] ?? DEFAULT_THEME;
+  return custom.some((theme) => theme.id === id) ? id : DEFAULT_THEME;
+}
 
 /** Temas propios por orden alfabético, o null mientras se leen. */
 export const customThemes = createStore<readonly DocumentTheme[] | null>(null);
@@ -50,9 +68,12 @@ export function announceThemes(): Promise<void> {
 
 channel?.addEventListener('message', () => void loadThemes());
 
-/** Nombre del tema de un documento. Uno eliminado se muestra como el de por defecto. */
-export function useThemeName(id: string): string {
+/** `id` y nombre del tema de un documento, o null mientras se leen los propios. */
+export function useCurrentTheme(id: string): { id: string; nombre: string } | null {
   const custom = customThemes.use();
-  if (Object.hasOwn(PRESET_NAMES, id)) return PRESET_NAMES[id as ThemePresetId];
-  return custom?.find((theme) => theme.id === id)?.nombre ?? (custom ? PRESET_NAMES.things : '');
+  const current = currentThemeId(id, custom ?? []);
+  if (!custom && current !== id && !isReservedId(id)) return null;
+  const nombre =
+    custom?.find((theme) => theme.id === current)?.nombre ?? PRESET_NAMES[current as ThemePresetId];
+  return { id: current, nombre };
 }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { DEFAULT_THEME } from '../documents/model';
 import { session } from '../documents/session';
 import { useI18n } from '../i18n';
-import { useThemeName } from '../themes/library';
+import { useCurrentTheme } from '../themes/library';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ICON } from '../ui/icon';
 import { lazyComponent } from '../ui/lazy';
@@ -15,7 +15,7 @@ const TALL = '(min-height: 900px)';
 
 export function ThemeSection({ onCustomize }: { onCustomize: () => void }) {
   const t = useI18n();
-  const name = useThemeName(session.use().doc?.temaId ?? DEFAULT_THEME);
+  const theme = useCurrentTheme(session.use().doc?.temaId ?? DEFAULT_THEME);
   const [open, setOpen] = useState(() => matchMedia(TALL).matches);
   return (
     <details
@@ -27,7 +27,7 @@ export function ThemeSection({ onCustomize }: { onCustomize: () => void }) {
     >
       <summary className="sidebar-item">
         <Palette {...ICON.button} />
-        <span>{t.documentThemeName(name)}</span>
+        <span>{t.documentThemeName(theme?.nombre ?? '')}</span>
       </summary>
       {open && (
         <>

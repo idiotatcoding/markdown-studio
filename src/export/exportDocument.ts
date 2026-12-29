@@ -4,6 +4,7 @@ import { buildContent, type ExportedContent, type ExportJob } from './blocks';
 import { htmlFile } from './file';
 import { markdownZip } from './markdownZip';
 import { printContent } from './print';
+import { fontsFor } from './fonts';
 import { fileCss, printCss } from './styles';
 
 export type ExportFormat = 'md' | 'zip' | 'html' | 'pdf';
@@ -37,7 +38,8 @@ export async function exportDocument({
   if (target === 'print') {
     await printContent(main, { title, css: printCss(job.theme, { title, page }), signal: job.signal });
   } else {
-    const css = fileCss(job.theme, { title, page });
+    const fonts = await fontsFor(main, job.theme);
+    const css = fileCss(job.theme, { title, page }, fonts);
     const text = htmlFile({ main, title, locale: job.locale, css });
     downloadBlob(new Blob([text], { type: 'text/html' }), `${title}.html`);
   }

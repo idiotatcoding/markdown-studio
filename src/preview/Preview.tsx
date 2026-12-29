@@ -8,11 +8,10 @@ import { useI18n } from '../i18n';
 import { useNavigationI18n } from '../i18n/navigation';
 import { createResolver, followLink } from '../navigation/links';
 import { WIKI_PREFIX } from '../renderer/wikiLinks';
-import { isDark } from '../themes/color';
-import '../themes/document.css';
+import '../themes/install';
 import { customThemes } from '../themes/library';
 import { resolveTheme } from '../themes/presets';
-import { themeVariables } from '../themes/variables';
+import { diagramColors, themeVariables } from '../themes/variables';
 import { goToAnchor } from './anchor';
 import { lineOf, SCROLLABLE } from './blocks';
 import { showBrokenImage } from './brokenImage';
@@ -90,7 +89,7 @@ export default function Preview({ active, split }: Props) {
   const { docs } = library.use();
   const resolve = useMemo(() => createResolver(docs), [docs]);
   const theme = useMemo(() => resolveTheme(temaId, custom ?? []), [temaId, custom]);
-  const dark = isDark(theme.colors.background);
+  const colors = useMemo(() => diagramColors(theme), [theme]);
   // Un tema propio que aún se está leyendo: se espera para no mostrar otro un instante.
   const waiting = custom === null && theme.id !== temaId;
 
@@ -190,9 +189,14 @@ export default function Preview({ active, split }: Props) {
   return (
     <>
       {empty && <p className="preview-empty">{t.previewEmpty}</p>}
-      <div ref={root} className="md-content" style={waiting ? { visibility: 'hidden' } : undefined}>
+      <div
+        ref={root}
+        className="md-content"
+        data-design={theme.design}
+        style={waiting ? { visibility: 'hidden' } : undefined}
+      >
         {rendered?.blocks.map(({ key, unsafeHtml, line }) => (
-          <PreviewBlock key={key} unsafeHtml={unsafeHtml} line={line} dark={dark} />
+          <PreviewBlock key={key} unsafeHtml={unsafeHtml} line={line} colors={colors} />
         ))}
       </div>
     </>

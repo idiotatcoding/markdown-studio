@@ -4,21 +4,8 @@ import { expect, type Page, test } from '@playwright/test';
 import { pasteImage, preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const LIGHT_PRESETS = [
-  'Minimal',
-  'GitHub',
-  'Academic',
-  'Notion',
-  'Things',
-  'Typewriter',
-  'Flexoki',
-  'Solarized',
-  'Sepia',
-  'Editorial',
-  'Latte',
-  'Contrast',
-];
-const DARK_PRESETS = ['Nord', 'Dracula', 'Gruvbox', 'Tokyo Night', 'Mocha', 'Dark'];
+const LIGHT_PRESETS = ['Andén', 'Rúbrica', 'Bitono'];
+const DARK_PRESETS = ['Cianotipo', 'Revelado'];
 const DOCUMENT = `# Informe
 
 ## Sección
@@ -73,7 +60,7 @@ async function openThemes(page: Page) {
   await openMenu(page);
   const section = page.locator('.sidebar-themes');
   if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
-  await expect(page.getByRole('radio', { name: 'Minimal' })).toBeAttached();
+  await expect(page.getByRole('radio', { name: 'Rúbrica' })).toBeAttached();
 }
 
 async function openExport(page: Page, format: string) {
@@ -120,11 +107,11 @@ test('los temas de serie se leen bien y son independientes del tema de la aplica
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await pressMod(page, 's');
   await page.reload();
-  await expect(select).toHaveValue('dark');
+  await expect(select).toHaveValue('revelado');
   // La miniatura del tema en uso queda a la vista, aunque sea la última.
   const section = page.locator('.sidebar-themes');
   if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
-  await expect(page.locator('.theme-option', { hasText: /^Dark$/ })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.theme-option', { hasText: 'Revelado' })).toBeInViewport({ ratio: 1 });
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -189,7 +176,7 @@ test('un tema propio se guarda, se exporta, se importa y se elimina', async ({ p
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await openMenu(page);
-  await expect(page.locator('.sidebar-themes summary')).toHaveText('Tema: Things');
+  await expect(page.locator('.sidebar-themes summary')).toHaveText('Tema: Andén');
   await openThemesIfClosed(page);
   await page.locator('.theme-option', { hasText: 'Propio' }).click();
   await expect(page.locator('.sidebar-themes summary')).toHaveText('Tema: Propio');
@@ -198,7 +185,7 @@ test('un tema propio se guarda, se exporta, se importa y se elimina', async ({ p
     await page.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
   }
   await expect(page.locator('.pane-preview')).toHaveCSS('background-color', 'rgb(10, 20, 30)');
-  await expect(page.locator('.md-content')).toHaveCSS('font-size', '20px');
+  await expect(page.locator('.pane-preview .md-content')).toHaveCSS('font-size', '20px');
 });
 
 async function openThemesIfClosed(page: Page) {
@@ -227,6 +214,12 @@ test('el .html se abre solo, sin conexión ni scripts', async ({ page, browser }
     if (!/^(about|data):/.test(request.url())) messages.push(request.url());
   });
   await other.setContent(await readFile(await file.path(), 'utf8'));
+  // Sin conexión, las fuentes del tema solo pueden salir del propio archivo.
+  await expect
+    .poll(() =>
+      other.evaluate(() => [...document.fonts].filter(({ status }) => status === 'loaded').length),
+    )
+    .toBeGreaterThan(0);
   await expect(other).toHaveTitle('mi-informe');
   await expect(other.locator('td').nth(1)).toHaveCSS('text-align', 'center');
   await expect(other.locator('td').nth(2)).toHaveCSS('text-align', 'right');

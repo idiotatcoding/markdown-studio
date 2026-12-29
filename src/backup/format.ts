@@ -15,7 +15,8 @@ import {
 import { isSupportedImage, MAX_ASSET_BYTES } from '../storage/assets';
 import { parseTheme } from '../themes/format';
 import { parseSettings } from '../sync/state';
-import { PRESET_NAMES } from '../themes/library';
+import { DEFAULT_THEME } from '../documents/model';
+import { isReservedId } from '../themes/library';
 import { parseReminder } from './reminder';
 
 const TYPE = 'markdown-studio-backup';
@@ -172,7 +173,7 @@ async function parseDocument(raw: unknown): Promise<ParsedDocument | null> {
     id: raw.id,
     nombre: typeof raw.nombre === 'string' ? raw.nombre : '',
     contenido: raw.contenido,
-    temaId: isId(raw.temaId) ? raw.temaId : 'things',
+    temaId: isId(raw.temaId) ? raw.temaId : DEFAULT_THEME,
     carpeta: typeof raw.carpeta === 'string' ? raw.carpeta : '',
     etiquetas: list(raw.etiquetas).filter((tag) => typeof tag === 'string'),
     favorito: raw.favorito === true,
@@ -240,7 +241,7 @@ async function parseSnapshot(raw: Raw): Promise<Snapshot | null> {
 
 /** Los de serie no se guardan: uno con su `id` lo suplantaría. */
 function parseStoredTheme(raw: unknown): DocumentTheme | null {
-  if (!isObject(raw) || !isId(raw.id) || Object.hasOwn(PRESET_NAMES, raw.id)) return null;
+  if (!isObject(raw) || !isId(raw.id) || isReservedId(raw.id)) return null;
   const fields = parseTheme(raw);
   return 'error' in fields ? null : { ...fields, id: raw.id };
 }

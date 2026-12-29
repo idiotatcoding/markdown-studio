@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { setDocumentTheme } from '../documents/actions';
 import { DEFAULT_THEME } from '../documents/model';
 import { session, useReadOnly } from '../documents/session';
@@ -28,8 +28,21 @@ export default function ThemePicker() {
   const readOnly = useReadOnly();
   const custom = customThemes.use() ?? [];
   const active = resolveTheme(doc?.temaId ?? DEFAULT_THEME, custom).id;
+  const list = useRef<HTMLFieldSetElement>(null);
+
+  // El tema del documento queda a la vista. Solo se desplaza la cuadrícula, no la barra lateral.
+  useLayoutEffect(() => {
+    const grid = list.current?.parentElement;
+    const chosen = list.current?.querySelector('input:checked')?.parentElement;
+    if (!grid || !chosen) return;
+    const box = chosen.getBoundingClientRect();
+    const { top, bottom } = grid.getBoundingClientRect();
+    if (box.top < top) grid.scrollTop -= top - box.top;
+    else if (box.bottom > bottom) grid.scrollTop += box.bottom - bottom;
+  }, [active]);
+
   return (
-    <fieldset className="theme-options" disabled={!doc || readOnly}>
+    <fieldset ref={list} className="theme-options" disabled={!doc || readOnly}>
       <legend className="visually-hidden">{t.documentTheme}</legend>
       {[...PRESETS, ...custom].map((theme) => (
         <label key={theme.id} className="theme-option" title={theme.nombre}>

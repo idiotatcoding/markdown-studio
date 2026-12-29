@@ -2,7 +2,10 @@ import { createStore } from '../state/store';
 import { openDatabase } from '../storage/database';
 import type { DocumentTheme, ThemePresetId } from '../types';
 
-/** Va en la carga inicial, con el selector de la cabecera. El resto de cada tema se descarga aparte. */
+/**
+ * Primero los claros y después los oscuros. Va en la carga inicial, con el selector de la cabecera:
+ * el resto de cada tema se descarga aparte.
+ */
 export const PRESET_NAMES: Record<ThemePresetId, string> = {
   minimal: 'Minimal',
   github: 'GitHub',
@@ -11,7 +14,16 @@ export const PRESET_NAMES: Record<ThemePresetId, string> = {
   things: 'Things',
   typewriter: 'Typewriter',
   flexoki: 'Flexoki',
+  solarized: 'Solarized',
+  sepia: 'Sepia',
+  editorial: 'Editorial',
+  latte: 'Latte',
+  contrast: 'Contrast',
   nord: 'Nord',
+  dracula: 'Dracula',
+  gruvbox: 'Gruvbox',
+  'tokyo-night': 'Tokyo Night',
+  mocha: 'Mocha',
   dark: 'Dark',
 };
 

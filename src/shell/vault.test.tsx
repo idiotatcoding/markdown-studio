@@ -52,7 +52,9 @@ describe('gestión de documentos', () => {
   it('crea desde una plantilla y abre el documento', async () => {
     await start();
     await userEvent.click(screen.getByRole('button', { name: 'Nuevo' }));
-    await userEvent.click(screen.getByRole('menuitem', { name: 'README' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Desde una plantilla' }));
+    await userEvent.type(await screen.findByRole('combobox', { name: 'Buscar una plantilla' }), 'readme');
+    await userEvent.click(screen.getByRole('option', { name: /README/ }));
     expect(
       await within(list()).findByRole('button', { name: 'README', current: true }),
     ).toBeVisible();

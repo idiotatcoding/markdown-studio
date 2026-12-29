@@ -73,6 +73,13 @@
 - Google Drive sincroniza también las imágenes que usan los documentos y los temas propios.
 - [ADR 0009](docs/adr/0009-enlaces-tamano-y-sincronizacion.md), con las decisiones.
 
+## Más temas y plantillas
+
+- Nueve temas más, 18 en total: Solarized, Sepia, Editorial, Latte, Contrast, Dracula, Gruvbox, Tokyo Night y Mocha.
+- Nueve plantillas más, 12 en total: acta, plan semanal, plan de proyecto, apuntes, informe, currículum, decisión, informe de error y registro de cambios.
+- `Nuevo` abre las plantillas en una ventana con buscador. También están en la paleta de comandos y al escribir `/`.
+- [ADR 0010](docs/adr/0010-mas-temas-y-plantillas.md), con las decisiones.
+
 ## Pendiente
 
 - Probar Google Drive con un identificador de cliente real.

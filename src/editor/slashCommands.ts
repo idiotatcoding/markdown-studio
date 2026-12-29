@@ -30,7 +30,7 @@ export function tableText(locale: Locale): string {
 }
 
 function commands(locale: Locale): Completion[] {
-  const { slash } = dictionaries[locale];
+  const { slash, slashTemplates, templates } = dictionaries[locale];
 
   /** `|` marca dónde queda el cursor. */
   const block = (name: { label: string; detail: string }, template: string): Completion => ({
@@ -47,8 +47,9 @@ function commands(locale: Locale): Completion[] {
     },
   });
 
-  const template = (name: { label: string; detail: string }, id: TemplateId): Completion => ({
-    ...name,
+  const template = (id: TemplateId): Completion => ({
+    label: slashTemplates[id],
+    detail: templates[id],
     type: 'text',
     apply: (view, _completion, from, to) => {
       view.dispatch({ changes: { from, to }, userEvent: 'input.complete' });
@@ -86,9 +87,7 @@ function commands(locale: Locale): Completion[] {
     block(slash.caution, callout('CAUTION')),
     block(slash.math, '$$\n\u0000\n$$'),
     block(slash.mermaid, '```mermaid\nflowchart LR\n  A[\u0000] --> B\n```'),
-    template(slash.guide, 'guide'),
-    template(slash.blog, 'blog'),
-    template(slash.readme, 'readme'),
+    ...(Object.keys(templates) as TemplateId[]).map(template),
   ];
 }
 

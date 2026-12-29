@@ -6,10 +6,26 @@ const es = {
   searchCommands: 'Buscar un comando',
   searchDocuments: 'Buscar por nombre o carpeta',
   searchHeadings: 'Buscar un encabezado',
+  searchTemplates: 'Buscar una plantilla',
   noCommands: 'Ningún comando coincide.',
   noDocuments: 'Ningún documento coincide.',
   noHeadings: 'Este documento no tiene encabezados.',
   noHeadingsMatch: 'Ningún encabezado coincide.',
+  noTemplates: 'Ninguna plantilla coincide.',
+  templateDetails: {
+    guide: 'Todo lo que admite el editor',
+    meeting: 'Temas, decisiones y tareas',
+    week: 'Prioridades, días y repaso',
+    project: 'Objetivos, fases, tareas y riesgos',
+    study: 'Ideas clave, conceptos y preguntas de repaso',
+    report: 'Resumen, resultados y recomendaciones',
+    resume: 'Perfil, experiencia y formación',
+    decision: 'Contexto, opciones y consecuencias',
+    bug: 'Pasos, resultado esperado y entorno',
+    changelog: 'Qué cambia en cada versión',
+    readme: 'Presentación de un proyecto de software',
+    blog: 'Con las propiedades que pide Astro',
+  },
   resultCount: (shown: number, total: number) =>
     shown < total
       ? `Se muestran ${shown} de ${total}. Escribe para acotar.`
@@ -75,10 +91,26 @@ const en: NavigationDictionary = {
   searchCommands: 'Search for a command',
   searchDocuments: 'Search by name or folder',
   searchHeadings: 'Search for a heading',
+  searchTemplates: 'Search for a template',
   noCommands: 'No command matches.',
   noDocuments: 'No document matches.',
   noHeadings: 'This document has no headings.',
   noHeadingsMatch: 'No heading matches.',
+  noTemplates: 'No template matches.',
+  templateDetails: {
+    guide: 'Everything the editor supports',
+    meeting: 'Topics, decisions and action items',
+    week: 'Priorities, days and review',
+    project: 'Goals, phases, tasks and risks',
+    study: 'Key ideas, concepts and review questions',
+    report: 'Summary, results and recommendations',
+    resume: 'Profile, experience and education',
+    decision: 'Context, options and consequences',
+    bug: 'Steps, expected result and environment',
+    changelog: 'What changes in each version',
+    readme: 'Introduction to a software project',
+    blog: 'With the properties Astro asks for',
+  },
   resultCount: (shown, total) =>
     shown < total
       ? `Showing ${shown} of ${total}. Type to narrow down.`

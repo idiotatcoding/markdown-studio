@@ -637,7 +637,7 @@ button.sidebar-item:hover {
   cursor: pointer;
 }
 
-/* Tres filas reservadas mientras se descargan las miniaturas; con más temas, se desplaza. */
+/* Tres filas y parte de la cuarta, que indica que hay más temas y que se puede desplazar. */
 .theme-grid {
   height: 200px;
   margin: 4px 0;

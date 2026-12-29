@@ -84,6 +84,7 @@ const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
   commands: lazyComponent(() => import('../navigation/CommandPicker')),
   documents: lazyComponent(() => import('../navigation/DocumentPicker')),
   headings: lazyComponent(() => import('../navigation/HeadingPicker')),
+  templates: lazyComponent(() => import('../navigation/TemplatePicker')),
   backlinks: lazyComponent(() => import('../navigation/Backlinks')),
 };
 
@@ -93,7 +94,12 @@ const ALERTS: readonly DialogRequest['name'][] = [
   'acceptDeletion',
   'deleteTheme',
 ];
-const PICKERS: readonly DialogRequest['name'][] = ['commands', 'documents', 'headings'];
+const PICKERS: readonly DialogRequest['name'][] = [
+  'commands',
+  'documents',
+  'headings',
+  'templates',
+];
 const WIDE: readonly DialogRequest['name'][] = ['search', 'history', 'themes', 'conflict'];
 
 function Content({ request }: { request: DialogRequest }) {
@@ -119,6 +125,7 @@ export function AppDialog({ request }: { request: DialogRequest }) {
     commands: t.commands,
     documents: t.openDocument,
     headings: t.outline,
+    templates: t.fromTemplate,
     backlinks: t.backlinks,
     createLinked: t.createDocument,
     rename: t.rename,

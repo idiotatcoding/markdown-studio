@@ -62,7 +62,7 @@ describe('fuentes', () => {
 });
 
 describe('temas de serie', () => {
-  it('son los nueve, válidos y con nombre propio', () => {
+  it('son válidos, en el mismo orden y con nombre propio', () => {
     expect(PRESETS.map(({ id }) => id)).toEqual(Object.keys(PRESET_NAMES));
     for (const { id, ...fields } of PRESETS) expect(parseTheme(fields), id).toEqual(fields);
   });

@@ -77,6 +77,23 @@ test.afterEach(() => {
   expect(problems).toEqual([]);
 });
 
+test('un documento nuevo a partir de una plantilla', async ({ page }) => {
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Nuevo' }).click();
+  await page.getByRole('menuitem', { name: 'Desde una plantilla' }).click();
+  const search = page.getByRole('combobox', { name: 'Buscar una plantilla' });
+  const options = page.getByRole('dialog').getByRole('option');
+  await expect(search).toBeFocused();
+  await expect(options).toHaveCount(12);
+  await expectNoViolations(page);
+  await page.keyboard.type('acta');
+  await expect(options).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(editor(page)).toContainText('# Acta de reunión');
+  await expect(editor(page)).toBeFocused();
+});
+
 test('lo escrito sigue ahí aunque se recargue al instante', async ({ page }) => {
   await write(page, 'primera');
   await page.keyboard.type(' y segunda');

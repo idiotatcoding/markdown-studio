@@ -14,6 +14,7 @@ export type PageDialog =
   | 'commands'
   | 'documents'
   | 'headings'
+  | 'templates'
   | 'backlinks';
 export type DocumentDialog =
   | 'rename'

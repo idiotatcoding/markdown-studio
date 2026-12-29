@@ -35,6 +35,7 @@ export function parsePreferences(raw: string | null, language: string): Preferen
     closedFolders: Array.isArray(stored.closedFolders)
       ? stored.closedFolders.filter((path) => typeof path === 'string')
       : [],
+    offlineAll: oneOf([true, false], stored.offlineAll, false),
   };
 }
 

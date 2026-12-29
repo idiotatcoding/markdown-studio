@@ -1,5 +1,6 @@
 import type { PluginOption } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { offlineExtras } from './extras.config.ts';
 
 /**
  * Único punto de contacto con `vite-plugin-pwa`, que está en mantenimiento. Genera el manifest y
@@ -7,7 +8,8 @@ import { VitePWA } from 'vite-plugin-pwa';
  * con generar esos dos archivos de otra forma.
  */
 export function pwa(): PluginOption {
-  return VitePWA({
+  const { plugin, isExtra } = offlineExtras();
+  const worker = VitePWA({
     registerType: 'prompt',
     injectRegister: false,
     manifest: {
@@ -33,16 +35,32 @@ export function pwa(): PluginOption {
       launch_handler: { client_mode: 'focus-existing' },
     },
     workbox: {
-      // Todo, también lenguajes, KaTeX y Mermaid: sin conexión no puede faltar ninguna función.
       // De las fuentes basta woff2, que admiten todos los navegadores con service worker.
-      globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+      globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'extras.json'],
+      // Lenguajes, KaTeX, Mermaid y las fuentes de otros temas se descargan después: ver ADR 0013.
+      manifestTransforms: [
+        (entries) => ({ manifest: entries.filter(({ url }) => !isExtra(url)), warnings: [] }),
+      ],
       navigateFallback: '/index.html',
       navigateFallbackDenylist: [/\.\w+$/],
       clientsClaim: true,
       cleanupOutdatedCaches: true,
       inlineWorkboxRuntime: true,
       sourcemap: false,
-      // Sin `runtimeCaching`: nada de otros servidores, tampoco de Google, se guarda en caché.
+      // Solo lo propio que no se guardó al instalarse, la primera vez que se usa. El nombre lleva el
+      // hash: nunca cambia. Nada de otros servidores, tampoco de Google, se guarda en caché.
+      runtimeCaching: [
+        {
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'),
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'extras',
+            cacheableResponse: { statuses: [200] },
+            matchOptions: { ignoreVary: true },
+          },
+        },
+      ],
     },
   });
+  return [plugin, worker];
 }

@@ -7,7 +7,7 @@
 ## Instalación y uso sin conexión
 
 1. **`vite-plugin-pwa` solo se toca en `pwa.config.ts`.** Genera el manifest y `sw.js` con Workbox. El registro y el aviso son propios (`src/pwa`), sin `workbox-window`: había que guardar el texto antes de recargar y su recarga automática no lo permite.
-2. **Se guarda la aplicación entera**, unos 5,3 MB sin comprimir, también los lenguajes, KaTeX y Mermaid. Si se guardara solo lo usado, sin conexión fallaría lo que aún no se hubiera abierto. Se descarga después de la carga.
+2. (Cambiado en el [ADR 0013](0013-carpetas-copiar-y-descarga.md).) **Se guarda la aplicación entera**, unos 5,3 MB sin comprimir, también los lenguajes, KaTeX y Mermaid. Si se guardara solo lo usado, sin conexión fallaría lo que aún no se hubiera abierto. Se descarga después de la carga.
 3. **Nada de otros servidores se guarda en caché**, tampoco de Google. Las imágenes de internet de un documento no se ven sin conexión.
 4. **Actualizar lo decide la persona.** Antes se guarda el texto y, si no se puede, no se actualiza. Una versión aceptada en una pestaña recarga las que están ocultas; las que están a la vista muestran el aviso.
 5. **Una ventana que sigue abierta busca versiones nuevas** al volver a ella, como mucho una vez por hora.

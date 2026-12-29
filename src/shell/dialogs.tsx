@@ -10,6 +10,7 @@ import { LocaleSelect, ThemeSelect } from './PreferenceSelects';
 const ReminderSettings = lazyComponent(() => import('../backup/ReminderSettings'));
 const ConflictDialog = lazyComponent(() => import('../sync/ConflictDialog'));
 const DocumentForms = lazyComponent(() => import('../documents/DocumentForms'));
+const OfflineSettings = lazyComponent(() => import('../pwa/OfflineSettings'));
 const HistoryDialog = lazyComponent(() => import('../documents/HistoryDialog'));
 const SyncSettings = lazyComponent(() => import('../sync/SyncSettings'));
 const ImportReportView = lazyComponent(() => import('../documents/ImportReportView'));
@@ -43,6 +44,9 @@ function SettingsContent() {
       </ErrorBoundary>
       <ErrorBoundary fallback={() => null}>
         <SyncSettings />
+      </ErrorBoundary>
+      <ErrorBoundary fallback={() => null}>
+        <OfflineSettings />
       </ErrorBoundary>
       <div className="settings-more">
         {MORE.map((name) => (

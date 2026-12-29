@@ -3,13 +3,14 @@ import { version } from '../../package.json';
 import { safariMayDelete } from '../backup/safari';
 import { useI18n } from '../i18n';
 import { useVaultI18n } from '../i18n/vault';
+import { extras } from '../pwa/extras';
 import { type LogEntry, type Metric, readLog } from '../state/log';
 import { usePreferences } from '../state/preferences';
 import { read } from '../storage/database';
 import { SCHEMA_VERSION } from '../types';
 import { downloadJson } from '../ui/download';
 
-type Offline = 'ready' | 'pending' | 'unavailable';
+type Offline = 'ready' | 'basic' | 'pending' | 'unavailable';
 
 interface Report {
   offline: Offline;
@@ -34,7 +35,8 @@ async function offlineState(): Promise<Offline> {
   const { serviceWorker } = navigator as { serviceWorker?: ServiceWorkerContainer };
   const registration = await serviceWorker?.getRegistration().catch(() => undefined);
   if (!registration) return 'unavailable';
-  return registration.active ? 'ready' : 'pending';
+  if (!registration.active) return 'pending';
+  return extras.get()?.missing === 0 ? 'ready' : 'basic';
 }
 
 async function inspect(): Promise<Report> {
@@ -87,6 +89,7 @@ export default function DiagnosticsDialog() {
   const failures = log.filter((entry) => entry.kind === 'failure').reverse();
   const offlineText = {
     ready: v.offlineReady,
+    basic: v.offlineBasic,
     pending: v.offlinePending,
     unavailable: v.offlineUnavailable,
   }[offline];

@@ -62,6 +62,11 @@ export default defineConfig({
     manifest: true,
     rolldownOptions: {
       output: {
+        // Todos los lenguajes se llamarían `dist`. Los que se usan se buscan por el nombre al actualizar.
+        chunkFileNames: ({ name, facadeModuleId }) => {
+          const language = /@codemirror[\\/](lang-[\w-]+)/.exec(facadeModuleId ?? '')?.[1];
+          return `assets/${name === 'dist' && language ? language : '[name]'}-[hash].js`;
+        },
         codeSplitting: {
           groups: [
             // Lo que comparten la entrada y casi todo lo demás: junto se comprime mejor.

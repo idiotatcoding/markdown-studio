@@ -6,12 +6,12 @@ Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede inst
 
 - **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente, corrector ortográfico del navegador y modos Focus y Typewriter.
 - **Vista previa** sincronizada con el editor: GFM, tareas, notas al pie, avisos, código, fórmulas con KaTeX y diagramas con Mermaid.
-- **Documentos** con carpetas, etiquetas, favoritos, papelera, 12 plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
+- **Documentos** con carpetas en árbol, orden, selección múltiple, etiquetas, favoritos, papelera, 12 plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
 - **Enlaces entre documentos** con `[[Documento]]`, que se actualizan al cambiar un nombre, enlaces entrantes, índice y propiedades YAML.
 - **Búsqueda** en todos los documentos, con expresiones regulares y reemplazo.
 - **Cinco temas** de documento minimalistas diseñados para esta aplicación (Cuaderno suizo, Grotesco, Mínimo, Imprenta y Alternativo), con versión de día y de noche. Se escribe con la misma letra y el mismo papel con los que se lee. Además, editor de temas propios y tema claro u oscuro de la aplicación.
 - **Imágenes** pegadas, soltadas o elegidas de un archivo, guardadas en el dispositivo.
-- **Exportación** a `.md`, `.html` autocontenido, PDF y `.zip` con las imágenes.
+- **Exportación** a `.md`, `.html` autocontenido, PDF y `.zip` con las imágenes. También se puede copiar con formato, para pegar en un correo o en Word, y compartir.
 - **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.
 - **Sincronización opcional con Google Drive** de los documentos, sus imágenes y los temas propios.
 - Interfaz en español e inglés.
@@ -180,6 +180,7 @@ El motivo de cada decisión está en [docs/adr](docs/adr), y el estado del proye
 ## Límites conocidos
 
 - El acceso real a Google Drive y el uso en Safari y en móviles reales no están verificados. Las pruebas usan Chromium, Firefox, WebKit y un Google simulado.
+- En un móvil sin wifi, los diagramas, las fórmulas, los colores del código y las fuentes de otros temas solo se ven sin conexión si ya se han usado, o tras pulsar `Descargar todo` en `Ajustes`.
 - "Abrir con" depende del navegador y trabaja sobre una copia: no cambia el archivo original.
 - La cabecera y el número de página del PDF dependen del navegador.
 

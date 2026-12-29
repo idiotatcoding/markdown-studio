@@ -648,6 +648,11 @@ button.sidebar-item:hover {
   outline-offset: -2px;
 }
 
+.offline-settings progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
 .selection-bar {
   display: grid;
   flex: none;

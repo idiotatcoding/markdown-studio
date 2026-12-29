@@ -32,6 +32,7 @@ describe('preferencias', () => {
       order: 'modified',
       folderTree: true,
       closedFolders: [],
+      offlineAll: false,
     });
     expect(parsePreferences(null, 'fr-FR').locale).toBe('en');
   });

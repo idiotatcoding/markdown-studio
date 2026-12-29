@@ -31,7 +31,7 @@
 
 ## Fase 5: instalación, uso sin conexión y rendimiento (completa)
 
-- Aplicación instalable que funciona entera sin conexión, con aviso de versión nueva que guarda antes de actualizar.
+- Aplicación instalable que funciona sin conexión, con aviso de versión nueva que guarda antes de actualizar.
 - "Abrir con" para archivos `.md` en los navegadores compatibles.
 - Registro de tiempos y fallos en `Diagnóstico`, con archivo descargable sin contenido.
 - En vista dividida, la pulsación con 100 KB y CPU 4x baja de 81-92 a 35-38 ms (p95); en la vista Editor apenas cambia. El objetivo pasó de 16 a 50 ms.
@@ -96,8 +96,17 @@
 - El corrector ortográfico del navegador está activado y no revisa el código. Se puede desactivar en `Ajustes`.
 - [ADR 0012](docs/adr/0012-lista-nombre-y-corrector.md), con las decisiones.
 
+## Barra de formato, carpetas, copiar y descarga en el móvil
+
+- La barra de formato reúne los títulos en un menú y deja delante lo que más se usa.
+- Las carpetas se ven como un árbol, se les puede cambiar el nombre y la lista se puede ordenar. Se pueden mover o enviar a la papelera varios documentos a la vez.
+- `Copiar con formato` sirve para pegar en Word o en un correo, y `Compartir` usa el diálogo del sistema.
+- En un móvil se descargan 0,6 MB en lugar de 3 para trabajar sin conexión. El resto, con wifi, al usarlo o desde `Ajustes`.
+- [ADR 0013](docs/adr/0013-carpetas-copiar-y-descarga.md), con las decisiones.
+
 ## Pendiente
 
+- Editar viendo ya el formato, como en Typora: es el último cambio del análisis.
 - Probar Google Drive con un identificador de cliente real.
 - Publicar la aplicación: la configuración para Cloudflare Workers está lista y falta conectar la cuenta.
 

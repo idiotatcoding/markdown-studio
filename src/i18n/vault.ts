@@ -203,6 +203,11 @@ const es = {
   offline: 'Uso sin conexión',
   offlineReady: 'Listo',
   offlinePending: 'Descargando',
+  offlineBasic: 'Lo básico',
+  offlineComplete: 'Todo está guardado en este dispositivo: la aplicación entera funciona sin conexión.',
+  offlinePartial:
+    'Escribir, leer y exportar funciona sin conexión. Para no gastar datos, los diagramas, las fórmulas, los colores del código y las fuentes de otros temas se guardan cuando los usas.',
+  downloadAll: (megabytes: string) => `Descargar todo (${megabytes} MB)`,
   offlineUnavailable: 'No disponible',
   activity: 'Actividad',
   activityHint: 'Desde que abriste la aplicación. Solo está en la memoria de esta pestaña.',
@@ -456,6 +461,11 @@ const en: VaultDictionary = {
   offline: 'Offline use',
   offlineReady: 'Ready',
   offlinePending: 'Downloading',
+  offlineBasic: 'The basics',
+  offlineComplete: 'Everything is stored on this device: the whole app works offline.',
+  offlinePartial:
+    'Writing, reading and exporting work offline. To save data, diagrams, formulas, code colors and the fonts of other themes are stored when you use them.',
+  downloadAll: (megabytes) => `Download everything (${megabytes} MB)`,
   offlineUnavailable: 'Not available',
   activity: 'Activity',
   activityHint: 'Since you opened the app. It only lives in the memory of this tab.',

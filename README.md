@@ -25,6 +25,15 @@ npm install
 npm run dev
 ```
 
+También funciona con [pnpm](https://pnpm.io/es/) 10.34 o posterior, que instala más rápido y comparte los paquetes entre proyectos para ocupar menos:
+
+```sh
+pnpm install
+pnpm run dev
+```
+
+Los demás comandos son iguales: cambia `npm run` por `pnpm run`. Si pasas de uno a otro, borra antes `node_modules`.
+
 El modo sin conexión y la política de seguridad de contenido solo existen en el build:
 
 ```sh
@@ -49,8 +58,9 @@ La política de seguridad va en el HTML. La cabecera `Content-Security-Policy: f
 `wrangler.jsonc` y `public/_headers` ya lo dejan preparado: raíz del dominio, cabeceras y caché. No hay código en el servidor.
 
 1. En el [panel de Cloudflare](https://dash.cloudflare.com/), abre `Workers & Pages`, pulsa `Create application`, elige `GitHub` y después este repositorio.
-2. Deja el nombre `markdown-studio`, el mismo de `wrangler.jsonc`. Compila con `npm run build` y publica con `npx wrangler deploy`.
-3. Pulsa `Save and Deploy`. La aplicación queda en `https://markdown-studio.<tu-subdominio>.workers.dev`, y cada cambio en `main` se publica solo.
+2. Deja el nombre `markdown-studio`, el mismo de `wrangler.jsonc`. Compila con `npm ci && npm run build` y publica con `npx wrangler deploy`.
+3. Añade la variable de compilación `SKIP_DEPENDENCY_INSTALL` con el valor `1`. Como hay archivos de bloqueo de npm y de pnpm, así no depende de cuál elija Cloudflare, cuyo pnpm por defecto (9.10) no sirve.
+4. Pulsa `Save and Deploy`. La aplicación queda en `https://markdown-studio.<tu-subdominio>.workers.dev`, y cada cambio en `main` se publica solo.
 
 Si la compilación no encuentra Node 26, que pide `.nvmrc`, añade la variable de compilación `NODE_VERSION` con el valor `24`.
 
@@ -122,6 +132,17 @@ Ten en cuenta que:
 | `npm run measure:typing` | Latencia al escribir con 100 KB y CPU 4x |
 
 `check:size`, `test:e2e`, `lhci` y `measure:typing` necesitan el build. Playwright y la medición de latencia necesitan `npx playwright install`, y Lighthouse, Chrome. Para probar solo en uno: `npm run test:e2e -- --project=escritorio`.
+
+### Dependencias
+
+Hay dos archivos de bloqueo, `package-lock.json` y `pnpm-lock.yaml`, con las mismas versiones. Al cambiar una dependencia, actualiza los dos:
+
+```sh
+npm install <paquete>
+pnpm import
+```
+
+`pnpm import` copia en `pnpm-lock.yaml` las versiones de `package-lock.json`. Si alguna se publicó hace menos de un día, pnpm pone otra anterior: espera a que pase ese plazo. Los `overrides` están en `package.json` para npm y en `pnpm-workspace.yaml` para pnpm. TypeScript sigue en la versión 6 porque `typescript-eslint` aún no admite la 7.
 
 ### Estructura
 

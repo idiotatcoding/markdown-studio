@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { dictionaries } from '../i18n';
 import { editorPhrases } from '../i18n/editorPhrases';
 import type { Locale } from '../types';
-import { activeEditor } from './activeEditor';
+import { activeEditor, readOnlyEditor } from './activeEditor';
 import { formatKeymap } from './commands';
 import { type Extras, extrasFor, gfm, gfmWith } from './markdownLanguage';
 import { focusMode, typewriterMode } from './modes';
@@ -23,7 +23,13 @@ interface Props {
   dark: boolean;
   focus: boolean;
   typewriter: boolean;
+  readOnly: boolean;
+  /** Texto que se selecciona y se muestra al abrir. */
+  selection: { from: number; to: number } | null;
 }
+
+/** Después del primer pintado y del renderizado inicial. */
+const SEARCH_DELAY = 500;
 
 /** Texto que explica cómo salir del editor con el teclado. */
 export const EDITOR_HELP_ID = 'editor-help';
@@ -136,9 +142,52 @@ function grammarsOnDemand(language: Compartment): Extension {
   });
 }
 
+/** Descarga la búsqueda en cuanto el editor está listo o, si se pide antes, al pulsar `Mod-f`. */
+function searchOnDemand(tools: Compartment): Extension {
+  let loading: Promise<typeof import('./searchTools') | null> | null = null;
+  const install = (view: EditorView) => {
+    loading ??= import('./searchTools').then(
+      (module) => {
+        if (view.dom.isConnected) {
+          view.dispatch({ effects: tools.reconfigure(module.searchTools) });
+        }
+        return module;
+      },
+      () => {
+        loading = null; // Sin red: se reintenta al pulsar el atajo.
+        return null;
+      },
+    );
+    return loading;
+  };
+  return [
+    tools.of([]),
+    ViewPlugin.define((view) => {
+      const timer = setTimeout(() => void install(view), SEARCH_DELAY);
+      return {
+        destroy: () => {
+          clearTimeout(timer);
+        },
+      };
+    }),
+    // Con la búsqueda instalada, su propio atajo va antes.
+    Prec.lowest(
+      keymap.of([
+        {
+          key: 'Mod-f',
+          run: (view) => {
+            void install(view).then((module) => module?.openSearchPanel(view));
+            return true;
+          },
+        },
+      ]),
+    ),
+  ];
+}
+
 /** No controlado: CodeMirror es dueño del texto y avisa de cada cambio. */
 export function MarkdownEditor(props: Props) {
-  const { locale, dark, focus, typewriter } = props;
+  const { locale, dark, focus, typewriter, readOnly } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const fresh = useRef(false);
@@ -149,18 +198,23 @@ export function MarkdownEditor(props: Props) {
     appearance: new Compartment(),
     language: new Compartment(),
     modes: new Compartment(),
+    readOnly: new Compartment(),
+    search: new Compartment(),
   });
 
   // Con useEffect, el editor saldría un fotograma después que el resto de la interfaz.
   useLayoutEffect(() => {
     if (!host.current) return;
-    const { getInitialText, onChange, locale, dark, focus, typewriter } = initial.current;
+    const { getInitialText, onChange, locale, dark, focus, typewriter, readOnly, selection } =
+      initial.current;
     const editor = new EditorView({
       parent: host.current,
       doc: getInitialText(),
+      ...(selection ? { selection: { anchor: selection.from, head: selection.to } } : {}),
       extensions: [
         Prec.high(keymap.of(formatKeymap)),
         editorSetup,
+        searchOnDemand(compartments.current.search),
         // Con cuatro espacios, cualquier lista queda anidada, también las numeradas.
         indentUnit.of('    '),
         leaveWithEscape,
@@ -173,12 +227,16 @@ export function MarkdownEditor(props: Props) {
         compartments.current.locale.of(localized(locale)),
         compartments.current.appearance.of(appearance(dark)),
         compartments.current.modes.of(modes(focus, typewriter)),
+        compartments.current.readOnly.of(readOnly ? readOnlyEditor : []),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange(update.state.doc.toString());
         }),
       ],
     });
     view.current = editor;
+    if (selection) {
+      editor.dispatch({ effects: EditorView.scrollIntoView(selection.from, { y: 'center' }) });
+    }
     fresh.current = true;
     return () => {
       editor.destroy();
@@ -196,9 +254,10 @@ export function MarkdownEditor(props: Props) {
         compartments.current.locale.reconfigure(localized(locale)),
         compartments.current.appearance.reconfigure(appearance(dark)),
         compartments.current.modes.reconfigure(modes(focus, typewriter)),
+        compartments.current.readOnly.reconfigure(readOnly ? readOnlyEditor : []),
       ],
     });
-  }, [locale, dark, focus, typewriter]);
+  }, [locale, dark, focus, typewriter, readOnly]);
 
   return <div ref={host} className="editor-host" />;
 }

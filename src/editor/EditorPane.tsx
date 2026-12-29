@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { session, useReadOnly } from '../documents/session';
 import { useI18n } from '../i18n';
 import { getDraftText, setDraftText, useDraftText } from '../state/draft';
 import { usePreferences } from '../state/preferences';
@@ -8,7 +9,7 @@ import { setEditorFailed } from './activeEditor';
 import { EDITOR_HELP_ID, MarkdownEditor } from './MarkdownEditor';
 
 /** Editor de emergencia: escribe en el mismo borrador, así que no se pierde texto. */
-function EditorFallback({ onRetry }: { onRetry: () => void }) {
+function EditorFallback({ readOnly, onRetry }: { readOnly: boolean; onRetry: () => void }) {
   const t = useI18n();
   useEffect(() => {
     setEditorFailed(true);
@@ -21,6 +22,7 @@ function EditorFallback({ onRetry }: { onRetry: () => void }) {
       <ErrorNotice message={t.errorEditor} onRetry={onRetry} />
       <textarea
         aria-label={t.editorLabel}
+        readOnly={readOnly}
         value={useDraftText()}
         onChange={(event) => {
           setDraftText(event.target.value);
@@ -33,14 +35,19 @@ function EditorFallback({ onRetry }: { onRetry: () => void }) {
 export function EditorPane({ dark, hidden }: { dark: boolean; hidden: boolean }) {
   const t = useI18n();
   const { locale, focusMode, typewriterMode } = usePreferences();
+  const { epoch, selection } = session.use();
+  const readOnly = useReadOnly();
   // Se oculta sin desmontar para conservar cursor, scroll e historial.
   return (
     <section className="pane pane-editor" aria-label={t.viewEditor} hidden={hidden}>
       <p id={EDITOR_HELP_ID} hidden>
         {t.a11yTab}
       </p>
-      <ErrorBoundary fallback={(retry) => <EditorFallback onRetry={retry} />}>
+      <ErrorBoundary fallback={(retry) => <EditorFallback readOnly={readOnly} onRetry={retry} />}>
         <MarkdownEditor
+          key={epoch}
+          selection={selection}
+          readOnly={readOnly}
           getInitialText={getDraftText}
           onChange={setDraftText}
           locale={locale}

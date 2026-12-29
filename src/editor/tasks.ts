@@ -17,6 +17,7 @@ export function setTask(line: number, checked: boolean, rendered: string): boole
   }
   const mark = checked ? 'x' : ' ';
   const { view } = getEditor();
+  if (view?.state.readOnly) return false;
   if (view) {
     const from = view.state.doc.line(line + 1).from + prefix.length;
     view.dispatch({ changes: { from, to: from + 1, insert: mark }, userEvent: 'input.task' });

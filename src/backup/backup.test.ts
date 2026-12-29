@@ -1,0 +1,268 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  getAllDocuments,
+  getDocument,
+  patchDocument,
+  purgeDocuments,
+  saveText,
+} from '../documents/repository';
+import { summarize } from '../documents/model';
+import { markPending, read, write } from '../storage/database';
+import { sha256 } from '../storage/hash';
+import { clearDatabase, DAY, seed } from '../test/database';
+import type { MarkdownDocument } from '../types';
+import { type ParsedBackup, parseBackup, serializeBackup } from './format';
+import {
+  getReminder,
+  isReminderDue,
+  oldestPendingChange,
+  parseReminder,
+  setReminder,
+} from './reminder';
+import { type BackupReport, createBackup, importBackup, markBackedUp } from './vault';
+
+const OPTIONS = {
+  settings: false,
+  untitled: 'Sin título',
+  damaged: (name: string) => `${name} (dañado)`,
+};
+
+async function parsed(text: string): Promise<ParsedBackup> {
+  const backup = await parseBackup(text);
+  if (typeof backup === 'string') throw new Error(backup);
+  return backup;
+}
+
+const restore = async (text: string, options = OPTIONS): Promise<BackupReport> =>
+  importBackup(await parsed(text), options);
+
+const edit = async (doc: MarkdownDocument, text: string) =>
+  saveText({
+    doc: summarize(doc),
+    text,
+    hash: await sha256(text),
+    base: doc.contentHash,
+    copyName: 'copia',
+  });
+
+const tombstones = () => read((tx) => tx.objectStore('tombstones').getAll());
+const outcomes = ({ documents }: BackupReport) => documents.map(({ outcome }) => outcome);
+
+beforeEach(clearDatabase);
+
+describe('backup de bóveda', () => {
+  it('se restaura entero en un dispositivo vacío, sin datos de sincronización', async () => {
+    const hash = await sha256('base');
+    const doc = await seed({
+      nombre: 'Nota "rara" ñ',
+      contenido: 'línea\u2028\n\ud800 suelto',
+      carpeta: 'a/b',
+      etiquetas: ['uno'],
+      favorito: true,
+      baseRevision: 7,
+      baseHash: hash,
+    });
+    const trashed = await seed({ nombre: 'Papelera', enPapelera: true, deletedAt: 5 });
+    const purged = await seed({ enPapelera: true });
+    await purgeDocuments([purged.id], { onlyTrashed: true });
+    const { text } = await createBackup();
+    expect((await parsed(text)).intact).toBe(true);
+
+    await clearDatabase();
+    const report = await restore(text);
+    expect(outcomes(report)).toEqual(['added', 'added']);
+    const { baseHash, baseRevision, ...expected } = doc;
+    expect([baseHash, baseRevision]).toEqual([hash, 7]);
+    expect(await getDocument(doc.id)).toEqual(expected);
+    expect(await getDocument(trashed.id)).toEqual(trashed);
+    expect((await tombstones()).map(({ docId }) => docId)).toEqual([purged.id]);
+  });
+
+  it('un backup anterior al borrado recupera el documento con otro id', async () => {
+    const doc = await seed();
+    const { text } = await createBackup();
+    await purgeDocuments([doc.id], { onlyTrashed: false });
+
+    expect(outcomes(await restore(text))).toEqual(['recovered']);
+    const [recovered] = await getAllDocuments();
+    expect(recovered).toMatchObject({ nombre: 'Uno', contenido: 'texto' });
+    expect(recovered?.id).not.toBe(doc.id);
+    expect(await tombstones()).toHaveLength(1);
+    // Importarlo otra vez no crea más copias.
+    expect(outcomes(await restore(text))).toEqual(['same']);
+    expect(await getAllDocuments()).toHaveLength(1);
+  });
+
+  it('una lápida del backup nunca elimina un documento del dispositivo', async () => {
+    const doc = await seed({ enPapelera: true });
+    await purgeDocuments([doc.id], { onlyTrashed: true });
+    const { text } = await createBackup();
+    await clearDatabase();
+    await seed({ id: doc.id, contenido: 'sigue aquí' });
+    const report = await restore(text);
+    expect(report.tombstones).toBe(0);
+    expect(await tombstones()).toEqual([]);
+    expect((await getDocument(doc.id))?.contenido).toBe('sigue aquí');
+  });
+
+  it('un conflicto de borrado dentro del backup se recupera con otro id', async () => {
+    const doc = await seed();
+    await purgeDocuments([doc.id], { onlyTrashed: false });
+    await edit(doc, 'sin guardar');
+    const { text } = await createBackup();
+    await clearDatabase();
+    expect(outcomes(await restore(text))).toEqual(['recovered']);
+    const [recovered] = await getAllDocuments();
+    expect(recovered?.contenido).toBe('sin guardar');
+    expect(recovered?.id).not.toBe(doc.id);
+  });
+
+  it('conserva los dos textos si son distintos y no toca los datos si solo cambian ellos', async () => {
+    const one = await seed({ nombre: 'Uno' });
+    const two = await seed({ nombre: 'Dos', contenido: 'dos' });
+    const { text } = await createBackup();
+    await edit(one, 'editado');
+    await patchDocument(two.id, { nombre: 'Dos renombrado' });
+
+    const report = await restore(text);
+    expect(report.documents.map(({ nombre, outcome }) => [nombre, outcome]).sort()).toEqual([
+      ['Dos', 'kept'],
+      ['Uno', 'conflict'],
+    ]);
+    const docs = await getAllDocuments();
+    expect(docs.map(({ nombre, contenido }) => [nombre, contenido]).sort()).toEqual([
+      ['Dos renombrado', 'dos'],
+      ['Uno (2)', 'texto'],
+      ['Uno', 'editado'],
+    ]);
+    await restore(text);
+    expect(await getAllDocuments()).toHaveLength(3);
+  });
+
+  it('detecta un archivo cambiado e importa aparte el documento dañado', async () => {
+    const doc = await seed({ contenido: 'importante' });
+    const { text } = await createBackup();
+    const changed = text.replace('importante', 'alterado');
+    expect((await parsed(changed)).intact).toBe(false);
+    expect(outcomes(await restore(changed))).toEqual(['damaged']);
+    expect((await getDocument(doc.id))?.contenido).toBe('importante');
+    expect((await getAllDocuments()).map(({ nombre }) => nombre).sort()).toEqual([
+      'Uno',
+      'Uno (dañado)',
+    ]);
+  });
+
+  it('rechaza lo que no es un backup y descarta los campos no válidos', async () => {
+    expect(await parseBackup('{')).toBe('not-a-backup');
+    expect(await parseBackup('{"type":"otro","payload":{}}')).toBe('not-a-backup');
+    const { text } = await createBackup();
+    expect(await parseBackup(text.replace('"schemaVersion":1', '"schemaVersion":2'))).toBe(
+      'newer-version',
+    );
+    const backup = await parsed(
+      JSON.stringify({
+        type: 'markdown-studio-backup',
+        schemaVersion: 1,
+        payload: {
+          documents: [
+            { id: '../x', contenido: 'a' },
+            { id: 'sin-texto' },
+            { id: 'ok', contenido: 'a', etiquetas: [1, 'b'], creado: 'ayer', extra: true },
+            null,
+          ],
+          tombstones: [{ docId: 'x', revision: 1.5, hash: '' }],
+          assets: [{ id: 'svg', mimeType: 'image/svg+xml', base64: '' }],
+          themes: [{}],
+        },
+      }),
+    );
+    expect(backup.documents.map(({ doc }) => [doc.id, doc.etiquetas])).toEqual([['ok', ['b']]]);
+    expect(backup.documents[0]?.doc).not.toHaveProperty('extra');
+    expect([backup.tombstones, backup.assets, backup.settings]).toEqual([[], [], null]);
+    expect(backup.unreadable).toBe(6);
+  });
+
+  it('incluye las imágenes y comprueba su hash', async () => {
+    const bytes = new Uint8Array(100_000).map((_, n) => n % 251);
+    const data = new Blob([bytes], { type: 'image/png' });
+    const text = await serializeBackup({
+      documents: [],
+      tombstones: [],
+      themes: [],
+      settings: {} as never,
+      assets: [
+        {
+          id: 'foto',
+          nombre: 'foto.png',
+          mimeType: 'image/png',
+          size: data.size,
+          hash: await sha256(bytes.buffer),
+          data,
+          creado: 1,
+        },
+      ],
+    });
+    const { assets, intact } = await parsed(text);
+    expect(intact).toBe(true);
+    expect(assets).toHaveLength(1);
+    expect(new Uint8Array((await assets[0]?.data.arrayBuffer()) ?? [])).toEqual(bytes);
+    const damaged = await parsed(text.replace('"hash":"sha256:', '"hash":"sha256:0'));
+    expect(damaged.assets).toEqual([]);
+  });
+
+  it('aplica los ajustes solo si se pide', async () => {
+    await setReminder({ intervalDays: 9 });
+    const { text } = await createBackup();
+    await setReminder({ intervalDays: 2 });
+    await restore(text);
+    expect((await getReminder()).intervalDays).toBe(2);
+    await restore(text, { ...OPTIONS, settings: true });
+    expect((await getReminder()).intervalDays).toBe(9);
+  });
+});
+
+describe('recordatorio de backup', () => {
+  it('avisa cuando el cambio más antiguo llega al intervalo', () => {
+    const settings = { enabled: true, intervalDays: 2 };
+    const now = 100 * DAY;
+    expect(isReminderDue(settings, now - 2 * DAY, now)).toBe(true);
+    expect(isReminderDue(settings, now - 2 * DAY + 1, now)).toBe(false);
+    expect(isReminderDue(settings, null, now)).toBe(false);
+    expect(isReminderDue({ ...settings, enabled: false }, 0, now)).toBe(false);
+    expect(isReminderDue({ ...settings, snoozedUntil: now + 1 }, 0, now)).toBe(false);
+    expect(isReminderDue({ ...settings, snoozedUntil: now }, 0, now)).toBe(true);
+    expect(isReminderDue({ ...settings, snoozedUntil: now + 5 * DAY }, 0, now)).toBe(true);
+  });
+
+  it('valida los ajustes guardados', () => {
+    const fallback = { enabled: true, intervalDays: 1 };
+    expect(parseReminder(undefined)).toEqual(fallback);
+    expect(parseReminder({ enabled: 'no', intervalDays: 31 })).toEqual(fallback);
+    expect(parseReminder({ enabled: false, intervalDays: 30 })).toEqual({
+      enabled: false,
+      intervalDays: 30,
+    });
+  });
+
+  it('un borrado definitivo no cuenta y un backup lo deja al día', async () => {
+    const doc = await seed();
+    expect(await oldestPendingChange()).toBeNull();
+    await patchDocument(doc.id, { favorito: true });
+    const since = await oldestPendingChange();
+    expect(since).not.toBeNull();
+    await edit(doc, 'más tarde');
+    expect(await oldestPendingChange()).toBe(since);
+    await purgeDocuments([doc.id], { onlyTrashed: false });
+    expect(await oldestPendingChange()).toBeNull();
+  });
+
+  it('lo cambiado mientras se creaba el backup sigue pendiente', async () => {
+    const doc = await seed();
+    await write((tx) => markPending(tx, `doc:${doc.id}`));
+    const last = (await oldestPendingChange()) ?? 0;
+    await markBackedUp(last - 1);
+    expect(await oldestPendingChange()).toBe(last - 1);
+    await markBackedUp(last);
+    expect(await oldestPendingChange()).toBeNull();
+  });
+});

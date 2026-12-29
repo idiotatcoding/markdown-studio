@@ -10,19 +10,24 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  variant?: 'modal' | 'drawer';
+  variant?: 'modal' | 'wide' | 'drawer';
+  /** Confirmación de algo que no se puede deshacer. */
+  alert?: boolean;
 }
 
 /** `<dialog>` nativo: el navegador atrapa el foco, lo devuelve al cerrar y gestiona Escape. */
-export function Dialog({ title, onClose, children, variant = 'modal' }: Props) {
+export function Dialog({ title, onClose, children, variant = 'modal', alert = false }: Props) {
   const t = useI18n();
   const titleId = useId();
+  const contentId = useId();
   const ref = useRef<HTMLDialogElement>(null);
 
   // Layout effect: al desmontar, close() debe correr con el diálogo aún en el DOM para devolver el foco.
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // `autoFocus` de React actúa antes, con el diálogo aún cerrado, y no deja el atributo en el HTML.
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => dialog?.close();
   }, []);
 
@@ -30,7 +35,9 @@ export function Dialog({ title, onClose, children, variant = 'modal' }: Props) {
     <dialog
       ref={ref}
       className={`dialog dialog-${variant}`}
+      role={alert ? 'alertdialog' : undefined}
       aria-labelledby={titleId}
+      aria-describedby={alert ? contentId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -49,7 +56,9 @@ export function Dialog({ title, onClose, children, variant = 'modal' }: Props) {
         <ErrorBoundary
           fallback={(retry) => <ErrorNotice message={t.errorDialog} onRetry={retry} />}
         >
-          {children}
+          <div id={contentId} className="dialog-content">
+            {children}
+          </div>
         </ErrorBoundary>
       </div>
     </dialog>

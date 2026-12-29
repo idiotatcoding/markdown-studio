@@ -6,7 +6,6 @@ import {
 } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput } from '@codemirror/language';
-import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 import { EditorState, type Extension } from '@codemirror/state';
 import {
   crosshairCursor,
@@ -21,8 +20,8 @@ import {
 } from '@codemirror/view';
 
 /**
- * Lo mismo que `basicSetup` de `codemirror`, sin el linter ni el resaltado por defecto: no se usan
- * y retrasan la carga inicial.
+ * Lo mismo que `basicSetup` de `codemirror`, sin el linter ni el resaltado por defecto, que no se
+ * usan. La búsqueda llega enseguida, con `searchTools.ts`.
  */
 export const editorSetup: Extension = [
   lineNumbers(),
@@ -40,11 +39,9 @@ export const editorSetup: Extension = [
   rectangularSelection(),
   crosshairCursor(),
   highlightActiveLine(),
-  highlightSelectionMatches(),
   keymap.of([
     ...closeBracketsKeymap,
     ...defaultKeymap,
-    ...searchKeymap,
     ...historyKeymap,
     ...foldKeymap,
     ...completionKeymap,

@@ -1,0 +1,293 @@
+import { usePreferences } from '../state/preferences';
+import type { Locale } from '../types';
+
+/** Textos de las ventanas que se descargan al abrirlas: aquí no pesan en la carga inicial. */
+const es = {
+  save: 'Guardar',
+  name: 'Nombre',
+  folder: 'Carpeta',
+  folderHint: 'Separa las subcarpetas con /. Vacío para dejarlo fuera de carpetas.',
+  tagsHint: 'Separa las etiquetas con comas.',
+  cannotUndo: 'No se puede deshacer.',
+  confirmPurge: (name: string) => `Se borrará «${name}» con todas sus versiones.`,
+  confirmEmptyTrash: (n: number) =>
+    n === 1
+      ? 'Se borrará 1 documento con todas sus versiones.'
+      : `Se borrarán ${n} documentos con todas sus versiones.`,
+  confirmAccept: (name: string) =>
+    `Se borrará «${name}» con todas sus versiones, incluidos los cambios que quedaban sin guardar.`,
+  documentGone: 'Este documento ya no existe.',
+
+  historyHint: (max: number, days: number) =>
+    `Se conservan ${max} versiones por documento. Las automáticas duran ${days} días.`,
+  saveVersion: 'Guardar versión ahora',
+  versionSaved: 'Versión guardada.',
+  versionExists: 'La última versión ya es igual al texto actual.',
+  versionRestored: 'Versión restaurada. El texto anterior queda en el historial.',
+  version: 'Versión',
+  noVersions: 'Todavía no hay versiones de este documento.',
+  reasons: {
+    manual: 'manual',
+    'before-sync': 'antes de sincronizar',
+    'before-replace': 'antes de reemplazar',
+    'before-restore': 'antes de restaurar',
+    'large-change': 'antes de un cambio grande',
+  },
+  changesSince: 'Cambios desde esa versión',
+  differences: 'Diferencias',
+  noDifferences: 'Es igual al texto actual.',
+  skippedLines: (n: number) => (n === 1 ? '1 línea más' : `${n} líneas más`),
+  restoreVersion: 'Restaurar esta versión',
+
+  searchFor: 'Buscar en nombre, contenido y etiquetas',
+  regex: 'Expresión regular',
+  matchCase: 'Distinguir mayúsculas',
+  onlyFavorites: 'Solo favoritos',
+  replace: 'Reemplazar',
+  replaceWith: 'Reemplazar por',
+  replaceHint: 'Solo cambia el contenido. Antes se guarda una versión de cada documento.',
+  replaceHintRegex:
+    'Solo cambia el contenido. Usa $1 para el primer grupo. Antes se guarda una versión de cada documento.',
+  replaceAll: (matches: number, documents: number) =>
+    `Reemplazar ${matches} en ${documents === 1 ? '1 documento' : `${documents} documentos`}`,
+  replaceIn: (name: string) => `Reemplazar en ${name}`,
+  replaced: (changed: number, skipped: number) =>
+    `${changed === 1 ? '1 documento cambiado' : `${changed} documentos cambiados`}.${
+      skipped > 0 ? ` ${skipped} sin tocar porque cambiaron entretanto.` : ''
+    }`,
+  removedText: (text: string) => `Se quita: ${text}`,
+  addedText: (text: string) => `Se pone: ${text}`,
+  matches: (n: number) => (n === 1 ? '1 coincidencia' : `${n} coincidencias`),
+  matchingTags: (tags: string) => `Etiquetas: ${tags}`,
+  showMore: (n: number) => `Mostrar ${n} más`,
+  resultCount: (matches: number, documents: number) =>
+    documents === 0
+      ? 'Sin resultados.'
+      : `${matches === 1 ? '1 coincidencia' : `${matches} coincidencias`} en ${
+          documents === 1 ? '1 documento' : `${documents} documentos`
+        }.`,
+  onlyFirst: (shown: number, total: number) =>
+    `Se muestran ${shown} documentos de ${total}. Solo se reemplaza en los que se muestran.`,
+  invalidRegex: 'La expresión regular no es válida.',
+  searchTimeout: 'La búsqueda tarda demasiado. Prueba con una expresión más sencilla.',
+
+  export: 'Exportar',
+  import: 'Importar',
+  backupContents:
+    'Un archivo con todos los documentos, las imágenes, los ajustes y el registro de borrados. No incluye el historial de versiones ni va cifrado.',
+  noBackup: 'Todavía no has hecho ningún backup en este dispositivo.',
+  lastBackup: (date: string) => `Último backup: ${date}.`,
+  downloadBackup: 'Descargar backup',
+  importHint: 'Añade lo que falte. No sobrescribe ni elimina nada de este dispositivo.',
+  backupFile: 'Archivo de backup',
+  backupErrors: {
+    'not-a-backup': 'Este archivo no es un backup de Markdown Studio.',
+    'newer-version': 'Este backup es de una versión más reciente. Actualiza la aplicación.',
+    'unreadable-file': 'No se ha podido leer el archivo.',
+  },
+  backupSummary: (date: string, documents: number, assets: number) =>
+    `Backup del ${date}, con ${documents === 1 ? '1 documento' : `${documents} documentos`} y ${
+      assets === 1 ? '1 imagen' : `${assets} imágenes`
+    }.`,
+  checksumOk: 'La suma SHA-256 es correcta.',
+  checksumFailed:
+    'La suma SHA-256 no coincide: el archivo está dañado o alguien lo ha cambiado. Los documentos afectados se importan aparte.',
+  restoreSettings: 'Aplicar también sus ajustes',
+  importBackup: 'Importar backup',
+  damagedName: (name: string) => `${name} (dañado)`,
+  report: 'Resultado',
+  backupEmpty: 'El backup no tenía documentos.',
+  outcomes: {
+    added: (n: number) => `Añadidos: ${n}`,
+    same: (n: number) => `Ya estaban: ${n}`,
+    kept: (n: number) =>
+      `Mismo texto, pero otro nombre, carpeta, etiquetas o papelera. Se quedan como aquí: ${n}`,
+    conflict: (n: number) => `Con otro texto en este dispositivo. Se conservan los dos: ${n}`,
+    recovered: (n: number) => `Recuperados después de haberlos borrado aquí: ${n}`,
+    damaged: (n: number) => `Dañados, importados aparte: ${n}`,
+  },
+  savedAs: (from: string, to: string) => `${from}: guardado como ${to}`,
+  assetsAdded: (n: number) => `Imágenes añadidas: ${n}`,
+  assetConflicts: (n: number) => `Imágenes distintas que no se han sustituido: ${n}`,
+  unreadable: (n: number) => `Elementos que no se han podido leer: ${n}`,
+
+  reminder: 'Tienes cambios sin respaldar. Un backup los protege si se borran los datos del navegador.',
+  backupNow: 'Respaldar ahora',
+  snooze: 'Posponer 1 día',
+  reminderEnabled: 'Recordar el backup',
+  reminderInterval: 'Con cambios sin respaldar desde hace',
+  days: (n: number) => (n === 1 ? '1 día' : `${n} días`),
+
+  renamedFiles: 'Con otro nombre, porque ya existía',
+  skippedFiles: 'No importados',
+  skipReasons: {
+    type: 'no es un archivo .md',
+    size: 'supera los 10 MB',
+    read: 'no se ha podido leer',
+  },
+
+  protectedStorage: 'Almacenamiento protegido',
+  spaceUsed: 'Espacio usado',
+  spaceAvailable: 'Espacio máximo',
+  savedVersions: 'Versiones guardadas',
+  images: 'Imágenes',
+  tombstones: 'Registro de borrados',
+  dataFormat: 'Formato de los datos',
+  appVersion: 'Versión de la aplicación',
+  unknown: 'No disponible',
+  yes: 'Sí',
+  no: 'No',
+  protectedHint: 'El navegador no borrará tus documentos por falta de espacio.',
+  unprotectedHint:
+    'Si falta espacio, el navegador podría borrar tus documentos. Haz backups con frecuencia.',
+  requestProtection: 'Solicitar protección',
+  protectionDenied: 'El navegador no la ha concedido. Suele hacerlo al instalar o usar más la aplicación.',
+};
+
+export type VaultDictionary = typeof es;
+
+const en: VaultDictionary = {
+  save: 'Save',
+  name: 'Name',
+  folder: 'Folder',
+  folderHint: 'Separate subfolders with /. Leave empty to keep it out of folders.',
+  tagsHint: 'Separate tags with commas.',
+  cannotUndo: 'This cannot be undone.',
+  confirmPurge: (name) => `“${name}” and all its versions will be deleted.`,
+  confirmEmptyTrash: (n) =>
+    n === 1
+      ? '1 document and all its versions will be deleted.'
+      : `${n} documents and all their versions will be deleted.`,
+  confirmAccept: (name) =>
+    `“${name}” and all its versions will be deleted, including the changes that were not saved.`,
+  documentGone: 'This document no longer exists.',
+
+  historyHint: (max, days) =>
+    `${max} versions are kept per document. Automatic ones last ${days} days.`,
+  saveVersion: 'Save version now',
+  versionSaved: 'Version saved.',
+  versionExists: 'The last version is already the same as the current text.',
+  versionRestored: 'Version restored. The previous text is in the history.',
+  version: 'Version',
+  noVersions: 'There are no versions of this document yet.',
+  reasons: {
+    manual: 'manual',
+    'before-sync': 'before syncing',
+    'before-replace': 'before replacing',
+    'before-restore': 'before restoring',
+    'large-change': 'before a large change',
+  },
+  changesSince: 'Changes since that version',
+  differences: 'Differences',
+  noDifferences: 'It is the same as the current text.',
+  skippedLines: (n) => (n === 1 ? '1 more line' : `${n} more lines`),
+  restoreVersion: 'Restore this version',
+
+  searchFor: 'Search in name, content and tags',
+  regex: 'Regular expression',
+  matchCase: 'Match case',
+  onlyFavorites: 'Only favorites',
+  replace: 'Replace',
+  replaceWith: 'Replace with',
+  replaceHint: 'Only the content changes. A version of each document is saved first.',
+  replaceHintRegex:
+    'Only the content changes. Use $1 for the first group. A version of each document is saved first.',
+  replaceAll: (matches, documents) =>
+    `Replace ${matches} in ${documents === 1 ? '1 document' : `${documents} documents`}`,
+  replaceIn: (name) => `Replace in ${name}`,
+  replaced: (changed, skipped) =>
+    `${changed === 1 ? '1 document changed' : `${changed} documents changed`}.${
+      skipped > 0 ? ` ${skipped} left alone because they changed in the meantime.` : ''
+    }`,
+  removedText: (text) => `Removed: ${text}`,
+  addedText: (text) => `Added: ${text}`,
+  matches: (n) => (n === 1 ? '1 match' : `${n} matches`),
+  matchingTags: (tags) => `Tags: ${tags}`,
+  showMore: (n) => `Show ${n} more`,
+  resultCount: (matches, documents) =>
+    documents === 0
+      ? 'No results.'
+      : `${matches === 1 ? '1 match' : `${matches} matches`} in ${
+          documents === 1 ? '1 document' : `${documents} documents`
+        }.`,
+  onlyFirst: (shown, total) =>
+    `Showing ${shown} of ${total} documents. Only the ones shown are replaced.`,
+  invalidRegex: 'The regular expression is not valid.',
+  searchTimeout: 'The search is taking too long. Try a simpler expression.',
+
+  export: 'Export',
+  import: 'Import',
+  backupContents:
+    'A file with all your documents, images, settings and the deletion record. It does not include the version history and it is not encrypted.',
+  noBackup: 'You have not made any backup on this device yet.',
+  lastBackup: (date) => `Last backup: ${date}.`,
+  downloadBackup: 'Download backup',
+  importHint: 'Adds what is missing. It does not overwrite or delete anything on this device.',
+  backupFile: 'Backup file',
+  backupErrors: {
+    'not-a-backup': 'This file is not a Markdown Studio backup.',
+    'newer-version': 'This backup comes from a newer version. Update the app.',
+    'unreadable-file': 'The file could not be read.',
+  },
+  backupSummary: (date, documents, assets) =>
+    `Backup from ${date}, with ${documents === 1 ? '1 document' : `${documents} documents`} and ${
+      assets === 1 ? '1 image' : `${assets} images`
+    }.`,
+  checksumOk: 'The SHA-256 checksum is correct.',
+  checksumFailed:
+    'The SHA-256 checksum does not match: the file is damaged or someone changed it. The affected documents are imported separately.',
+  restoreSettings: 'Apply its settings too',
+  importBackup: 'Import backup',
+  damagedName: (name) => `${name} (damaged)`,
+  report: 'Result',
+  backupEmpty: 'The backup had no documents.',
+  outcomes: {
+    added: (n) => `Added: ${n}`,
+    same: (n) => `Already here: ${n}`,
+    kept: (n) =>
+      `Same text, but a different name, folder, tags or trash state. Kept as they are here: ${n}`,
+    conflict: (n) => `With different text on this device. Both are kept: ${n}`,
+    recovered: (n) => `Recovered after having been deleted here: ${n}`,
+    damaged: (n) => `Damaged, imported separately: ${n}`,
+  },
+  savedAs: (from, to) => `${from}: saved as ${to}`,
+  assetsAdded: (n) => `Images added: ${n}`,
+  assetConflicts: (n) => `Different images that were not replaced: ${n}`,
+  unreadable: (n) => `Items that could not be read: ${n}`,
+
+  reminder: 'You have changes without a backup. A backup protects them if the browser data is cleared.',
+  backupNow: 'Back up now',
+  snooze: 'Snooze 1 day',
+  reminderEnabled: 'Remind me to back up',
+  reminderInterval: 'When changes have had no backup for',
+  days: (n) => (n === 1 ? '1 day' : `${n} days`),
+
+  renamedFiles: 'With another name, because it already existed',
+  skippedFiles: 'Not imported',
+  skipReasons: {
+    type: 'not a .md file',
+    size: 'larger than 10 MB',
+    read: 'could not be read',
+  },
+
+  protectedStorage: 'Protected storage',
+  spaceUsed: 'Space used',
+  spaceAvailable: 'Maximum space',
+  savedVersions: 'Saved versions',
+  images: 'Images',
+  tombstones: 'Deletion record',
+  dataFormat: 'Data format',
+  appVersion: 'App version',
+  unknown: 'Not available',
+  yes: 'Yes',
+  no: 'No',
+  protectedHint: 'The browser will not delete your documents when space runs low.',
+  unprotectedHint:
+    'If space runs low, the browser could delete your documents. Make backups often.',
+  requestProtection: 'Request protection',
+  protectionDenied: 'The browser did not grant it. It usually does after you install or use the app more.',
+};
+
+export const vaultDictionaries: Record<Locale, VaultDictionary> = { es, en };
+
+export const useVaultI18n = (): VaultDictionary => vaultDictionaries[usePreferences().locale];

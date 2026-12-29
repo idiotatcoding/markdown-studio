@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { en } from '../i18n/en';
 import { es } from '../i18n/es';
-import { getDraftText, setDraftText } from './draft';
+import { vaultDictionaries } from '../i18n/vault';
+import { getDraftText, isDraftDirty, loadDraft, markDraftSaved, setDraftText } from './draft';
 import { getPreferences, parsePreferences, PREFERENCES_KEY, setPreferences } from './preferences';
 import { computeStats } from './stats';
 
@@ -38,15 +39,16 @@ describe('preferencias', () => {
 });
 
 describe('borrador', () => {
-  const leave = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
-
-  it('avisa antes de cerrar solo si hay texto sin guardar', () => {
-    expect(leave()).toBe(false);
-    setDraftText('hola');
-    expect(getDraftText()).toBe('hola');
-    expect(leave()).toBe(true);
-    setDraftText('');
-    expect(leave()).toBe(false);
+  it('distingue lo escrito de lo que viene del dispositivo', () => {
+    loadDraft('hola');
+    expect(isDraftDirty()).toBe(false);
+    setDraftText('hola a todos');
+    expect(isDraftDirty()).toBe(true);
+    markDraftSaved('hola a');
+    expect(isDraftDirty()).toBe(true);
+    markDraftSaved('hola a todos');
+    expect(isDraftDirty()).toBe(false);
+    expect(getDraftText()).toBe('hola a todos');
   });
 });
 
@@ -73,8 +75,10 @@ describe('estadísticas', () => {
 describe('diccionarios', () => {
   it('tienen las mismas claves y ningún texto vacío', () => {
     expect(Object.keys(en).sort()).toEqual(Object.keys(es).sort());
-    for (const value of [...Object.values(es), ...Object.values(en)]) {
-      expect(typeof value === 'function' ? value(1 as never) : value).not.toBe('');
+    const vault = vaultDictionaries;
+    expect(Object.keys(vault.en).sort()).toEqual(Object.keys(vault.es).sort());
+    for (const value of [es, en, vault.es, vault.en].flatMap((all) => Object.values<unknown>(all))) {
+      expect(typeof value === 'function' ? (value as (...args: unknown[]) => string)('a', 1) : value).not.toBe('');
     }
   });
 });

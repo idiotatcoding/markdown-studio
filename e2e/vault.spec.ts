@@ -1,0 +1,319 @@
+import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor de Markdown' });
+const list = (page: Page) => page.getByRole('list', { name: 'Documentos' });
+const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+
+/** En el modo Android, CodeMirror tarda un momento en leer la selección que hace `fill`. */
+async function write(page: Page, text: string) {
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.waitForTimeout(100);
+  await page.keyboard.insertText(text);
+  await page.waitForTimeout(100);
+}
+
+async function openMenu(page: Page) {
+  if (!isWide(page)) await page.getByRole('button', { name: 'Abrir menú' }).click();
+}
+
+async function closeMenu(page: Page) {
+  if (!isWide(page)) await page.keyboard.press('Escape');
+}
+
+async function saved(page: Page) {
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
+}
+
+async function create(page: Page, name: string, text: string) {
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Nuevo' }).click();
+  await page.getByRole('menuitem', { name: 'En blanco' }).click();
+  await expect(editor(page)).toHaveText('Escribe en Markdown');
+  await write(page, text);
+  await openMenu(page);
+  await action(page, 'Sin título', 'Renombrar');
+  await page.getByLabel('Nombre').fill(name);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+/** Con el menú lateral ya abierto en móvil. */
+async function action(page: Page, document: string, name: string) {
+  await page.getByRole('button', { name: `Acciones de ${document}` }).click();
+  await page.getByRole('menuitem', { name }).click();
+}
+
+async function expectNoViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(violations).toEqual([]);
+}
+
+async function expectInside(page: Page, locator: Locator) {
+  const box = await locator.boundingBox();
+  const size = page.viewportSize();
+  if (!box || !size) throw new Error('No es visible');
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+}
+
+let problems: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.goto('/');
+  await expect(editor(page)).toContainText('Te damos la bienvenida');
+});
+
+test.afterEach(() => {
+  expect(problems).toEqual([]);
+});
+
+test('lo escrito sigue ahí aunque se recargue al instante', async ({ page }) => {
+  await write(page, 'primera');
+  await page.keyboard.type(' y segunda');
+  await page.reload();
+  await expect(editor(page)).toHaveText('primera y segunda');
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type(' y tercera');
+  await page.goto('about:blank');
+  await page.goto('/');
+  await expect(editor(page)).toHaveText('primera y segunda y tercera');
+});
+
+test('dos pestañas comparten los cambios y el borrado', async ({ page, context }) => {
+  const other = await context.newPage();
+  await other.goto('/');
+  await write(page, 'desde la primera');
+  await expect(editor(other)).toHaveText('desde la primera');
+  await create(page, 'Compartido', 'texto');
+  await openMenu(other);
+  await expect(other.getByRole('button', { name: 'Acciones de Compartido' })).toBeVisible();
+  await other.close();
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`menús, ventanas y avisos sin fallos de accesibilidad (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await create(page, 'Diario', 'uno\ndos');
+    await openMenu(page);
+    await action(page, 'Diario', 'Etiquetas');
+    await page.getByRole('textbox', { name: 'Etiquetas' }).fill('casa, viaje');
+    await page.keyboard.press('Enter');
+    await openMenu(page);
+    await action(page, 'Diario', 'Añadir a favoritos');
+    await page.getByRole('button', { name: 'casa (1)' }).click();
+    await expect(page.getByRole('button', { name: 'Limpiar filtros' })).toBeVisible();
+    await expectNoViolations(page);
+    const contrast = await new AxeBuilder({ page })
+      .include('.sidebar-content')
+      .withRules(['color-contrast-enhanced'])
+      .analyze();
+    expect(contrast.violations).toEqual([]);
+
+    const trigger = page.getByRole('button', { name: 'Acciones de Diario' });
+    await trigger.click();
+    await expect(page.getByRole('menuitem', { name: 'Renombrar' })).toBeFocused();
+    await expectInside(page, page.getByRole('menu'));
+    await expectNoViolations(page);
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('menuitem', { name: 'Enviar a la papelera' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await trigger.click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+
+    await action(page, 'Diario', 'Historial');
+    await page.getByRole('button', { name: 'Guardar versión ahora' }).click();
+    await expect(page.getByText('Versión guardada.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await write(page, 'uno\ntres');
+    await openMenu(page);
+    await action(page, 'Diario', 'Historial');
+    await expect(page.locator('ins')).toHaveText('+ tres');
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
+
+    await page.keyboard.press('ControlOrMeta+Shift+F');
+    await expect(page.getByRole('searchbox')).toBeFocused();
+    await page.keyboard.type('tres');
+    await page.getByRole('checkbox', { name: 'Reemplazar' }).check();
+    await page.getByRole('textbox', { name: 'Reemplazar por' }).fill('cuatro');
+    await expect(page.locator('ins')).toHaveText('cuatro');
+    await expectNoViolations(page);
+    await page.keyboard.press('Escape');
+
+    for (const name of ['Backup de bóveda', 'Diagnóstico']) {
+      await openMenu(page);
+      await page.getByRole('button', { name }).click();
+      await expect(page.locator('.dialog .button').first()).toBeVisible();
+      await expectNoViolations(page);
+      await page.keyboard.press('Escape');
+    }
+
+    await openMenu(page);
+    await action(page, 'Diario', 'Enviar a la papelera');
+    await closeMenu(page);
+    await expect(page.getByRole('alert')).toContainText('papelera');
+    await page.getByRole('alert').getByRole('button', { name: 'Borrar' }).click();
+    await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Cancelar' })).toBeFocused();
+    await expectNoViolations(page);
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar' }).click();
+    await expect(editor(page)).toContainText('Te damos la bienvenida');
+  });
+}
+
+test('importa archivos y carpetas, también al soltarlos', async ({ page }) => {
+  const files = ['Bienvenida.md', 'otro.md'].map((name) => ({
+    name,
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(`# ${name}`),
+  }));
+  await openMenu(page);
+  await page.locator('input[type=file]').first().setInputFiles(files);
+  await expect(page.getByRole('dialog', { name: 'Resultado de la importación' })).toContainText(
+    'Bienvenida: guardado como Bienvenida (2)',
+  );
+  await page.keyboard.press('Escape');
+  await expect(editor(page)).toHaveText('# Bienvenida.md');
+
+  await editor(page).evaluate((element) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(['soltado'], 'soltado.md'));
+    element.dispatchEvent(
+      new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(editor(page)).toHaveText('soltado');
+  await openMenu(page);
+  await expect(page.getByRole('option', { name: 'Todos (4)' })).toBeAttached();
+});
+
+test('la búsqueda global abre el resultado seleccionado y no se bloquea', async ({ page }) => {
+  await create(page, 'Largo', `${'relleno\n'.repeat(300)}aguja ${'a'.repeat(40)}!\n`);
+  await page.keyboard.press('ControlOrMeta+Shift+F');
+  await page.getByRole('searchbox').fill('(a+)+$');
+  await page.getByRole('checkbox', { name: 'Expresión regular' }).check();
+  await page.getByRole('checkbox', { name: 'Distinguir mayúsculas' }).check();
+  await expect(page.getByText('La búsqueda tarda demasiado')).toBeVisible({ timeout: 8000 });
+
+  await page.getByRole('checkbox', { name: 'Expresión regular' }).uncheck();
+  await page.getByRole('searchbox').fill('aguja');
+  await page.locator('.fragment').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('.cm-activeLine')).toContainText('aguja');
+  await expect(page.locator('.cm-activeLine')).toBeInViewport();
+  await page.keyboard.type('hilo');
+  await expect(page.locator('.cm-activeLine')).toContainText('hilo ');
+});
+
+test('el backup recupera documentos e imágenes en otro dispositivo', async ({ page, browser }) => {
+  await write(page, 'foto: ');
+  await editor(page).evaluate(async (element) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 8;
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve);
+    });
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File([blob ?? ''], 'foto.png', { type: 'image/png' }));
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(editor(page)).toContainText('asset:');
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Backup de bóveda' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar backup' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^markdown-studio-\d{4}-\d\d-\d\d-\d\d-\d\d-\d\d\.json$/);
+  const buffer = await readFile(await file.path());
+  await expect(page.getByText(/Último backup/)).toBeVisible();
+
+  const context = await browser.newContext({ locale: 'es-ES' });
+  const other = await context.newPage();
+  await other.goto('/');
+  await openMenu(other);
+  await other.getByRole('button', { name: 'Backup de bóveda' }).click();
+  await other
+    .getByLabel('Archivo de backup')
+    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer });
+  await expect(other.getByText('La suma SHA-256 es correcta.')).toBeVisible();
+  await other.getByRole('button', { name: 'Importar backup' }).click();
+  await expect(other.getByText('Imágenes añadidas: 1')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page: other }).withTags(WCAG).analyze();
+  expect(violations).toEqual([]);
+  await other.keyboard.press('Escape');
+  await openMenu(other);
+  await list(other).getByRole('button', { name: 'Bienvenida (2)', exact: true }).click();
+  if (!isWide(other)) {
+    await other.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
+  }
+  await expect(other.getByRole('img', { name: 'foto' })).toHaveAttribute('src', /^blob:/);
+  await context.close();
+});
+
+test('la lista larga se recorre con el teclado y el ratón', async ({ page }) => {
+  await openMenu(page);
+  await page.locator('input[type=file]').first().setInputFiles(
+    Array.from({ length: 300 }, (_, n) => ({
+      name: `doc ${String(n).padStart(3, '0')}.md`,
+      mimeType: 'text/markdown',
+      buffer: Buffer.from(String(n)),
+    })),
+  );
+  await expect(page.getByText('300 documentos importados.')).toBeVisible();
+  await openMenu(page);
+  const rows = list(page).getByRole('listitem');
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.count()).toBeLessThan(60);
+  await rows.first().getByRole('button').first().focus();
+  for (let i = 0; i < 60; i++) await page.keyboard.press('Tab');
+  await expect(list(page).locator(':focus')).toBeInViewport();
+  await page.locator('.doc-list').evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect(page.locator('[aria-posinset="301"]')).toBeInViewport();
+});
+
+test('sin scroll horizontal con nombres largos y todos los filtros', async ({ page }) => {
+  await create(page, 'nombre-larguísimo-'.repeat(10), 'x');
+  await openMenu(page);
+  const size = page.viewportSize();
+  for (const width of isWide(page) ? [1024, 1280] : [320, size?.width ?? 0]) {
+    await page.setViewportSize({ width, height: size?.height ?? 800 });
+    const overflow = await page.evaluate(() =>
+      [document.documentElement, ...document.querySelectorAll('.sidebar, .dialog-panel, .doc-list')].map(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    );
+    expect(Math.max(...overflow), `ancho ${width}`).toBe(0);
+  }
+  for (const control of await page.locator('.sidebar-content :is(button, select)').all()) {
+    const box = await control.boundingBox();
+    if (box) expect(box.height).toBeGreaterThanOrEqual(36);
+  }
+});
+
+test('Ctrl+S guarda y Ctrl+F busca en el documento desde el primer momento', async ({ page }) => {
+  await write(page, 'hola');
+  await saved(page);
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+f');
+  await expect(page.getByRole('textbox', { name: 'Buscar' })).toBeFocused();
+});

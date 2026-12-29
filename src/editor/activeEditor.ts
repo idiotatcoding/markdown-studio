@@ -1,5 +1,5 @@
 import { redoDepth, undoDepth } from '@codemirror/commands';
-import type { Extension } from '@codemirror/state';
+import { Annotation, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import { useSyncExternalStore } from 'react';
 
@@ -55,6 +55,38 @@ export const activeEditor: Extension = [
 /** El editor de emergencia lo avisa al aparecer y al desaparecer. */
 export function setEditorFailed(failed: boolean): void {
   set({ ...active, failed });
+}
+
+/** Texto que llega del almacenamiento, no de la persona: también vale en solo lectura. */
+const external = Annotation.define<boolean>();
+
+export const readOnlyEditor: Extension = [
+  EditorState.readOnly.of(true),
+  // `readOnly` solo informa: los botones, las tareas y las inserciones pendientes no lo respetan.
+  EditorState.changeFilter.of((transaction) => transaction.annotation(external) === true),
+];
+
+/** Pone el texto en el editor cambiando solo lo distinto, para conservar el cursor y el scroll. */
+export function replaceEditorText(text: string): void {
+  const { view } = active;
+  if (!view) return;
+  const before = view.state.doc.toString();
+  const limit = Math.min(before.length, text.length);
+  let from = 0;
+  while (from < limit && before[from] === text[from]) from++;
+  let end = 0;
+  while (end < limit - from && before.at(-1 - end) === text.at(-1 - end)) end++;
+  view.dispatch({
+    changes: { from, to: before.length - end, insert: text.slice(from, text.length - end) },
+    annotations: external.of(true),
+  });
+}
+
+/** Tras cerrar un menú o una ventana, que antes devuelven el foco a otro sitio. */
+export function focusEditor(): void {
+  requestAnimationFrame(() => {
+    active.view?.focus();
+  });
 }
 
 function subscribe(listener: () => void): () => void {

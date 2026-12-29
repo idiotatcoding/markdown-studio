@@ -25,9 +25,76 @@ export const en: Dictionary = {
   application: 'Application',
 
   settings: 'Settings',
+  backup: 'Vault backup',
+  diagnostics: 'Diagnostics',
   accessibility: 'Accessibility',
   about: 'About',
   close: 'Close',
+
+  newDocument: 'New',
+  blank: 'Blank',
+  templates: { guide: 'Syntax guide', blog: 'Astro post', readme: 'README' },
+  importFiles: 'Import .md files',
+  importFolder: 'Import folder',
+  imported: (n) => (n === 1 ? '1 document imported.' : `${n} documents imported.`),
+  importReport: 'Import result',
+
+  showDocuments: 'Show',
+  count: (name, n) => `${name} (${n})`,
+  all: 'All',
+  favorites: 'Favorites',
+  folders: 'Folders',
+  tags: 'Tags',
+  trash: 'Trash',
+  emptyTrash: 'Empty trash',
+  trashEmpty: 'The trash is empty.',
+  noDocuments: 'No document matches the filters.',
+  clearFilters: 'Clear filters',
+  searchAll: 'Search everything',
+  searchShortcut: 'Ctrl+Shift+F',
+
+  actionsFor: (name) => `Actions for ${name}`,
+  favorite: 'Favorite',
+  rename: 'Rename',
+  duplicate: 'Duplicate',
+  move: 'Move',
+  addFavorite: 'Add to favorites',
+  removeFavorite: 'Remove from favorites',
+  history: 'History',
+  moveToTrash: 'Move to trash',
+  restore: 'Restore',
+  deleteForever: 'Delete',
+  cancel: 'Cancel',
+  copyOf: (name) => `${name} (copy)`,
+
+  deletionConflict: 'Deletion conflict',
+  keep: 'Keep',
+  acceptDeletion: 'Accept the deletion',
+  downloadText: 'Download the text',
+  bannerReadOnly:
+    'There is no space left on the device and you cannot write. Download the text, free up space and try again.',
+  bannerError: 'Could not save. It will be tried again in a few seconds.',
+  bannerMemory:
+    'This browser does not allow saving documents. The text is lost when you close the tab: download it first.',
+  bannerConflict:
+    'This document was permanently deleted, but there were unsaved changes here. Choose whether to keep it.',
+  bannerTrashed: 'This document is in the trash and cannot be edited.',
+
+  conflictCopy: (name) => `${name} (conflicting copy)`,
+  savedAsCopy: (name) =>
+    `Another tab changed this document. Your version was saved as “${name}”.`,
+  deletedWithUnsaved: 'The document was deleted in another tab. Your unsaved text is still here.',
+  deletedElsewhere: (name) => `“${name}” was deleted in another tab.`,
+  stillNotSaved: 'It still cannot be saved.',
+  cannotSwitch: 'The current text could not be saved. Download it before switching documents.',
+  openFailed: 'The document could not be opened.',
+  quotaExceeded: 'There is no space left on the device. Nothing was changed.',
+  actionFailed: 'The action could not be completed. Nothing was changed.',
+  notPurged: (n) =>
+    n === 1
+      ? '1 document was not deleted because it was no longer in the trash.'
+      : `${n} documents were not deleted because they were no longer in the trash.`,
+  savedNow: 'Saved.',
 
   editorLabel: 'Markdown editor',
   editorPlaceholder: 'Write in Markdown',
@@ -98,7 +165,10 @@ export const en: Dictionary = {
   characters: (n) => (n === 1 ? '1 character' : `${n} characters`),
   readingTime: (min) => `${min} min read`,
 
-  statusClean: 'No changes',
+  statusSaved: 'Saved automatically',
+  statusReadOnly: 'Read-only: no space left',
+  statusError: 'Could not save',
+  justNow: 'just now',
   statusMemory: 'Not saved. The text is lost when you close the tab.',
 
   errorEditor: 'The editor failed. Your text is still here and you can keep writing.',
@@ -111,6 +181,8 @@ export const en: Dictionary = {
   a11yToolbar: 'The arrow keys, Home and End move through the formatting bar.',
   a11ySlash: 'Type / at the start of a line to insert blocks.',
   a11yArrows: 'The arrow keys change the option in the view selector.',
+  a11yMenu: 'In menus, the arrow keys change the option and Enter chooses it.',
+  a11ySave: 'Ctrl+S saves right away and Ctrl+Shift+F searches all documents.',
   a11yEscape: 'Escape closes windows and the menu.',
   a11yDisplay: 'Display',
   a11yMotion: 'Transitions are turned off if your system asks for reduced motion.',

@@ -64,7 +64,7 @@ export default defineConfig({
             {
               name: 'codemirror',
               priority: 2,
-              test: /node_modules[\\/](codemirror|@codemirror[\\/](state|view|language|commands|search|autocomplete|lint)|@lezer[\\/](common|highlight)|style-mod|w3c-keyname|crelt|@marijn)[\\/]/,
+              test: /node_modules[\\/](codemirror|@codemirror[\\/](state|view|language|commands|autocomplete|lint)|@lezer[\\/](common|highlight)|style-mod|w3c-keyname|crelt|@marijn)[\\/]/,
             },
             {
               name: 'highlight',

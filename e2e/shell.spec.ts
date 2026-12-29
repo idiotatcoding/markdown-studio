@@ -25,7 +25,9 @@ test.beforeEach(async ({ page }) => {
   });
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto('/');
-  await expect(editor(page)).toBeVisible();
+  // El documento de bienvenida tiene sus propias pruebas en vault.spec.ts.
+  await editor(page).fill('');
+  await editor(page).blur();
 });
 
 test.afterEach(() => {
@@ -64,6 +66,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('skip-link es el primer foco y lleva al contenido', async ({ page }) => {
+  await page.reload(); // El foco empieza al principio de la página.
+  await expect(editor(page)).toBeVisible();
   await page.keyboard.press('Tab');
   const link = page.getByRole('link', { name: 'Saltar al contenido' });
   await expect(link).toBeFocused();
@@ -159,16 +163,6 @@ test('recuerda tema, idioma y vista al recargar', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('radio', { name: 'Preview' })).toBeChecked();
-});
-
-test('avisa antes de cerrar con texto sin guardar', async ({ page }) => {
-  await editor(page).click();
-  await page.keyboard.type('texto');
-  const dialog = page.waitForEvent('dialog');
-  const closing = page.close({ runBeforeUnload: true });
-  expect((await dialog).type()).toBe('beforeunload');
-  await (await dialog).accept();
-  await closing;
 });
 
 test('el autocompletado de HTML se descarga solo al escribir HTML', async ({ page }) => {

@@ -44,17 +44,9 @@ test('se escribe viendo el formato, y las marcas salen donde está el cursor', a
   await expect(line(page, 'Compra').first()).toHaveText('Compra');
   await expect(line(page, 'Nota')).toBeVisible();
   for (const colorScheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme });
+    // Sin transiciones: a medias, los colores no son los de ningún tema.
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
-    // El fondo de algunos botones cambia poco a poco.
-    await page.evaluate(() =>
-      Promise.all(
-        document
-          .getAnimations()
-          .filter((animation) => animation instanceof CSSTransition)
-          .map((transition) => transition.finished.catch(() => null)),
-      ),
-    );
     await expectAccessible(page);
   }
 

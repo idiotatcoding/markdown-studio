@@ -85,7 +85,7 @@ test('skip-link es el primer foco y lleva al contenido', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Encabezado 1' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Encabezados' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(editor(page)).toBeFocused();
 });

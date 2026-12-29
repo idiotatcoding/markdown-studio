@@ -62,6 +62,7 @@
 - Las preferencias no se pisan entre pestañas, y cerrar mientras se guarda no crea copias en conflicto.
 - Imágenes desde un archivo o soltándolas, y `.zip` con imágenes al importar y al exportar.
 - Backup con historial y contraseña, opcionales.
+- En Safari, las imágenes se guardan también en una ventana privada.
 - CI en Firefox y WebKit, `npm audit` sin avisos y el inglés bajo demanda.
 - [ADR 0008](docs/adr/0008-correcciones-tras-la-revision.md), con las decisiones.
 

@@ -15,6 +15,9 @@ export interface Asset {
   creado: Timestamp;
 }
 
+/** Safari no guarda un `Blob` en una ventana privada: allí se guardan sus bytes. */
+export type StoredAsset = Omit<Asset, 'data'> & { data: Blob | ArrayBuffer };
+
 export type SnapshotReason =
   'manual' | 'before-sync' | 'before-replace' | 'before-restore' | 'large-change';
 
@@ -55,7 +58,7 @@ export interface MetaRecord {
 export interface StorageSchema {
   docs: { key: DocumentId; value: MarkdownDocument; indexes: { modificado: Timestamp } };
   themes: { key: string; value: DocumentTheme };
-  assets: { key: string; value: Asset };
+  assets: { key: string; value: StoredAsset };
   snapshots: { key: string; value: Snapshot; indexes: { docId: DocumentId } };
   /** Un documento puede tener varias: la clave son sus tres datos. */
   tombstones: { key: [DocumentId, number, string]; value: Tombstone };

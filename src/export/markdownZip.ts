@@ -1,6 +1,6 @@
 import { uniqueName } from '../documents/model';
 import { imageExtension } from '../documents/images';
-import { openDatabase } from '../storage/database';
+import { getAsset } from '../storage/assets';
 import { createZip, type ZipSource } from '../storage/zip';
 import type { MarkdownDocument } from '../types';
 import { safeFileName } from '../ui/download';
@@ -17,11 +17,10 @@ type Exported = Pick<MarkdownDocument, 'nombre' | 'carpeta' | 'contenido' | 'mod
 export async function markdownZip(
   docs: readonly Exported[],
 ): Promise<{ file: Blob; missingImages: number }> {
-  const db = await openDatabase();
   const used = new Set(docs.flatMap(({ contenido }) => idsIn(contenido)));
   const paths = new Map<string, string>();
   for (const id of used) {
-    const asset = await db.get('assets', id);
+    const asset = await getAsset(id);
     if (!asset) continue;
     const name = safeFileName(asset.nombre.replace(/\.\w+$/, '')).slice(0, 60);
     paths.set(id, `${IMAGES}/${name}-${id.slice(0, 8)}.${imageExtension(asset)}`);
@@ -45,7 +44,7 @@ export async function markdownZip(
       yield { name: `${folder}${name}.md`, modified: modificado, content };
     }
     for (const [id, name] of paths) {
-      const asset = await db.get('assets', id);
+      const asset = await getAsset(id);
       if (asset) yield { name, modified: asset.creado, content: asset.data };
     }
   }

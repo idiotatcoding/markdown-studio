@@ -50,13 +50,15 @@
 
 ## Tamaño, dependencias y navegadores
 
-20. **El inglés se descarga al elegirlo.** La carga inicial queda en 246,2 KB de 250, y el total en 894,9 de 900. El total es ahora el límite más justo.
+20. **El inglés se descarga al elegirlo.** La carga inicial queda en 246,3 KB de 250, y el total en 895,2 de 900. El total es ahora el límite más justo.
 21. **`workbox-build` usa `glob` 15**, con `overrides`. La 11 tenía avisos de seguridad que solo afectaban al compilar. El service worker sale igual, con los mismos 471 archivos.
 22. **La CI prueba también en Firefox, WebKit y un iPhone simulado.** Quedan en Chromium el service worker y Google Drive.
+23. **En una ventana privada de Safari, las imágenes se guardan como bytes.** WebKit no admite allí un `Blob` en IndexedDB y antes fallaban todas. Se prueba una vez por sesión; en los demás casos sigue siendo un `Blob`, que no ocupa memoria al leerlo.
+24. **El foco se ve también en Safari al elegir una opción con las flechas**, donde WebKit no aplica `:focus-visible`.
 
 ## Publicación
 
-23. **Se publica en Cloudflare Workers, solo con archivos estáticos.** Lo eligió la persona responsable: Cloudflare [lo recomienda](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/) frente a Pages en proyectos nuevos. `wrangler` no es una dependencia del proyecto: se descarga al publicar. Probado con `wrangler dev`: cabeceras, uso sin conexión y actualización.
+25. **Se publica en Cloudflare Workers, solo con archivos estáticos.** Lo eligió la persona responsable: Cloudflare [lo recomienda](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/) frente a Pages en proyectos nuevos. `wrangler` no es una dependencia del proyecto: se descarga al publicar. Probado con `wrangler dev`: cabeceras, uso sin conexión y actualización.
 
 ## Sin verificar
 

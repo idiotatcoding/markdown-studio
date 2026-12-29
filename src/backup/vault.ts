@@ -12,11 +12,12 @@ import {
   write,
   type WriteTx,
 } from '../storage/database';
+import { fromStored, toStored } from '../storage/assets';
 import { sha256 } from '../storage/hash';
 import { driveSettings, SETTINGS_KEY } from '../sync/state';
 import { COLOR_FIELDS, FONT_FIELDS, SIZE_FIELDS } from '../themes/format';
 import { announceThemes, PRESET_NAMES } from '../themes/library';
-import type { DocumentTheme, MarkdownDocument, PendingChange, Timestamp } from '../types';
+import type { DocumentTheme, MarkdownDocument, PendingChange, StoredAsset, Timestamp } from '../types';
 import { downloadBlob } from '../ui/download';
 import { driveBackup, type ParsedBackup, serializeBackup } from './format';
 import { parseReminder, setReminder } from './reminder';
@@ -43,6 +44,7 @@ export async function createBackup({ history = false } = {}): Promise<{ file: Bl
   });
   const file = await serializeBackup({
     ...stored,
+    assets: stored.assets.map(fromStored),
     settings: {
       preferences: getPreferences(),
       reminder: parseReminder(reminder?.value),
@@ -178,7 +180,7 @@ async function importThemes(
 
 async function importAll(
   tx: WriteTx,
-  backup: ParsedBackup,
+  backup: Omit<ParsedBackup, 'assets'> & { assets: StoredAsset[] },
   names: { untitled: string; damaged: (name: string) => string },
 ): Promise<{ report: BackupReport; changed: string[] }> {
   const docs = tx.objectStore('docs');
@@ -304,8 +306,9 @@ export async function importBackup(
       };
     }),
   );
+  const assets = await Promise.all(backup.assets.map(toStored));
   const { report, changed } = await withVaultLock(() =>
-    write((tx) => importAll(tx, { ...backup, documents }, options)),
+    write((tx) => importAll(tx, { ...backup, documents, assets }, options)),
   );
   await announceThemes();
   await announceDocuments(changed);

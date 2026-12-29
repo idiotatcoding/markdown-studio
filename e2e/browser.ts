@@ -1,20 +1,42 @@
 import type { Locator, Page } from '@playwright/test';
 
-/** Avisos de rendimiento que Firefox escribe por su cuenta. No son fallos de la aplicación. */
-const FIREFOX_NOTES = [
+/** Avisos que el navegador escribe por su cuenta. No son fallos de la aplicación. */
+const BROWSER_NOTES = [
+  // Firefox.
   'This site appears to use a scroll-linked positioning effect',
   'The execution of microtasks on this page was reordered',
+  // WebKit: el resto de medidas se entregan en el fotograma siguiente.
+  'ResizeObserver loop completed with undelivered notifications',
 ];
 
-/** Apunta los errores y avisos de la página, incluidas las infracciones de la CSP. */
-export function collectProblems(page: Page): string[] {
+const isWebKit = (page: Page) => page.context().browser()?.browserType().name() === 'webkit';
+
+/** La tecla del sistema: WebKit se presenta como un Mac también en Linux. */
+export const modifier = (page: Page): 'Meta' | 'ControlOrMeta' =>
+  isWebKit(page) ? 'Meta' : 'ControlOrMeta';
+
+export const pressMod = (page: Page, key: string): Promise<void> =>
+  page.keyboard.press(`${modifier(page)}+${key}`);
+
+/** Prepara la página y apunta sus errores y avisos, incluidas las infracciones de la CSP. */
+export async function preparePage(page: Page): Promise<string[]> {
   const problems: string[] = [];
+  const add = (text: string) => {
+    if (!BROWSER_NOTES.some((note) => text.includes(note))) problems.push(text);
+  };
+  if (isWebKit(page)) {
+    // El navegador cambia `userAgent` y no `platform`: CodeMirror y la aplicación no coincidirían.
+    await page.context().addInitScript(() => {
+      const platform = navigator.userAgent.includes('iPhone') ? 'iPhone' : 'MacIntel';
+      Object.defineProperty(navigator, 'platform', { value: platform });
+    });
+  }
   page.on('console', (message) => {
-    const text = message.text();
-    if (!['error', 'warning'].includes(message.type())) return;
-    if (!FIREFOX_NOTES.some((note) => text.includes(note))) problems.push(text);
+    if (['error', 'warning'].includes(message.type())) add(message.text());
   });
-  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('pageerror', (error) => {
+    add(error.message);
+  });
   return problems;
 }
 

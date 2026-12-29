@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { collectProblems } from './browser';
+import { modifier, preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 const TEXT = `---
@@ -31,14 +31,14 @@ async function expectNoViolations(page: Page) {
 /** En el modo Android, CodeMirror tarda un momento en leer la selección. */
 async function write(page: Page, text: string) {
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.waitForTimeout(100);
   await page.keyboard.insertText(text);
   await page.waitForTimeout(100);
 }
 
 async function command(page: Page, name: string) {
-  await page.keyboard.press('ControlOrMeta+k');
+  await pressMod(page, 'k');
   await expect(page.getByRole('combobox', { name: 'Buscar un comando' })).toBeFocused();
   await page.keyboard.type(name);
   await page.keyboard.press('Enter');
@@ -57,7 +57,7 @@ async function createBlank(page: Page, name: string) {
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems = collectProblems(page);
+  problems = await preparePage(page);
   await page.goto('/');
   await expect(editor(page)).toBeVisible();
 });
@@ -75,7 +75,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       ['p', 'Abrir documento'],
       ['o', 'Índice del documento'],
     ] as const) {
-      await page.keyboard.press(`ControlOrMeta+${key}`);
+      await pressMod(page, key);
       const dialog = page.getByRole('dialog', { name });
       await expect(dialog.getByRole('option').first()).toBeVisible();
       await expectNoViolations(page);
@@ -97,7 +97,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('la lista de comandos sigue a las flechas y cabe en la pantalla', async ({ page }) => {
-  await page.keyboard.press('ControlOrMeta+k');
+  await pressMod(page, 'k');
   await expect(page.getByRole('combobox', { name: 'Buscar un comando' })).toBeFocused();
   await page.keyboard.press('ArrowUp'); // La última.
   const last = page.getByRole('dialog').getByRole('option', { selected: true });
@@ -112,18 +112,18 @@ test('la lista de comandos sigue a las flechas y cabe en la pantalla', async ({ 
 test('el índice lleva al encabezado en el editor y en la vista previa', async ({ page }) => {
   await write(page, TEXT);
   const go = async () => {
-    await page.keyboard.press('ControlOrMeta+o');
+    await pressMod(page, 'o');
     const dialog = page.getByRole('dialog', { name: 'Índice del documento' });
     await expect(dialog.getByRole('option')).toHaveText(['Viaje', 'Regreso']);
     await page.keyboard.type('regr');
     await page.keyboard.press('Enter');
   };
-  await page.keyboard.press('ControlOrMeta+Home');
+  await pressMod(page, 'Home');
   await go();
   await expect(editor(page)).toBeFocused();
   await expect(editor(page).getByText('Regreso')).toBeInViewport();
 
-  await page.keyboard.press('ControlOrMeta+e');
+  await pressMod(page, 'e');
   const preview = page.getByRole('region', { name: 'Vista previa' });
   await expect(preview).toBeFocused();
   await expect(editor(page)).toBeHidden();
@@ -135,13 +135,13 @@ test('el índice lleva al encabezado en el editor y en la vista previa', async (
 
 test('los atajos cambian de vista y no abren nada del navegador', async ({ page }) => {
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+2');
+  await pressMod(page, '2');
   await expect(page.getByRole('radio', { name: 'Vista previa' })).toBeChecked();
-  await page.keyboard.press('ControlOrMeta+1');
+  await pressMod(page, '1');
   await expect(page.getByRole('radio', { name: 'Editor' })).toBeChecked();
   await expect(editor(page)).toBeFocused();
   if (!isWide(page)) return;
-  await page.keyboard.press('ControlOrMeta+3');
+  await pressMod(page, '3');
   await expect(page.getByRole('radio', { name: 'Dividido' })).toBeChecked();
 });
 
@@ -158,7 +158,7 @@ test('WikiLinks: autocompletado, navegación, creación y enlaces entrantes', as
   await page.keyboard.press('Escape');
   await expect(editor(page)).toHaveText('Ver [[Bienvenida]] y [[Nueva]]');
 
-  await page.keyboard.press('ControlOrMeta+2');
+  await pressMod(page, '2');
   const preview = page.getByRole('region', { name: 'Vista previa' });
   await expect(preview.getByRole('link', { name: 'Nueva' })).toHaveClass(/md-wikilink-missing/);
   await preview.getByRole('link', { name: 'Nueva' }).click();
@@ -168,10 +168,10 @@ test('WikiLinks: autocompletado, navegación, creación y enlaces entrantes', as
   await command(page, 'enlaces entrantes');
   await page.getByRole('button', { name: 'Ver [[Bienvenida]] y [[Nueva]]' }).click();
   await expect(page).toHaveTitle('Origen - Markdown Studio');
-  await page.keyboard.press('ControlOrMeta+1');
+  await pressMod(page, '1');
   await expect(editor(page)).toBeFocused();
   if (isWide(page)) {
-    await editor(page).getByText('Bienvenida').click({ modifiers: ['ControlOrMeta'] });
+    await editor(page).getByText('Bienvenida').click({ modifiers: [modifier(page)] });
   } else {
     await page.keyboard.press('Home');
     for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
@@ -191,9 +191,9 @@ test('las propiedades cambian el documento, se deshacen y no salen en la vista p
   await page.getByRole('button', { name: 'Quitar tags' }).click();
   await expect(editor(page)).not.toContainText('tags');
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+z');
+  await pressMod(page, 'z');
   await expect(page.getByRole('textbox', { name: 'tags' })).toHaveValue('mar, 2026');
-  await page.keyboard.press('ControlOrMeta+2');
+  await pressMod(page, '2');
   const preview = page.getByRole('region', { name: 'Vista previa' });
   await expect(preview.getByRole('heading', { name: 'Viaje' })).toBeVisible();
   await expect(preview).not.toContainText('Costa');
@@ -201,6 +201,6 @@ test('las propiedades cambian el documento, se deshacen y no salen en la vista p
 
 test('un lenguaje poco común también se colorea', async ({ page }) => {
   await write(page, '```cobol\nMOVE 1 TO X.\n```');
-  await page.keyboard.press('ControlOrMeta+2');
+  await pressMod(page, '2');
   await expect(page.locator('.pane-preview [class^="tok-"]').first()).toBeVisible();
 });

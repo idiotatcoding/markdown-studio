@@ -4,9 +4,8 @@ import { renderDiagram, renderFormula } from '../preview/generated';
 import { highlightNow } from '../preview/highlightCode';
 import { RenderClient } from '../renderer/renderClient';
 import { ID_PREFIX, nodeSanitizers, type SafeProfile } from '../renderer/sanitize';
-import { assetUrl } from '../storage/assets';
+import { assetUrl, getAsset } from '../storage/assets';
 import { toBase64 } from '../storage/base64';
-import { openDatabase } from '../storage/database';
 import { isDark } from '../themes/color';
 import type { DocumentTheme, Locale, RenderedBlock } from '../types';
 
@@ -132,7 +131,7 @@ async function prepare(html: string, { theme, target }: ExportJob, t: Dictionary
 }
 
 async function embedded(id: string): Promise<string | null> {
-  const asset = await (await openDatabase()).get('assets', id);
+  const asset = await getAsset(id);
   return asset ? `data:${asset.mimeType};base64,${await toBase64(asset.data)}` : null;
 }
 

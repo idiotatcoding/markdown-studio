@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { collectProblems, pasteImage } from './browser';
+import { pasteImage, preparePage, pressMod } from './browser';
 
 const DOCUMENT = `# Título
 
@@ -70,7 +70,7 @@ async function showPreview(page: Page) {
  */
 async function clear(page: Page) {
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.keyboard.press('Delete');
   await expect(editor(page)).toHaveText('Escribe en Markdown');
 }
@@ -78,7 +78,7 @@ async function clear(page: Page) {
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems = collectProblems(page);
+  problems = await preparePage(page);
   await page.goto('/');
   // El documento de bienvenida tiene sus propias pruebas en vault.spec.ts.
   await clear(page);
@@ -247,7 +247,7 @@ for (const pause of [310, 340, 370]) {
       Array.from({ length: 80 }, (_, n) => `párrafo ${n}`).join('\n\n'),
     );
     await page.waitForTimeout(pause);
-    await page.keyboard.press('ControlOrMeta+Home');
+    await pressMod(page, 'Home');
     for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(500);
     await expect(page.locator('.cm-activeLine')).toHaveText('párrafo 3');
@@ -290,11 +290,11 @@ test('en un documento largo, la vista previa se alinea aunque sus alturas sean e
 
 test('barra de herramientas con teclado, ratón e historial', async ({ page }) => {
   await editor(page).fill('hola');
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.getByRole('button', { name: 'Negrita' }).click();
   await expect(editor(page)).toHaveText('**hola**');
   await expect(editor(page)).toBeFocused();
-  await page.keyboard.press('ControlOrMeta+b');
+  await pressMod(page, 'b');
   await expect(editor(page)).toHaveText('hola');
 
   const undo = page.getByRole('button', { name: 'Deshacer' });
@@ -325,7 +325,7 @@ test('los modos Focus y Typewriter actúan y se recuerdan', async ({ page }) => 
   await page.getByRole('button', { name: /Focus/ }).click();
   await page.getByRole('button', { name: /Typewriter/ }).click();
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+Home');
+  await pressMod(page, 'Home');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
   await expect(page.locator('.cm-activeLine')).toHaveText('párrafo 3');
   await expect(page.locator('.cm-activeLine')).not.toHaveClass(/cm-dimmed/);

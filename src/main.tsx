@@ -5,6 +5,7 @@ import { startSession } from './documents/session';
 import { loadLocale } from './i18n';
 import { listenToFailures, logMetric } from './state/log';
 import { getPreferences } from './state/preferences';
+import { trackKeyboard } from './ui/keyboardFocus';
 import './styles.css';
 
 const MAINTENANCE_DELAY = 30_000;
@@ -13,6 +14,7 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Falta el elemento #root');
 
 listenToFailures();
+trackKeyboard();
 
 // Sin conexión y sin la caché, mejor en español que nada.
 await loadLocale(getPreferences().locale).catch(() => undefined);

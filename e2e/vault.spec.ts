@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { collectProblems, pasteImage } from './browser';
+import { pasteImage, preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -12,7 +12,7 @@ const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 /** En el modo Android, CodeMirror tarda un momento en leer la selección que hace `fill`. */
 async function write(page: Page, text: string) {
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.waitForTimeout(100);
   await page.keyboard.insertText(text);
   await page.waitForTimeout(100);
@@ -27,7 +27,7 @@ async function closeMenu(page: Page) {
 }
 
 async function saved(page: Page) {
-  await page.keyboard.press('ControlOrMeta+s');
+  await pressMod(page, 's');
   await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
 }
 
@@ -68,7 +68,7 @@ async function expectInside(page: Page, locator: Locator) {
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems = collectProblems(page);
+  problems = await preparePage(page);
   await page.goto('/');
   await expect(editor(page)).toContainText('Te damos la bienvenida');
 });
@@ -83,7 +83,7 @@ test('lo escrito sigue ahí aunque se recargue al instante', async ({ page }) =>
   await page.reload();
   await expect(editor(page)).toHaveText('primera y segunda');
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+End');
+  await pressMod(page, 'End');
   await page.keyboard.type(' y tercera');
   await page.goto('about:blank');
   await page.goto('/');
@@ -145,7 +145,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectNoViolations(page);
     await page.keyboard.press('Escape');
 
-    await page.keyboard.press('ControlOrMeta+Shift+F');
+    await pressMod(page, 'Shift+F');
     await expect(page.getByRole('searchbox')).toBeFocused();
     await page.keyboard.type('tres');
     await page.getByRole('checkbox', { name: 'Reemplazar' }).check();
@@ -202,7 +202,7 @@ test('importa archivos y carpetas, también al soltarlos', async ({ page }) => {
 
 test('la búsqueda global abre el resultado seleccionado y no se bloquea', async ({ page }) => {
   await create(page, 'Largo', `${'relleno\n'.repeat(300)}aguja ${'a'.repeat(40)}!\n`);
-  await page.keyboard.press('ControlOrMeta+Shift+F');
+  await pressMod(page, 'Shift+F');
   await page.getByRole('searchbox').fill('(a+)+$');
   await page.getByRole('checkbox', { name: 'Expresión regular' }).check();
   await page.getByRole('checkbox', { name: 'Distinguir mayúsculas' }).check();
@@ -462,6 +462,6 @@ test('Ctrl+S guarda y Ctrl+F busca en el documento desde el primer momento', asy
   await write(page, 'hola');
   await saved(page);
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+f');
+  await pressMod(page, 'f');
   await expect(page.getByRole('textbox', { name: 'Buscar' })).toBeFocused();
 });

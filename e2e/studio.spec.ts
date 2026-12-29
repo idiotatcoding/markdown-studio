@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { collectProblems, pasteImage } from './browser';
+import { pasteImage, preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 const PRESETS = [
@@ -55,7 +55,7 @@ const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 
 async function write(page: Page, text: string) {
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.waitForTimeout(100);
   await page.keyboard.insertText(text);
   await page.waitForTimeout(100);
@@ -90,7 +90,7 @@ async function expectNoViolations(page: Page, include?: string) {
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems = collectProblems(page);
+  problems = await preparePage(page);
   await page.goto('/');
   await expect(editor(page)).toContainText('Te damos la bienvenida');
 });
@@ -114,7 +114,7 @@ test('los nueve temas se leen bien y son independientes del tema de la aplicaci�
     await expectNoViolations(page, '.pane-preview');
   }
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.keyboard.press('ControlOrMeta+s');
+  await pressMod(page, 's');
   await page.reload();
   await expect(select).toHaveValue('dark');
 });
@@ -200,7 +200,7 @@ async function openThemesIfClosed(page: Page) {
 
 test('el .html se abre solo, sin conexión ni scripts', async ({ page, browser }) => {
   await write(page, `${DOCUMENT}\n<script>window.pwned=1</script>\n\nfoto: `);
-  await page.keyboard.press('ControlOrMeta+End');
+  await pressMod(page, 'End');
   await pasteImage(editor(page));
   await expect(page.getByText('foto.png').or(page.getByText('asset:')).first()).toBeAttached();
   await openExport(page, 'Página web');

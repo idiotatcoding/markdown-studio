@@ -66,7 +66,7 @@ describe('contenido del usuario', () => {
 
   it('imágenes: solo http, https, data sin SVG y las guardadas', () => {
     const src = (url: string) => clean(`<img src="${url}">`).querySelector('img')?.getAttribute('src');
-    for (const url of ['https://a.com/a.svg', 'data:image/png;base64,iVBORw0=', 'asset:1-a']) {
+    for (const url of ['https://a.com/a.svg', 'data:image/png;base64,iVBORw0=']) {
       expect(src(url)).toBe(url);
     }
     for (const url of [
@@ -78,6 +78,13 @@ describe('contenido del usuario', () => {
     ]) {
       expect(src(url)).toBeNull();
     }
+  });
+
+  it('una imagen guardada no llega con `src`, que el navegador pediría al momento', () => {
+    const image = clean('<img src="asset:1-a" alt="foto">').querySelector('img');
+    expect(image).not.toHaveAttribute('src');
+    expect(image).toHaveAttribute('data-asset', '1-a');
+    expect(clean('<img src="a.png" data-asset="1-a">').querySelector('[data-asset]')).toBeNull();
   });
 
   it('no permite suplantar clases ni identificadores de la aplicación', () => {

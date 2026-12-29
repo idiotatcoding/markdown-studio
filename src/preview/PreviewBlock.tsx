@@ -1,7 +1,7 @@
 import { memo, type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { dictionaries } from '../i18n';
-import { ID_PREFIX, ASSET_URL } from '../renderer/sanitize';
+import { ID_PREFIX } from '../renderer/sanitize';
 import { SafeHtml } from '../renderer/SafeHtml';
 import { getPreferences } from '../state/preferences';
 import { assetUrl } from '../storage/assets';
@@ -23,11 +23,11 @@ function host(tag: string, className: string): HTMLElement {
 
 function prepareImage(image: HTMLImageElement): void {
   const t = dictionaries[getPreferences().locale];
-  const src = image.getAttribute('src');
-  const id = ASSET_URL.exec(src ?? '')?.[1];
-  if (!src) showBrokenImage(image, t);
-  if (!id) return;
-  image.removeAttribute('src');
+  const id = image.dataset.asset;
+  if (!id) {
+    if (!image.getAttribute('src')) showBrokenImage(image, t);
+    return;
+  }
   assetUrl(id).then(
     (url) => {
       if (url) image.src = url;

@@ -16,6 +16,17 @@ async function openFromSidebar(page: Page, name: string) {
   await page.getByRole('button', { name, exact: true }).last().click();
 }
 
+/**
+ * Vacía el editor con el teclado. `fill` selecciona de forma nativa y, en Android, CodeMirror lo toma
+ * por un arrastre de los tiradores: durante un segundo no escribe la selección en el DOM.
+ */
+async function clear(page: Page) {
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Delete');
+  await expect(editor(page)).toHaveText('Escribe en Markdown');
+}
+
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
@@ -26,7 +37,7 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto('/');
   // El documento de bienvenida tiene sus propias pruebas en vault.spec.ts.
-  await editor(page).fill('');
+  await clear(page);
   await editor(page).blur();
 });
 

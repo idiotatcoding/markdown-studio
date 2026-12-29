@@ -63,6 +63,17 @@ async function showPreview(page: Page) {
   await expect(preview(page)).toBeVisible();
 }
 
+/**
+ * Vacía el editor con el teclado. `fill` selecciona de forma nativa y, en Android, CodeMirror lo toma
+ * por un arrastre de los tiradores: durante un segundo no escribe la selección en el DOM.
+ */
+async function clear(page: Page) {
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Delete');
+  await expect(editor(page)).toHaveText('Escribe en Markdown');
+}
+
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
@@ -73,7 +84,7 @@ test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto('/');
   // El documento de bienvenida tiene sus propias pruebas en vault.spec.ts.
-  await editor(page).fill('');
+  await clear(page);
   await editor(page).blur();
 });
 
@@ -168,8 +179,11 @@ test('el scroll se sincroniza en los dos sentidos', async ({ page }) => {
     .toBeLessThanOrEqual(1);
   expect(await visibleSection()).toBeGreaterThan(15);
 
-  // Un salto justo después también cuenta: la supresión solo ignora correcciones pequeñas.
+  // Un salto justo después también cuenta: la supresión solo ignora correcciones pequeñas. Tampoco
+  // lo anula que CodeMirror corrija su posición en el mismo fotograma.
   await preview(page).evaluate((element) => {
+    const editor = document.querySelector('.cm-scroller');
+    if (editor) editor.scrollTop += 6;
     element.scrollTop = element.scrollHeight / 4;
   });
   await expect
@@ -213,12 +227,12 @@ test('comandos con / e inserción de plantillas', async ({ page }) => {
 });
 
 test('los modos Focus y Typewriter actúan y se recuerdan', async ({ page }) => {
-  await editor(page).fill(Array.from({ length: 80 }, (_, n) => `párrafo ${n}`).join('\n\n'));
+  await editor(page).focus();
+  await page.keyboard.insertText(
+    Array.from({ length: 80 }, (_, n) => `párrafo ${n}`).join('\n\n'),
+  );
   await page.getByRole('button', { name: /Focus/ }).click();
   await page.getByRole('button', { name: /Typewriter/ }).click();
-  // `fill` selecciona todo de forma nativa. En Android, CodeMirror lo toma por un arrastre de los
-  // tiradores y durante un segundo no escribe la selección en el DOM (`scheduleAndroidSelectionEnd`).
-  await page.waitForTimeout(1500);
   await editor(page).focus();
   await page.keyboard.press('ControlOrMeta+Home');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');

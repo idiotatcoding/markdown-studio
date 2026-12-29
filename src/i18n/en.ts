@@ -16,6 +16,7 @@ export const en: Dictionary = {
   themeDark: 'Dark',
   themeSystem: 'System',
   language: 'Language',
+  spellcheck: 'Correct spelling as you type',
   documentTheme: 'Document theme',
   documentThemeName: (name) => `Theme: ${name}`,
   customThemes: 'Custom themes',

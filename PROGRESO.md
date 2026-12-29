@@ -89,6 +89,13 @@
 - Los temas propios pueden partir de cualquiera de las cinco estructuras. Los que ya existían no cambian.
 - [ADR 0011](docs/adr/0011-temas-propios.md), con la valoración de los anteriores y las decisiones.
 
+## Lista, nombre del documento y corrector
+
+- La lista de documentos ocupa el sitio que tenían las miniaturas de los temas y tres accesos, que están ahora en `Ajustes`.
+- La cabecera muestra el nombre y la carpeta del documento abierto. Al pulsarlo se cambia el nombre.
+- El corrector ortográfico del navegador está activado y no revisa el código. Se puede desactivar en `Ajustes`.
+- [ADR 0012](docs/adr/0012-lista-nombre-y-corrector.md), con las decisiones.
+
 ## Pendiente
 
 - Probar Google Drive con un identificador de cliente real.

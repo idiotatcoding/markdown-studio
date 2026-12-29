@@ -12,6 +12,7 @@ test('muestra el texto más reciente aunque cambie entre el renderizado y el mon
       dark={false}
       focus={false}
       typewriter={false}
+      spellcheck
       readOnly={false}
       selection={null}
     />,

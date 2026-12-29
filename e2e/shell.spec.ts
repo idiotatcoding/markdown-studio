@@ -52,9 +52,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectNoViolations(page);
     await page.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
     await expectNoViolations(page);
-    for (const name of ['Ajustes y sincronización', 'Accesibilidad', 'Acerca de']) {
-      await openFromSidebar(page, name);
-      await expect(page.getByRole('dialog')).toBeVisible();
+    for (const name of ['Ajustes', 'Accesibilidad', 'Acerca de']) {
+      await openFromSidebar(page, 'Ajustes y sincronización');
+      const settings = page.getByRole('dialog', { name: 'Ajustes' });
+      if (name !== 'Ajustes') await settings.getByRole('button', { name }).click();
+      await expect(page.getByRole('dialog', { name })).toBeVisible();
       await expectNoViolations(page);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -108,8 +110,44 @@ test('el teclado entra y sale del editor y el foco es visible', async ({ page })
 
 test('la barra lateral muestra todos sus accesos sin desplazarse', async ({ page }) => {
   if (!isWide(page)) await page.getByRole('button', { name: 'Abrir menú' }).click();
-  const about = page.getByRole('button', { name: 'Acerca de' });
-  await expect(about).toBeInViewport({ ratio: 1 });
+  const backup = page.getByRole('button', { name: 'Backup de bóveda' });
+  await expect(backup).toBeInViewport({ ratio: 1 });
+});
+
+test('la lista de documentos es lo que más sitio ocupa en la barra lateral', async ({ page }) => {
+  // Un portátil pequeño, donde menos cabe.
+  if (isWide(page)) await page.setViewportSize({ width: 1280, height: 720 });
+  else await page.getByRole('button', { name: 'Abrir menú' }).click();
+  const share = await page.evaluate(() => {
+    const height = (selector: string) => document.querySelector(selector)?.clientHeight ?? 0;
+    return height('.doc-list') / height('.sidebar, .dialog-panel');
+  });
+  expect(share).toBeGreaterThan(0.35);
+});
+
+test('la cabecera muestra el documento abierto y permite cambiarle el nombre', async ({ page }) => {
+  const title = page.getByRole('banner').getByRole('heading', { level: 1 });
+  await expect(title).toHaveText('Bienvenida');
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await title.getByRole('button').click();
+  await page.getByRole('dialog').getByLabel('Nombre').fill('Diario');
+  await page.keyboard.press('Enter');
+  await expect(title).toHaveText('Diario');
+  await expect(title.getByRole('button')).toBeFocused();
+});
+
+test('el corrector no revisa el código ni las direcciones', async ({ page }) => {
+  await editor(page).fill('Holaa `codigoo` https://example.com/xyz\n\n```\nbloquee\n```\n\n<i>fin</i>\n\n| Tablaa |\n| --- |\n| textoo |');
+  await expect(editor(page)).toHaveAttribute('autocorrect', 'on');
+  await expect(editor(page).locator('[spellcheck=false]')).toHaveText([
+    '`codigoo`',
+    'https://example.com/xyz',
+    '```',
+    'bloquee',
+    '```',
+    '<i>',
+    '</i>',
+  ]);
 });
 
 test('el selector de vista funciona con flechas y muestra el foco', async ({ page }) => {

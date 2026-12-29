@@ -173,8 +173,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
     for (const name of ['Backup de bóveda', 'Diagnóstico']) {
       await openMenu(page);
+      if (name === 'Diagnóstico') {
+        await page.getByRole('button', { name: 'Ajustes y sincronización' }).click();
+      }
       await page.getByRole('button', { name }).click();
-      await expect(page.locator('.dialog .button').first()).toBeVisible();
+      const dialog = page.getByRole('dialog', { name });
+      await expect(dialog.locator('.button').first()).toBeVisible();
       await expectNoViolations(page);
       await page.keyboard.press('Escape');
     }

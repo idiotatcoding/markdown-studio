@@ -8,7 +8,7 @@ import { filters, clearFilters } from '../documents/filters';
 import { library } from '../documents/library';
 import { getAllDocuments, getSnapshots, patchDocument } from '../documents/repository';
 import { flush, session, startSession } from '../documents/session';
-import { closeDialog } from '../state/dialog';
+import { closeDialog, openDialog } from '../state/dialog';
 import { getDraftText, setDraftText } from '../state/draft';
 import { clearLog, logFailure } from '../state/log';
 import { clearDatabase, contentOf, DAY, seed } from '../test/database';
@@ -204,7 +204,9 @@ describe('historial, búsqueda y recordatorio', () => {
     await start();
     await userEvent.type(screen.getByRole('textbox', { name: 'Editor de Markdown' }), 'palabra-secreta');
     logFailure('network', new TypeError('https://example.com/palabra-secreta'));
-    await userEvent.click(screen.getByRole('button', { name: 'Diagnóstico' }));
+    act(() => {
+      openDialog({ name: 'diagnostics' });
+    });
     expect(await screen.findByText('Renderizado')).toBeVisible();
     expect(screen.getByText('1 fallo')).toBeVisible();
 
@@ -221,10 +223,15 @@ describe('historial, búsqueda y recordatorio', () => {
     expect(text).not.toMatch(/secreta|Bienvenida|example\.com/);
   });
 
-  it.each(['Backup de bóveda', 'Diagnóstico', 'Ajustes'])('%s es accesible', async (name) => {
+  it.each([
+    ['Backup de bóveda', 'backup'],
+    ['Diagnóstico', 'diagnostics'],
+    ['Ajustes', 'settings'],
+  ] as const)('%s es accesible', async (name, page) => {
     const { container } = await start();
-    const button = screen.getAllByRole('button', { name }).at(-1);
-    if (button) await userEvent.click(button);
+    act(() => {
+      openDialog({ name: page });
+    });
     const dialog = screen.getByRole('dialog', { name });
     await waitFor(() => {
       expect(dialog.textContent.length).toBeGreaterThan(150);

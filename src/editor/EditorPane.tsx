@@ -37,7 +37,7 @@ function EditorFallback({ readOnly, onRetry }: { readOnly: boolean; onRetry: () 
 
 export function EditorPane({ dark, hidden }: { dark: boolean; hidden: boolean }) {
   const t = useI18n();
-  const { locale, focusMode, typewriterMode } = usePreferences();
+  const { locale, focusMode, typewriterMode, spellcheck } = usePreferences();
   const { epoch, selection } = session.use();
   const readOnly = useReadOnly();
   const [darkPaper, setDarkPaper] = useState<boolean | null>(null);
@@ -62,6 +62,7 @@ export function EditorPane({ dark, hidden }: { dark: boolean; hidden: boolean })
           dark={darkPaper ?? dark}
           focus={focusMode}
           typewriter={typewriterMode}
+          spellcheck={spellcheck}
         />
       </ErrorBoundary>
     </section>

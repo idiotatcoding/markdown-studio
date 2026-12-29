@@ -2,7 +2,8 @@ import { version } from '../../package.json';
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
 import { type ComponentType } from 'react';
-import { closeDialog, type DialogRequest } from '../state/dialog';
+import { closeDialog, type DialogRequest, openDialog } from '../state/dialog';
+import { setPreferences, usePreferences } from '../state/preferences';
 import { shortcut } from '../navigation/shortcuts';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { lazyComponent } from '../ui/lazy';
@@ -15,8 +16,12 @@ const HistoryDialog = lazyComponent(() => import('../documents/HistoryDialog'));
 const SyncSettings = lazyComponent(() => import('../sync/SyncSettings'));
 const ImportReportView = lazyComponent(() => import('../documents/ImportReportView'));
 
+/** Se consultan poco: aquí no quitan sitio a los documentos en la barra lateral. */
+const MORE = ['diagnostics', 'accessibility', 'about'] as const;
+
 function SettingsContent() {
   const t = useI18n();
+  const { spellcheck } = usePreferences();
   return (
     <>
       <div className="fields">
@@ -24,6 +29,15 @@ function SettingsContent() {
         <ThemeSelect id="settings-theme" />
         <label htmlFor="settings-locale">{t.language}</label>
         <LocaleSelect id="settings-locale" />
+        <label htmlFor="settings-spellcheck">{t.spellcheck}</label>
+        <input
+          id="settings-spellcheck"
+          type="checkbox"
+          checked={spellcheck}
+          onChange={(event) => {
+            setPreferences({ spellcheck: event.target.checked });
+          }}
+        />
       </div>
       {/* Aparte: si no se puede descargar, el resto de los ajustes sigue. */}
       <ErrorBoundary fallback={() => null}>
@@ -32,6 +46,21 @@ function SettingsContent() {
       <ErrorBoundary fallback={() => null}>
         <SyncSettings />
       </ErrorBoundary>
+      <div className="settings-more">
+        {MORE.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className="button"
+            aria-haspopup="dialog"
+            onClick={() => {
+              openDialog({ name });
+            }}
+          >
+            {t[name]}
+          </button>
+        ))}
+      </div>
     </>
   );
 }

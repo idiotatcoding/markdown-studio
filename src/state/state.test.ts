@@ -28,6 +28,7 @@ describe('preferencias', () => {
       panelOpen: false,
       focusMode: false,
       typewriterMode: false,
+      spellcheck: true,
     });
     expect(parsePreferences(null, 'fr-FR').locale).toBe('en');
   });

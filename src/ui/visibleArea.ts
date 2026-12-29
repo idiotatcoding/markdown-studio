@@ -2,8 +2,9 @@
 const KEYBOARD = 150;
 
 /**
- * Mantiene la aplicación en la parte de la pantalla que deja libre el teclado. En Android basta con
- * `interactive-widget`, que encoge la página. Safari no lo admite: tapa la página y la desplaza.
+ * Mantiene la aplicación en la parte de la pantalla que deja libre el teclado. El navegador no
+ * encoge la página: la tapa y la desplaza. `interactive-widget` lo evitaría solo en Android, y en
+ * Safari escribe un aviso en la consola.
  */
 export function followVisibleArea(): void {
   const viewport = window.visualViewport;

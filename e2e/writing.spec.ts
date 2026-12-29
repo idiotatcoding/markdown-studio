@@ -46,6 +46,15 @@ test('se escribe viendo el formato, y las marcas salen donde está el cursor', a
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    // El fondo de algunos botones cambia poco a poco.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => animation instanceof CSSTransition)
+          .map((transition) => transition.finished.catch(() => null)),
+      ),
+    );
     await expectAccessible(page);
   }
 
@@ -106,9 +115,13 @@ test('una tabla se edita con Tab, Entrar y sus botones', async ({ page }) => {
   await page.keyboard.press('Enter');
   // En Android, CodeMirror junta dos Entrar seguidos.
   await expect(page.locator('.cm-line', { hasText: '|' })).toHaveCount(5);
+  // Y no atiende el que llega menos de 50 ms después de un cambio: nadie escribe tan deprisa.
+  await page.waitForTimeout(100);
   await page.keyboard.press('Enter');
-  await page.keyboard.type('fuera');
+  // Tampoco conserva el orden de lo que se escribe en el mismo fotograma.
   await expect(tools).toHaveCount(0);
+  await page.keyboard.type('fuera');
+  await expect(line(page, 'fuera')).toHaveText('fuera');
   await expect(page.locator('.cm-content table tr')).toHaveCount(3);
   await page.locator('.cm-content td', { hasText: 'pan' }).click();
   await expect(tools).toBeVisible();

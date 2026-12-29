@@ -22,7 +22,7 @@
 
 9. **La división se arrastra o se mueve con las flechas**, entre el 20 y el 80 %. El doble clic la devuelve a su sitio.
 10. **El tamaño del texto es un ajuste del dispositivo**, no del tema: cambia en el editor y en la vista previa, y no en lo que se exporta.
-11. **En un móvil, la barra de formato está siempre abajo**, y no solo con el teclado abierto: si cambiara de sitio al empezar a escribir, el texto saltaría. En Android basta con `interactive-widget`. Safari no lo admite, y la aplicación se ajusta a la parte visible con `visualViewport`.
+11. **En un móvil, la barra de formato está siempre abajo**, y no solo con el teclado abierto: si cambiara de sitio al empezar a escribir, el texto saltaría. La aplicación se ajusta a la parte visible con `visualViewport`, igual en Android y en iPhone: `interactive-widget` solo sirve en Android.
 
 ## Entrada y salida
 

@@ -379,7 +379,7 @@ test('una captura del portapapeles se pega con el teclado', async ({ page, conte
     };
     document.body.append(button);
   });
-  await page.getByRole('button', { name: 'copiar' }).click();
+  await page.getByRole('button', { name: 'copiar', exact: true }).click();
   const done = page.getByRole('button', { name: 'copiada' });
   await expect(done).toBeVisible();
   await done.evaluate((element) => {

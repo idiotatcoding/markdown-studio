@@ -237,6 +237,9 @@ test('la búsqueda global abre el resultado seleccionado y no se bloquea', async
 
   await page.getByRole('checkbox', { name: 'Expresión regular' }).uncheck();
   await page.getByRole('searchbox').fill('aguja');
+  await expect(page.locator('.search [role="status"]')).toHaveText('1 coincidencia en 1 documento.', {
+    timeout: 8000,
+  });
   await page.locator('.fragment', { hasText: 'aguja' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.cm-activeLine')).toContainText('aguja');

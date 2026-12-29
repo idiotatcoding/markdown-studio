@@ -14,6 +14,7 @@ import { pendingRanges } from './pendingRanges';
 import { editorSetup } from './setup';
 import { slashCommands } from './slashCommands';
 import { smartPaste } from './smartPaste';
+import { wikiLinkEditing } from './wikiLinks';
 
 interface Props {
   /** Función y no valor: al reintentar tras un fallo debe leerse el texto más reciente. */
@@ -223,6 +224,7 @@ function createState(props: Props, compartments: Compartments, text: string): Ed
       leaveWithEscape,
       activeEditor,
       pendingRanges,
+      wikiLinkEditing,
       compartments.language.of(gfm()),
       grammarsOnDemand(compartments.language),
       syntaxHighlighting(highlight),

@@ -14,7 +14,8 @@ Markdown Studio guarda lo que escribes **en este dispositivo**, sin cuenta y sin
 - [ ] Marcar esta casilla en la vista previa y ver cómo cambia el texto
 - [ ] Escribir \`/\` en una línea vacía e insertar una tabla
 - [ ] Crear un documento con el botón **Nuevo**
-- [ ] Buscar en todos los documentos con \`Ctrl+Shift+F\`
+- [ ] Abrir los comandos con \`Ctrl+K\` y buscar en todo con \`Ctrl+Shift+F\`
+- [ ] Escribir \`[[\` para enlazar otro documento
 
 > [!IMPORTANT]
 > Si borras los datos del navegador, también se borran tus documentos. Haz un **backup de bóveda** de vez en cuando: la aplicación te lo recordará.
@@ -34,7 +35,8 @@ Markdown Studio saves what you write **on this device**, with no account and no 
 - [ ] Tick this box in the preview and watch the text change
 - [ ] Type \`/\` on an empty line and insert a table
 - [ ] Create a document with the **New** button
-- [ ] Search all your documents with \`Ctrl+Shift+F\`
+- [ ] Open the commands with \`Ctrl+K\` and search everything with \`Ctrl+Shift+F\`
+- [ ] Type \`[[\` to link another document
 
 > [!IMPORTANT]
 > If you clear your browser data, your documents are deleted too. Make a **vault backup** now and then: the app will remind you.

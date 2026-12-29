@@ -95,9 +95,13 @@ describe('App', () => {
   it('abre cada ventana desde el menú móvil', async () => {
     setMedia({ wide: false, dark: false });
     render(<App />);
-    for (const name of ['Ajustes', 'Accesibilidad', 'Acerca de']) {
+    for (const [link, name] of [
+      ['Ajustes y sincronización', 'Ajustes'],
+      ['Accesibilidad', 'Accesibilidad'],
+      ['Acerca de', 'Acerca de'],
+    ] as const) {
       await userEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
-      await userEvent.click(screen.getByRole('button', { name }));
+      await userEvent.click(screen.getByRole('button', { name: link }));
       expect(screen.getAllByRole('dialog')).toHaveLength(1);
       const dialog = screen.getByRole('dialog', { name });
       await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));

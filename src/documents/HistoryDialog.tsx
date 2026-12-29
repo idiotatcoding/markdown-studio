@@ -1,41 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useVaultI18n } from '../i18n/vault';
 import { usePreferences } from '../state/preferences';
 import type { DocumentId, MarkdownDocument, Snapshot } from '../types';
 import { applyContents, saveVersion } from './actions';
-import { collapse, diffLines } from './diff';
+import { DiffView } from './DiffView';
 import { getDocument, getSnapshots, MAX_SNAPSHOTS, SNAPSHOT_DAYS } from './repository';
 import { flush } from './session';
-
-const SHOWN_LINES = 1000;
-const SIGN = { same: ' ', added: '+', removed: '-' };
-
-function Diff({ from, to }: { from: string; to: string }) {
-  const v = useVaultI18n();
-  const lines = useMemo(() => collapse(diffLines(from, to)), [from, to]);
-  if (from === to) return <p>{v.noDifferences}</p>;
-  return (
-    <div className="diff" role="region" aria-label={v.differences} tabIndex={0}>
-      {lines.slice(0, SHOWN_LINES).map((line, index) => {
-        if (typeof line === 'number') {
-          return (
-            <p key={index} className="diff-skipped">
-              {v.skippedLines(line)}
-            </p>
-          );
-        }
-        const Tag = { same: 'span', added: 'ins', removed: 'del' }[line.kind] as 'ins';
-        return (
-          <Tag key={index} className="diff-line">
-            {`${SIGN[line.kind]} ${line.text}`}
-          </Tag>
-        );
-      })}
-      {lines.length > SHOWN_LINES && <p>{v.skippedLines(lines.length - SHOWN_LINES)}</p>}
-    </div>
-  );
-}
 
 interface Loaded {
   doc: MarkdownDocument;
@@ -118,7 +89,7 @@ export default function HistoryDialog({ docId }: { docId: DocumentId }) {
             </select>
           </label>
           <h3>{v.changesSince}</h3>
-          <Diff from={selected.contenido} to={doc.contenido} />
+          <DiffView from={selected.contenido} to={doc.contenido} />
           {!doc.enPapelera && selected.contentHash !== doc.contentHash && (
             <button
               type="button"

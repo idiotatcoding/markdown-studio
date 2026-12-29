@@ -22,6 +22,7 @@ import {
 import { openDocument } from '../documents/session';
 import { type Dictionary, useI18n } from '../i18n';
 import { type DocumentDialog, openDialog } from '../state/dialog';
+import { syncConflicts } from '../sync/state';
 import type { DocumentSummary } from '../types';
 import { ICON } from '../ui/icon';
 import { Menu, type MenuItem } from '../ui/Menu';
@@ -61,7 +62,8 @@ function menuItems(doc: DocumentSummary, t: Dictionary, onNavigate: () => void):
 interface RowProps {
   doc: DocumentSummary;
   current: boolean;
-  conflict: boolean;
+  /** Explicación para lectores de pantalla; vacía si no hay conflicto. */
+  conflict: string;
   position: number;
   total: number;
   onNavigate: () => void;
@@ -91,7 +93,7 @@ const Row = memo(function Row({ doc, current, conflict, position, total, onNavig
           <span>{doc.nombre}</span>
           {doc.carpeta && <small>{doc.carpeta}</small>}
         </span>
-        {conflict && <span className="visually-hidden">{t.deletionConflict}</span>}
+        {conflict && <span className="visually-hidden">{conflict}</span>}
         {doc.favorito && (
           <>
             <Star {...ICON.chip} className="doc-star" />
@@ -121,6 +123,11 @@ interface Props {
 export function DocumentList({ docs, currentId, conflicts, onNavigate }: Props) {
   const t = useI18n();
   const list = useRef<HTMLDivElement>(null);
+  const unresolved = syncConflicts.use();
+  const conflictOf = (id: string) => {
+    if (conflicts.has(id)) return t.deletionConflict;
+    return unresolved.some(({ docId }) => docId === id) ? t.syncConflict : '';
+  };
   const [view, setView] = useState({ top: 0, height: 0 });
   const virtual = docs.length > VIRTUALIZE_FROM;
 
@@ -175,7 +182,7 @@ export function DocumentList({ docs, currentId, conflicts, onNavigate }: Props) 
             key={doc.id}
             doc={doc}
             current={doc.id === currentId}
-            conflict={conflicts.has(doc.id)}
+            conflict={conflictOf(doc.id)}
             position={start + index + 1}
             total={docs.length}
             onNavigate={onNavigate}

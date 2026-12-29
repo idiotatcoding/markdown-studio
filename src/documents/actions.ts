@@ -14,14 +14,12 @@ import {
   type ContentChange,
   createSnapshot,
   getDocument,
-  keepDeletedDocument,
   patchDocument,
   purgeDocuments,
   replaceContents,
 } from './repository';
 import {
   flush,
-  followDocument,
   openDocument,
   openLatest,
   reportWriteError,
@@ -136,17 +134,14 @@ export async function purge(
   });
 }
 
-/** Conflicto de borrado: el documento sigue, con otro `id`. */
-export async function keepDeleted(id: DocumentId): Promise<void> {
-  await attempt(async () => {
-    const open = isOpen(id);
-    if (open) await flush();
-    const kept = await keepDeletedDocument(id);
-    if (!kept) return;
-    if (open) followDocument(kept);
-    await announceDocuments([id, kept.id]);
-  });
-}
+/** Conflictos: la parte que decide sobre lo que hay en Drive se descarga al usarla. */
+const resolver = () => import('../sync/resolve');
+
+export const keepDeleted = (id: DocumentId) =>
+  attempt(async () => (await resolver()).keepBoth(id));
+
+export const acceptDeletion = (id: DocumentId) =>
+  attempt(async () => (await resolver()).acceptPurge(id));
 
 export async function saveVersion(id: DocumentId): Promise<boolean> {
   const created = await attempt(async () => {

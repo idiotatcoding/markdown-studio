@@ -13,8 +13,6 @@
 - Editor: barra de herramientas, comandos con `/`, plantillas, pegado inteligente, imágenes en IndexedDB y modos Focus y Typewriter.
 - [ADR 0002](docs/adr/0002-editor-y-vista-previa.md), con las cifras de tamaño y rendimiento.
 
-WikiLinks, el panel de frontmatter y los atajos de vista (`Ctrl+E`, `Ctrl+1/2/3`) son de la Fase 6.
-
 ## Fase 3: documentos y persistencia (completa)
 
 - Autoguardado en IndexedDB, también al cerrar, con solo lectura si se agota el espacio y coordinación entre pestañas.
@@ -39,10 +37,23 @@ WikiLinks, el panel de frontmatter y los atajos de vista (`Ctrl+E`, `Ctrl+1/2/3`
 - En vista dividida, la pulsación con 100 KB y CPU 4x baja de 81-92 a 35-38 ms (p95); en la vista Editor apenas cambia. El objetivo pasó de 16 a 50 ms.
 - [ADR 0005](docs/adr/0005-pwa-y-rendimiento.md), con las cifras y la decisión.
 
+## Fase 6: navegación, enlaces, propiedades y Google Drive (completa)
+
+- Paleta de comandos, apertura rápida, índice y todos los atajos de la especificación.
+- WikiLinks con autocompletado, navegación, creación y enlaces entrantes.
+- Propiedades YAML en formulario o en crudo.
+- Sincronización con Google Drive, con lápidas, conflictos y borrados entre dispositivos. Falta probar el acceso real, que necesita un identificador de cliente.
+- [ADR 0006](docs/adr/0006-navegacion-y-google-drive.md), con las decisiones, las cifras y lo que no se ha verificado.
+
+## Fase 7: verificación final (completa)
+
+- Repaso de cada requisito y criterio de aceptación. Se corrigió `Ctrl+Shift+Z`, que no rehacía en Windows.
+- `README.md` con uso, publicación, atajos, Google Drive, privacidad y estructura.
+- [ADR 0007](docs/adr/0007-verificacion-final.md), con dónde se comprueba cada criterio y lo que queda sin verificar.
+
 ## Pendiente
 
-- Fase 6: paleta, apertura rápida, índice, WikiLinks, frontmatter y Google Drive, con las reglas de lápidas ajenas.
-- Fase 7: verificación final y `README.md`.
+- Probar Google Drive con un identificador de cliente real.
 
 ## Decisiones abiertas
 
@@ -50,6 +61,8 @@ WikiLinks, el panel de frontmatter y los atajos de vista (`Ctrl+E`, `Ctrl+1/2/3`
 
 ## Límites actuales
 
+- El acceso real a Google Drive no está verificado: las pruebas usan un Google simulado.
+- Renombrar un documento no actualiza los enlaces `[[...]]` que llevan a él.
 - El backup no incluye el historial de versiones y no va cifrado.
 - Sin conexión no se ven las imágenes de internet. La instalación y "Abrir con" no se han probado desde un sistema operativo real.
 - El agotamiento de la cuota se ha probado simulando el error, no llenando un dispositivo.

@@ -4,6 +4,7 @@ import { library } from '../documents/library';
 import { retrySave, saveState, session } from '../documents/session';
 import { useI18n } from '../i18n';
 import { openDialog } from '../state/dialog';
+import { syncConflicts } from '../sync/state';
 import { getDraftText } from '../state/draft';
 import { downloadMarkdown } from '../ui/download';
 import { ICON } from '../ui/icon';
@@ -19,6 +20,7 @@ export function DocumentBanner() {
   const { doc } = session.use();
   const { kind } = saveState.use();
   const { status, conflicts } = library.use();
+  const unresolved = syncConflicts.use();
 
   const download: Action = {
     label: t.downloadText,
@@ -48,6 +50,16 @@ export function DocumentBanner() {
         label: t.acceptDeletion,
         run: () => {
           openDialog({ name: 'acceptDeletion', docId: doc.id });
+        },
+      },
+    ];
+  } else if (unresolved.some(({ kind, docId }) => kind === 'version' && docId === doc.id)) {
+    message = t.bannerVersions;
+    actions = [
+      {
+        label: t.resolve,
+        run: () => {
+          openDialog({ name: 'conflict', docId: doc.id });
         },
       },
     ];

@@ -4,13 +4,14 @@ import { getDocument } from './repository';
 
 const CHANNEL = 'markdown-studio';
 
-type Message = { kind: 'documents'; ids: DocumentId[] } | { kind: 'backup' };
+type Message = { kind: 'documents'; ids: DocumentId[] } | { kind: 'backup' | 'sync' };
 
 const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL);
 
 type DocumentsListener = (ids: readonly DocumentId[]) => Promise<void>;
 const documentListeners = new Set<DocumentsListener>();
 const backupListeners = new Set<() => void>();
+const syncListeners = new Set<() => void>();
 
 export const onDocumentsChanged = (listener: DocumentsListener) => documentListeners.add(listener);
 
@@ -52,10 +53,17 @@ export function announceBackup(): void {
   });
 }
 
+/** Han cambiado los ajustes de Drive o los conflictos. Esta pestaña ya lo sabe. */
+export function announceSync(): void {
+  channel?.postMessage({ kind: 'sync' } satisfies Message);
+}
+
+export const onSyncChanged = (listener: () => void) => syncListeners.add(listener);
+
 channel?.addEventListener('message', ({ data }: MessageEvent<Message>) => {
   if (data.kind === 'documents') void refresh(data.ids);
   else {
-    backupListeners.forEach((listener) => {
+    (data.kind === 'sync' ? syncListeners : backupListeners).forEach((listener) => {
       listener();
     });
   }

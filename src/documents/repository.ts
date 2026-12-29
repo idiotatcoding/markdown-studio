@@ -144,16 +144,40 @@ export function withoutBase(doc: MarkdownDocument): MarkdownDocument {
   const next = { ...doc };
   delete next.baseRevision;
   delete next.baseHash;
+  delete next.baseData;
+  delete next.uploading;
   return next;
 }
 
-async function addTombstone(tx: WriteTx, doc: MarkdownDocument): Promise<void> {
+/** Versión sincronizada que cubre una lápida. */
+export interface Version {
+  revision: number;
+  hash: Sha256 | '';
+}
+
+/** Una lápida no se modifica: si ya existe la misma, se queda como está. */
+export async function addTombstone(
+  tx: WriteTx,
+  docId: DocumentId,
+  { revision, hash }: Version,
+): Promise<void> {
   const tombstones = tx.objectStore('tombstones');
-  const revision = doc.baseRevision ?? 0;
-  const hash = doc.baseHash ?? '';
-  // Una lápida no se modifica: si ya existe la misma, se queda como está.
-  if (await tombstones.getKey([doc.id, revision, hash])) return;
-  await tombstones.add({ docId: doc.id, revision, hash, purgedAt: Date.now() });
+  if (await tombstones.getKey([docId, revision, hash])) return;
+  await tombstones.add({ docId, revision, hash, purgedAt: Date.now() });
+}
+
+/** Lo que Drive puede tener de este documento: su base y, si se cortó una subida, también esa. */
+export const syncedVersions = ({ baseRevision, baseHash, uploading }: MarkdownDocument): Version[] => [
+  { revision: baseRevision ?? 0, hash: baseHash ?? '' },
+  ...(uploading ? [uploading] : []),
+];
+
+/** Elimina el documento y sus versiones. La lápida la crea quien llama, en la misma transacción. */
+export async function removeDocument(tx: WriteTx, id: DocumentId): Promise<void> {
+  await tx.objectStore('docs').delete(id);
+  const snapshots = tx.objectStore('snapshots');
+  for (const key of await snapshots.index('docId').getAllKeys(id)) await snapshots.delete(key);
+  await clearPending(tx, `doc:${id}`);
 }
 
 /**
@@ -169,36 +193,37 @@ export const purgeDocuments = (
     for (const id of ids) {
       const doc = await tx.objectStore('docs').get(id);
       if (!doc || (onlyTrashed && !doc.enPapelera)) continue;
-      await addTombstone(tx, doc);
-      await tx.objectStore('docs').delete(id);
-      const snapshots = tx.objectStore('snapshots');
-      for (const key of await snapshots.index('docId').getAllKeys(id)) await snapshots.delete(key);
-      await clearPending(tx, `doc:${id}`);
+      for (const version of syncedVersions(doc)) await addTombstone(tx, id, version);
+      await removeDocument(tx, id);
       purged.push(id);
     }
     return purged;
   });
 
 /** Conflicto de borrado, opción `Conservar`: el contenido y sus versiones pasan a un `id` nuevo. */
-export const keepDeletedDocument = (id: DocumentId): Promise<MarkdownDocument | null> => {
-  const newId = crypto.randomUUID();
-  return write(async (tx) => {
-    const doc = await tx.objectStore('docs').get(id);
-    if (!doc) return null;
-    const next: MarkdownDocument = { ...withoutBase(doc), id: newId, enPapelera: false };
-    delete next.deletedAt;
-    await addTombstone(tx, doc);
-    await tx.objectStore('docs').add(next);
-    await tx.objectStore('docs').delete(id);
-    const snapshots = tx.objectStore('snapshots');
-    for (const snapshot of await snapshots.index('docId').getAll(id)) {
-      await snapshots.put({ ...snapshot, docId: newId });
-    }
-    await clearPending(tx, `doc:${id}`);
-    await markPending(tx, `doc:${newId}`);
-    return next;
-  });
-};
+export async function moveToNewId(
+  tx: WriteTx,
+  doc: MarkdownDocument,
+  newId: DocumentId,
+): Promise<MarkdownDocument> {
+  const next: MarkdownDocument = {
+    ...withoutBase(doc),
+    id: newId,
+    enPapelera: false,
+    modificado: Date.now(),
+  };
+  delete next.deletedAt;
+  for (const version of syncedVersions(doc)) await addTombstone(tx, doc.id, version);
+  await tx.objectStore('docs').add(next);
+  await tx.objectStore('docs').delete(doc.id);
+  const snapshots = tx.objectStore('snapshots');
+  for (const snapshot of await snapshots.index('docId').getAll(doc.id)) {
+    await snapshots.put({ ...snapshot, docId: newId });
+  }
+  await clearPending(tx, `doc:${doc.id}`);
+  await markPending(tx, `doc:${newId}`);
+  return next;
+}
 
 const newestFirst = (a: Snapshot, b: Snapshot) => b.creado - a.creado;
 

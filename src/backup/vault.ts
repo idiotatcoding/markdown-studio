@@ -11,11 +11,12 @@ import {
   type WriteTx,
 } from '../storage/database';
 import { sha256 } from '../storage/hash';
+import { driveSettings, SETTINGS_KEY } from '../sync/state';
 import { COLOR_FIELDS, FONT_FIELDS, SIZE_FIELDS } from '../themes/format';
 import { announceThemes, PRESET_NAMES } from '../themes/library';
 import type { DocumentTheme, MarkdownDocument, PendingChange, Timestamp } from '../types';
 import { downloadBlob } from '../ui/download';
-import { type ParsedBackup, serializeBackup } from './format';
+import { driveBackup, type ParsedBackup, serializeBackup } from './format';
 import { parseReminder, setReminder } from './reminder';
 
 const LAST_BACKUP = 'last-backup';
@@ -23,20 +24,25 @@ const LAST_BACKUP = 'last-backup';
 /** Todos los documentos, también los de la papelera. Las versiones anteriores no se incluyen. */
 export async function createBackup(): Promise<{ text: string; at: Timestamp }> {
   await flush();
-  const { at, reminder, ...stored } = await read(async (tx) => {
+  const { at, reminder, drive, ...stored } = await read(async (tx) => {
     const at = Date.now();
-    const [documents, tombstones, assets, themes, reminder] = await Promise.all([
+    const [documents, tombstones, assets, themes, reminder, drive] = await Promise.all([
       tx.objectStore('docs').getAll(),
       tx.objectStore('tombstones').getAll(),
       tx.objectStore('assets').getAll(),
       tx.objectStore('themes').getAll(),
       tx.objectStore('meta').get('backup-reminder'),
+      tx.objectStore('meta').get(SETTINGS_KEY),
     ]);
-    return { at, documents, tombstones, assets, themes, reminder };
+    return { at, documents, tombstones, assets, themes, reminder, drive };
   });
   const text = await serializeBackup({
     ...stored,
-    settings: { preferences: getPreferences(), reminder: parseReminder(reminder?.value) },
+    settings: {
+      preferences: getPreferences(),
+      reminder: parseReminder(reminder?.value),
+      drive: driveBackup(drive?.value),
+    },
   });
   return { text, at };
 }
@@ -252,6 +258,11 @@ export async function importBackup(
     setPreferences(backup.settings.preferences);
     const { enabled, intervalDays } = backup.settings.reminder;
     await setReminder({ enabled, intervalDays });
+    const { drive } = backup.settings;
+    // Con la sincronización ya activada aquí, cambiar de cuenta o de carpeta la interrumpiría.
+    if (drive && !driveSettings.get()?.enabled) {
+      await (await import('../sync/controller')).saveSettings(drive);
+    }
   }
   announceBackup();
   return report;

@@ -3,7 +3,7 @@ import type { Timestamp } from '../types';
 /** Operaciones que se miden. */
 export type Metric = 'start' | 'render' | 'save';
 /** Fallos que se anotan. `network` incluye las partes de la aplicación que no se descargan. */
-export type Failure = 'render' | 'save' | 'storage' | 'network' | 'interface' | 'unexpected';
+export type Failure = 'render' | 'save' | 'storage' | 'network' | 'sync' | 'interface' | 'unexpected';
 
 export type LogEntry =
   | { at: Timestamp; kind: 'metric'; name: Metric; ms: number }

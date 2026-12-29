@@ -31,6 +31,7 @@ export const en: Dictionary = {
   application: 'Application',
 
   settings: 'Settings',
+  settingsAndSync: 'Settings and sync',
   backup: 'Vault backup',
   diagnostics: 'Diagnostics',
   accessibility: 'Accessibility',
@@ -57,7 +58,12 @@ export const en: Dictionary = {
   noDocuments: 'No document matches the filters.',
   clearFilters: 'Clear filters',
   searchAll: 'Search everything',
-  searchShortcut: 'Ctrl+Shift+F',
+  commands: 'Commands',
+  openDocument: 'Open document',
+  outline: 'Document outline',
+  backlinks: 'Backlinks',
+  createDocument: 'Create document',
+  panel: 'Outline and links',
 
   actionsFor: (name) => `Actions for ${name}`,
   favorite: 'Favorite',
@@ -74,6 +80,15 @@ export const en: Dictionary = {
   copyOf: (name) => `${name} (copy)`,
 
   deletionConflict: 'Deletion conflict',
+  syncConflict: 'Conflict between devices',
+  resolve: 'Resolve',
+  drive: {
+    idle: 'Drive: connected',
+    syncing: 'Drive: syncing',
+    paused: 'Drive: paused',
+    error: 'Drive: failed',
+  },
+  driveConflicts: (n) => (n === 1 ? 'Drive: 1 conflict' : `Drive: ${n} conflicts`),
   keep: 'Keep',
   acceptDeletion: 'Accept the deletion',
   downloadText: 'Download the text',
@@ -83,14 +98,16 @@ export const en: Dictionary = {
   bannerMemory:
     'This browser does not allow saving documents. The text is lost when you close the tab: download it first.',
   bannerConflict:
-    'This document was permanently deleted, but there were unsaved changes here. Choose whether to keep it.',
+    'This document was permanently deleted, but there were changes here that were not taken into account. Choose whether to keep it.',
+  bannerVersions:
+    'This document also changed on another device. It will not sync until you choose which version to keep.',
   bannerTrashed: 'This document is in the trash and cannot be edited.',
 
   conflictCopy: (name) => `${name} (conflicting copy)`,
   savedAsCopy: (name) =>
     `Another tab changed this document. Your version was saved as “${name}”.`,
   deletedWithUnsaved: 'The document was deleted in another tab. Your unsaved text is still here.',
-  deletedElsewhere: (name) => `“${name}” was deleted in another tab.`,
+  deletedElsewhere: (name) => `“${name}” was deleted in another tab or on another device.`,
   stillNotSaved: 'It still cannot be saved.',
   cannotSwitch: 'The current text could not be saved. Download it before switching documents.',
   openFailed: 'The document could not be opened.',
@@ -179,6 +196,7 @@ export const en: Dictionary = {
 
   errorEditor: 'The editor failed. Your text is still here and you can keep writing.',
   errorPreview: 'The preview failed. Your text was not affected.',
+  errorPanel: 'This panel failed. Your text was not affected.',
   errorDialog: 'This window failed. Your text was not affected.',
   retry: 'Try again',
 
@@ -188,13 +206,18 @@ export const en: Dictionary = {
   a11ySlash: 'Type / at the start of a line to insert blocks.',
   a11yArrows: 'The arrow keys change the option in the view selector.',
   a11yMenu: 'In menus, the arrow keys change the option and Enter chooses it.',
-  a11ySave: 'Ctrl+S saves right away and Ctrl+Shift+F searches all documents.',
+  a11yShortcuts: (key) =>
+    `${key('K')} opens the commands, ${key('P')} a document, ${key('O')} the outline, and ${key('Shift+F')} searches everything.`,
+  a11yViews: (key) =>
+    `${key('S')} saves now, ${key('E')} switches between editor and preview, and ${key('1')}, ${key('2')} and ${key('3')} change the view. If the browser keeps a shortcut for itself, the action is in the commands.`,
+  a11yLinks: (key) =>
+    `Type [[ to link another document. ${key('click')} opens the link; with the keyboard, it is in the commands.`,
   a11yEscape: 'Escape closes windows and the menu.',
   a11yDisplay: 'Display',
   a11yMotion: 'Transitions are turned off if your system asks for reduced motion.',
   a11yTheme: "The System theme follows your device's light or dark preference.",
 
   aboutVersion: (version) => `Version ${version}`,
-  aboutPrivacy: 'Your text never leaves this device.',
+  aboutPrivacy: 'Your text never leaves this device unless you turn on sync with your Google Drive.',
   aboutLicense: 'Free software under the MIT license.',
 };

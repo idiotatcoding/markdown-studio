@@ -1,15 +1,151 @@
-# markdown-studio
+# Markdown Studio
 
-Editor Markdown para el navegador, en desarrollo. El estado está en [PROGRESO.md](PROGRESO.md) y las decisiones en [docs/adr](docs/adr).
+Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede instalar, funciona sin conexión y no tiene servidor: los documentos se guardan en el dispositivo.
 
-Requiere Node.js 24 o posterior.
+## Qué hace
+
+- **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente y modos Focus y Typewriter.
+- **Vista previa** sincronizada con el editor: GFM, tareas, notas al pie, avisos, código, fórmulas con KaTeX y diagramas con Mermaid.
+- **Documentos** con carpetas, etiquetas, favoritos, papelera, plantillas, historial de versiones e importación de archivos `.md`.
+- **Enlaces entre documentos** con `[[Documento]]`, enlaces entrantes, índice y propiedades YAML.
+- **Búsqueda** en todos los documentos, con expresiones regulares y reemplazo.
+- **Nueve temas** de documento, editor de temas propios y tema claro u oscuro de la aplicación.
+- **Exportación** a `.md`, `.html` autocontenido y PDF.
+- **Backup** de todo en un archivo, con recordatorio.
+- **Sincronización opcional con Google Drive.**
+- Interfaz en español e inglés.
+
+## Empezar
+
+Requiere Node.js 24 o posterior; la CI usa el 26.
 
 ```sh
 npm install
-npm run dev        # desarrollo
-npm run typecheck && npm run lint && npm test
-npm run build && npm run check:size
-npm run test:e2e   # necesita el build y `npx playwright install chromium`
-npm run measure:typing  # latencia al escribir; necesita el build y Chromium
-npm run lhci       # necesita el build y Chrome
+npm run dev
 ```
+
+El modo sin conexión y la política de seguridad de contenido solo existen en el build:
+
+```sh
+npm run build
+npm run preview
+```
+
+### Publicar
+
+`dist/` es un sitio estático. Necesita:
+
+- **HTTPS.** Sin él, el navegador bloquea funciones que la aplicación necesita para guardar y para trabajar sin conexión. `localhost` es la excepción.
+- **La raíz del dominio** (`https://notas.ejemplo.com/`). En una subcarpeta no funciona.
+- **`sw.js` e `index.html` sin caché prolongada** (`Cache-Control: no-cache`), para que lleguen las versiones nuevas. Los archivos de `assets/` llevan su hash en el nombre y se pueden guardar para siempre.
+
+La política de seguridad va en el HTML. La cabecera `Content-Security-Policy: frame-ancestors 'none'`, que impide mostrar la aplicación dentro de otra página, solo se puede enviar desde el servidor.
+
+Los datos pertenecen al dominio: si lo cambias, exporta antes un backup e impórtalo en el nuevo.
+
+## Atajos
+
+En macOS, `Cmd` sustituye a `Ctrl`. Si el navegador se queda un atajo, como suele ocurrir con `Ctrl+1` en una pestaña normal, la acción está en la paleta de comandos.
+
+| Atajo | Acción |
+| --- | --- |
+| `Ctrl+K` | Paleta de comandos |
+| `Ctrl+P` | Abrir un documento |
+| `Ctrl+O` | Índice del documento |
+| `Ctrl+Shift+F` | Buscar en todos los documentos |
+| `Ctrl+F` | Buscar y reemplazar en el documento |
+| `Ctrl+S` | Guardar ya |
+| `Ctrl+E` | Alternar editor y vista previa |
+| `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Editor, vista previa y dividido |
+| `Ctrl+Z`, `Ctrl+Shift+Z` | Deshacer y rehacer |
+| `Tab`, `Shift+Tab` | Cambiar la sangría |
+| `Esc` y después `Tab` | Salir del editor con el teclado |
+| `/` al principio de una línea | Insertar un bloque |
+| `[[` | Enlazar otro documento |
+| `Ctrl+clic` en un enlace `[[...]]` | Abrirlo |
+
+## Dónde están los datos
+
+Los documentos, las imágenes y los temas propios se guardan en IndexedDB, y las preferencias en `localStorage`, en el navegador donde escribes. Si borras los datos del sitio, se pierden: haz backups o activa la sincronización.
+
+- **El backup** incluye documentos, imágenes, temas propios, ajustes y registro de borrados. No incluye el historial de versiones ni va cifrado. Al importarlo no se sobrescribe ni se elimina nada.
+- **Borrar un documento de la papelera** es definitivo. Queda una marca sin nombre ni contenido, que evita que otro dispositivo o un backup antiguo lo devuelva sin avisar.
+- **La aplicación no envía datos a nadie**, salvo a tu Google Drive si lo activas. Si un documento contiene imágenes de internet, el navegador las pide a su servidor al mostrarlas.
+- **Diagnóstico** muestra el espacio usado y los fallos. Su archivo no contiene textos ni nombres de documentos.
+
+## Google Drive
+
+Cada instalación usa su propio identificador de cliente de OAuth. No es un secreto y se escribe en la aplicación, no en el código.
+
+1. Crea un proyecto en la [consola de Google Cloud](https://console.cloud.google.com/).
+2. Habilita Google Drive API.
+3. Configura la pantalla de consentimiento para usuarios externos y añade tu cuenta como usuario de prueba.
+4. Crea un cliente de tipo «Aplicación web» y añade el origen donde abres la aplicación, por ejemplo `https://notas.ejemplo.com`. Para probar en local, añade `http://localhost:5173` (`npm run dev`) o `http://localhost:4173` (`npm run preview`).
+5. En `Ajustes y sincronización`, activa la sincronización, pega el identificador, guarda y pulsa `Conectar con Google`.
+
+Ten en cuenta que:
+
+- El permiso (`drive.file`) solo alcanza a los archivos que crea la aplicación. Los que añadas a mano a la carpeta no aparecen.
+- Google lo concede durante cerca de una hora. Al caducar, la sincronización se detiene hasta que vuelvas a conectar.
+- Si un documento cambia en dos dispositivos, la aplicación pregunta y conserva los dos textos mientras tanto.
+- Las imágenes y los temas propios no se sincronizan.
+
+## Desarrollo
+
+| Comando | Qué hace |
+| --- | --- |
+| `npm run typecheck` | Comprueba los tipos |
+| `npm run lint` | ESLint, sin avisos permitidos |
+| `npm test` | Pruebas unitarias y de componentes |
+| `npm run build` | Genera `dist/` |
+| `npm run check:size` | Límites de tamaño: 250 KB iniciales y 900 KB en total, con gzip |
+| `npm run check:emojis` | Comprueba que no haya emojis |
+| `npm run test:e2e` | Playwright en escritorio, tablet y móvil |
+| `npm run lhci`, `npm run lhci:desktop` | Umbrales de Lighthouse en móvil y escritorio |
+| `npm run measure:typing` | Latencia al escribir con 100 KB y CPU 4x |
+
+`check:size`, `test:e2e`, `lhci` y `measure:typing` necesitan el build. Playwright y la medición de latencia necesitan `npx playwright install chromium`, y Lighthouse, Chrome.
+
+### Estructura
+
+```text
+src/
+  editor/       CodeMirror, comandos, pegado y modos
+  renderer/     Markdown a HTML en un worker, y saneado
+  preview/      vista previa, tareas, scroll sincronizado
+  documents/    modelo, guardado, papelera, versiones e importación
+  storage/      IndexedDB, imágenes y SHA-256
+  sync/         Google Drive: plan, motor, conflictos y acceso
+  navigation/   paleta, apertura rápida, índice y enlaces
+  frontmatter/  propiedades YAML
+  search/       búsqueda global en un worker
+  themes/       temas de documento
+  export/       .md, .html y PDF
+  backup/       backup y recordatorio
+  pwa/          actualización y "Abrir con"
+  shell/        cabecera, barras y ventanas
+  state/        borrador, preferencias y registro
+  i18n/         textos en español e inglés
+e2e/            pruebas de navegador
+docs/adr/       decisiones y mediciones de cada fase
+```
+
+Reglas que conviene conocer antes de cambiar algo:
+
+- El HTML solo entra en la página por `src/renderer/SafeHtml.tsx`, ya saneado. ESLint rechaza `dangerouslySetInnerHTML` en cualquier otro sitio.
+- El texto que se escribe vive en `src/state/draft.ts`, fuera de React: si falla una parte de la interfaz, no se pierde.
+- Un documento y su marca de borrado cambian siempre en la misma transacción de IndexedDB.
+- Lo que no hace falta para empezar a escribir se descarga al usarlo.
+
+El motivo de cada decisión está en [docs/adr](docs/adr), y el estado del proyecto y sus límites, en [PROGRESO.md](PROGRESO.md).
+
+## Límites conocidos
+
+- El acceso real a Google Drive y el uso en Firefox, Safari y móviles reales no están verificados. Las pruebas usan Chromium y un Google simulado.
+- "Abrir con" depende del navegador y trabaja sobre una copia: no cambia el archivo original.
+- La cabecera y el número de página del PDF dependen del navegador.
+- Renombrar un documento no actualiza los enlaces `[[...]]` que llevan a él.
+
+## Licencia
+
+[MIT](LICENSE)

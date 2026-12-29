@@ -1,13 +1,14 @@
 import createMarkdownIt, { type StateCore, type Token } from 'markdown-it';
 import footnote from 'markdown-it-footnote';
-import type { CalloutKind, RenderedBlock, RenderLabels } from '../types';
+import type { CalloutKind, Heading, RenderedBlock, RenderLabels, WikiLink } from '../types';
 import { math } from './math';
+import { wikiLinks, type WikiToken } from './wikiLinks';
 
 interface RenderEnv {
   labels: RenderLabels;
 }
 
-const md = createMarkdownIt({ html: true, linkify: true }).use(footnote).use(math);
+const md = createMarkdownIt({ html: true, linkify: true }).use(footnote).use(math).use(wikiLinks);
 const { escapeHtml } = md.utils;
 
 // GFM enlaza `www.` y direcciones completas, pero no `README.md` ni otros nombres con punto.
@@ -30,7 +31,7 @@ const plainText = (inline: Token): string =>
     .join('')
     .trim();
 
-/** Frontmatter al principio del documento: no se muestra. Su panel es de la Fase 6. */
+/** Frontmatter al principio del documento: no se muestra. Se edita en su panel. */
 md.block.ruler.before('hr', 'frontmatter', (state, startLine, endLine, silent) => {
   const text = (line: number) => state.src.slice(state.bMarks[line], state.eMarks[line]).trimEnd();
   if (startLine !== 0 || state.blkIndent !== 0 || text(0) !== '---') return false;
@@ -207,4 +208,51 @@ export function renderMarkdown(markdown: string, labels: RenderLabels): Rendered
     blocks.push({ unsafeHtml: md.renderer.render(group, md.options, context), line });
   });
   return blocks;
+}
+
+/* Consultas */
+
+/** Encabezados del documento. Lo que está en código, comentarios o frontmatter no cuenta. */
+export function findHeadings(markdown: string): Heading[] {
+  const tokens = md.parse(markdown, {});
+  return tokens.flatMap((token, index) => {
+    if (token.type !== 'heading_open' || !token.map) return [];
+    const inline = tokens[index + 1];
+    return [
+      {
+        level: Number(token.tag.slice(1)),
+        text: inline ? plainText(inline) : '',
+        line: token.map[0],
+        slug: String(token.attrGet('id') ?? ''),
+      },
+    ];
+  });
+}
+
+/** Enlaces a otros documentos, con su posición. Lo que está en código no cuenta. */
+export function findWikiLinks(markdown: string): WikiLink[] {
+  if (!markdown.includes('[[')) return [];
+  const starts = [0];
+  for (let at = markdown.indexOf('\n'); at !== -1; at = markdown.indexOf('\n', at + 1)) {
+    starts.push(at + 1);
+  }
+  const links: WikiLink[] = [];
+  /** Las celdas de una tabla no dicen en qué línea están: vale la de su fila. */
+  let line = 0;
+  let searched = 0;
+  for (const token of md.parse(markdown, {})) {
+    if (token.map && token.nesting >= 0) [line] = token.map;
+    for (const child of token.children ?? []) {
+      if (child.type !== 'wikilink') continue;
+      const { target, source } = child.meta as WikiToken;
+      const from = markdown.indexOf(`[[${source}`, Math.max(searched, starts[line] ?? 0));
+      if (from === -1) continue;
+      const to = markdown.indexOf(']]', from) + 2;
+      searched = to;
+      const start = markdown.lastIndexOf('\n', from) + 1;
+      const end = markdown.indexOf('\n', from);
+      links.push({ target, from, to, context: markdown.slice(start, end === -1 ? undefined : end).trim() });
+    }
+  }
+  return links;
 }

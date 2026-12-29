@@ -7,6 +7,25 @@ export interface RenderLabels {
   footnoteBack: string;
 }
 
+export interface Heading {
+  level: number;
+  text: string;
+  /** Desde 0. */
+  line: number;
+  /** `id` del encabezado en la vista previa, sin prefijo. */
+  slug: string;
+}
+
+/** Un `[[enlace]]` a otro documento. */
+export interface WikiLink {
+  target: string;
+  /** Posición en el texto, corchetes incluidos. */
+  from: number;
+  to: number;
+  /** La línea en la que está. */
+  context: string;
+}
+
 /** El token crece en cada petición; el hilo principal descarta respuestas con otro token. */
 export interface RenderRequest {
   token: number;
@@ -24,3 +43,15 @@ export interface RenderedBlock {
 
 export type RenderResponse =
   { token: number; ok: true; blocks: RenderedBlock[] } | { token: number; ok: false };
+
+/** Consultas sueltas al mismo worker: no producen HTML. */
+export type AnalysisJob =
+  | { kind: 'headings'; markdown: string }
+  | { kind: 'links'; texts: string[] };
+
+export type AnalysisRequest = AnalysisJob & { token: number };
+
+export type AnalysisResponse =
+  | { token: number; ok: true; headings: Heading[] }
+  | { token: number; ok: true; links: WikiLink[][] }
+  | { token: number; ok: false };

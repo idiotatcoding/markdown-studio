@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { en } from '../i18n/en';
 import { es } from '../i18n/es';
+import { navigationDictionaries } from '../i18n/navigation';
+import { studioDictionaries } from '../i18n/studio';
+import { syncDictionaries } from '../i18n/sync';
 import { vaultDictionaries } from '../i18n/vault';
+import { shortcut } from '../navigation/shortcuts';
 import {
   draftLength,
   getDraftText,
@@ -21,6 +25,7 @@ describe('preferencias', () => {
       locale: 'es',
       viewMode: 'split',
       sidebarOpen: true,
+      panelOpen: false,
       focusMode: false,
       typewriterMode: false,
     });
@@ -95,12 +100,18 @@ describe('estadísticas', () => {
 });
 
 describe('diccionarios', () => {
-  it('tienen las mismas claves y ningún texto vacío', () => {
-    expect(Object.keys(en).sort()).toEqual(Object.keys(es).sort());
-    const vault = vaultDictionaries;
-    expect(Object.keys(vault.en).sort()).toEqual(Object.keys(vault.es).sort());
-    for (const value of [es, en, vault.es, vault.en].flatMap((all) => Object.values<unknown>(all))) {
-      expect(typeof value === 'function' ? (value as (...args: unknown[]) => string)('a', 1) : value).not.toBe('');
+  it.each([
+    ['inicial', { es, en }],
+    ['bóveda', vaultDictionaries],
+    ['estudio', studioDictionaries],
+    ['sincronización', syncDictionaries],
+    ['navegación', navigationDictionaries],
+  ])('%s: tienen las mismas claves y ningún texto vacío', (_name, all) => {
+    expect(Object.keys(all.en).sort()).toEqual(Object.keys(all.es).sort());
+    for (const [name, value] of [all.es, all.en].flatMap((texts) => Object.entries<unknown>(texts))) {
+      // Los atajos reciben cómo se escriben en este sistema.
+      const input = /^a11y/.test(name) ? shortcut : name === 'removedElsewhere' ? ['a'] : 'a';
+      expect(typeof value === 'function' ? (value as (...args: unknown[]) => string)(input, 1) : value).not.toBe('');
     }
   });
 });

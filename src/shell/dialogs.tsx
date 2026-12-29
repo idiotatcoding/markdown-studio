@@ -3,13 +3,16 @@ import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
 import { type ComponentType } from 'react';
 import { closeDialog, type DialogRequest } from '../state/dialog';
+import { shortcut } from '../navigation/shortcuts';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { lazyComponent } from '../ui/lazy';
 import { LocaleSelect, ThemeSelect } from './PreferenceSelects';
 
 const ReminderSettings = lazyComponent(() => import('../backup/ReminderSettings'));
+const ConflictDialog = lazyComponent(() => import('../sync/ConflictDialog'));
 const DocumentForms = lazyComponent(() => import('../documents/DocumentForms'));
 const HistoryDialog = lazyComponent(() => import('../documents/HistoryDialog'));
+const SyncSettings = lazyComponent(() => import('../sync/SyncSettings'));
 const ImportReportView = lazyComponent(() => import('../documents/ImportReportView'));
 
 function SettingsContent() {
@@ -26,6 +29,9 @@ function SettingsContent() {
       <ErrorBoundary fallback={() => null}>
         <ReminderSettings />
       </ErrorBoundary>
+      <ErrorBoundary fallback={() => null}>
+        <SyncSettings />
+      </ErrorBoundary>
     </>
   );
 }
@@ -41,7 +47,9 @@ function AccessibilityContent() {
         <li>{t.a11ySlash}</li>
         <li>{t.a11yArrows}</li>
         <li>{t.a11yMenu}</li>
-        <li>{t.a11ySave}</li>
+        <li>{t.a11yShortcuts(shortcut)}</li>
+        <li>{t.a11yViews(shortcut)}</li>
+        <li>{t.a11yLinks(shortcut)}</li>
         <li>{t.a11yEscape}</li>
       </ul>
       <h3>{t.a11yDisplay}</h3>
@@ -73,6 +81,10 @@ const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
   diagnostics: lazyComponent(() => import('./DiagnosticsDialog')),
   themes: lazyComponent(() => import('../themes/ThemeEditor')),
   export: lazyComponent(() => import('../export/ExportDialog')),
+  commands: lazyComponent(() => import('../navigation/CommandPicker')),
+  documents: lazyComponent(() => import('../navigation/DocumentPicker')),
+  headings: lazyComponent(() => import('../navigation/HeadingPicker')),
+  backlinks: lazyComponent(() => import('../navigation/Backlinks')),
 };
 
 const ALERTS: readonly DialogRequest['name'][] = [
@@ -81,10 +93,12 @@ const ALERTS: readonly DialogRequest['name'][] = [
   'acceptDeletion',
   'deleteTheme',
 ];
-const WIDE: readonly DialogRequest['name'][] = ['search', 'history', 'themes'];
+const PICKERS: readonly DialogRequest['name'][] = ['commands', 'documents', 'headings'];
+const WIDE: readonly DialogRequest['name'][] = ['search', 'history', 'themes', 'conflict'];
 
 function Content({ request }: { request: DialogRequest }) {
   if (request.name === 'history') return <HistoryDialog docId={request.docId} />;
+  if (request.name === 'conflict') return <ConflictDialog docId={request.docId} />;
   if (request.name === 'importReport') return <ImportReportView report={request.report} />;
   const Page = PAGES[request.name];
   return Page ? <Page /> : <DocumentForms request={request} />;
@@ -102,12 +116,18 @@ export function AppDialog({ request }: { request: DialogRequest }) {
     diagnostics: t.diagnostics,
     themes: t.customizeTheme,
     export: t.export,
+    commands: t.commands,
+    documents: t.openDocument,
+    headings: t.outline,
+    backlinks: t.backlinks,
+    createLinked: t.createDocument,
     rename: t.rename,
     move: t.move,
     tags: t.tags,
     history: t.history,
     purge: t.deleteForever,
     acceptDeletion: t.acceptDeletion,
+    conflict: t.syncConflict,
     emptyTrash: t.emptyTrash,
     deleteTheme: t.deleteTheme,
     importReport: t.importReport,
@@ -115,7 +135,7 @@ export function AppDialog({ request }: { request: DialogRequest }) {
   return (
     <Dialog
       title={titles[name]}
-      variant={WIDE.includes(name) ? 'wide' : 'modal'}
+      variant={PICKERS.includes(name) ? 'picker' : WIDE.includes(name) ? 'wide' : 'modal'}
       alert={ALERTS.includes(name)}
       onClose={closeDialog}
     >

@@ -2,6 +2,12 @@ import type { Sha256, Timestamp } from './common';
 
 export type DocumentId = string;
 
+/** Datos que viajan con el texto al sincronizar. */
+export type SyncedData = Pick<
+  MarkdownDocument,
+  'nombre' | 'temaId' | 'carpeta' | 'etiquetas' | 'favorito' | 'enPapelera' | 'deletedAt'
+>;
+
 /** Documento persistido. El borrado definitivo no se guarda aquí, sino en una lápida (`Tombstone`). */
 export interface MarkdownDocument {
   id: DocumentId;
@@ -18,6 +24,10 @@ export interface MarkdownDocument {
   baseRevision?: number;
   /** `contentHash` de esa revisión. */
   baseHash?: Sha256;
+  /** Datos de esa revisión: permiten saber qué ha cambiado aquí y qué en otro dispositivo. */
+  baseData?: SyncedData;
+  /** Versión que se está subiendo. Si se corta la conexión, puede haber llegado o no. */
+  uploading?: { revision: number; hash: Sha256; data: SyncedData };
   contentHash: Sha256;
   frontmatter?: Record<string, unknown>;
   creado: Timestamp;

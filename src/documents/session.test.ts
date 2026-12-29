@@ -3,15 +3,28 @@ import { clearDatabase, contentOf, seed } from '../test/database';
 import type { MarkdownDocument } from '../types';
 import { getAllDocuments, getDocument, getTombstonedIds } from './repository';
 
+const Channel = BroadcastChannel;
+
 /** Cada pestaña es una copia independiente de los módulos sobre la misma base de datos. */
 async function openTab() {
   vi.resetModules();
-  const [session, draft, actions, library, notice] = await Promise.all([
+  const channels: BroadcastChannel[] = [];
+  vi.stubGlobal(
+    'BroadcastChannel',
+    class extends Channel {
+      constructor(name: string) {
+        super(name);
+        channels.push(this);
+      }
+    },
+  );
+  const [session, draft, actions, library, notice, changes] = await Promise.all([
     import('./session'),
     import('../state/draft'),
     import('./actions'),
     import('./library'),
     import('../state/notice'),
+    import('./changes'),
   ]);
   const stop = session.listenToPage();
   await session.startSession();
@@ -22,16 +35,22 @@ async function openTab() {
     library: library.library,
     notice: notice.getNotice,
     doc: () => session.session.get().doc,
-    close: () => {
+    /** Una pestaña cerrada ya no hace nada: si no, escribiría en los datos de la prueba siguiente. */
+    close: async () => {
       stop();
-      draft.markDraftSaved(draft.getDraftText()); // Ya no guarda nada más.
+      channels.forEach((channel) => {
+        channel.close();
+      });
+      draft.markDraftSaved(draft.getDraftText());
+      await session.flush();
+      await changes.refreshDocuments([]); // Va en cola: espera a lo que estuviera en marcha.
     },
   };
   tabs.push(tab);
   return tab;
 }
 
-let tabs: { close: () => void }[] = [];
+let tabs: { close: () => Promise<void> }[] = [];
 const journals = () => Object.keys(localStorage).filter((key) => key.includes(':unsaved:'));
 
 beforeEach(async () => {
@@ -39,12 +58,11 @@ beforeEach(async () => {
   sessionStorage.clear();
 });
 
-afterEach(() => {
-  tabs.forEach((tab) => {
-    tab.close();
-  });
-  tabs = [];
+afterEach(async () => {
   vi.useRealTimers();
+  for (const tab of tabs) await tab.close();
+  tabs = [];
+  vi.unstubAllGlobals();
 });
 
 describe('primer uso', () => {
@@ -146,7 +164,7 @@ describe('cierre', () => {
       expect(tab.saveState.get().kind).toBe('error');
     });
     abrupt.mockRestore();
-    tab.close();
+    await tab.close();
     expect(await contentOf(doc)).toBe('texto');
     expect(journals()).toHaveLength(1);
 

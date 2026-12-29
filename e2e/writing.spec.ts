@@ -38,37 +38,61 @@ test('se escribe viendo el formato, y las marcas salen donde está el cursor', a
     page,
     '# Compra\n\nComprar **pan** y [leche](https://example.com)\n\n- [ ] ir a la tienda\n\n> [!NOTE]\n> cierra a las 8\n\nfin',
   );
+  console.log('PASO 1', new Date().toISOString().slice(17, 23));
   await formatButton(page).click();
+  console.log('PASO 2', new Date().toISOString().slice(17, 23));
   await expect(formatButton(page)).toHaveAttribute('aria-pressed', 'true');
+  console.log('PASO 3', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Comprar')).toHaveText('Comprar pan y leche');
+  console.log('PASO 4', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Compra').first()).toHaveText('Compra');
+  console.log('PASO 5', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Nota')).toBeVisible();
+  console.log('PASO 6', new Date().toISOString().slice(17, 23));
   for (const colorScheme of ['light', 'dark'] as const) {
     // Sin transiciones: a medias, los colores no son los de ningún tema.
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+  console.log('PASO 7', new Date().toISOString().slice(17, 23));
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+  console.log('PASO 8', new Date().toISOString().slice(17, 23));
     await expectAccessible(page);
+  console.log('PASO 9', new Date().toISOString().slice(17, 23));
   }
 
   await line(page, 'Compra').first().click();
+  console.log('PASO 10', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Compra').first()).toHaveText('# Compra');
+  console.log('PASO 11', new Date().toISOString().slice(17, 23));
   await page.keyboard.press('End');
+  console.log('PASO 12', new Date().toISOString().slice(17, 23));
   await page.keyboard.type(' semanal');
+  console.log('PASO 13', new Date().toISOString().slice(17, 23));
   await line(page, 'fin').click();
+  console.log('PASO 14', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Compra').first()).toHaveText('Compra semanal');
+  console.log('PASO 15', new Date().toISOString().slice(17, 23));
 
   // Marcar una tarea no mueve el cursor ni enseña sus marcas.
   await editor(page).getByRole('checkbox', { name: 'ir a la tienda' }).click();
+  console.log('PASO 16', new Date().toISOString().slice(17, 23));
   await expect(editor(page).getByRole('checkbox', { name: 'ir a la tienda' })).toBeChecked();
+  console.log('PASO 17', new Date().toISOString().slice(17, 23));
 
   // Al recargar, sigue activado y no se ve antes el texto sin formato.
   await pressMod(page, 's');
+  console.log('PASO 18', new Date().toISOString().slice(17, 23));
   await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
+  console.log('PASO 19', new Date().toISOString().slice(17, 23));
   await page.reload();
+  console.log('PASO 20', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Comprar')).toHaveText('Comprar pan y leche');
+  console.log('PASO 21', new Date().toISOString().slice(17, 23));
   await formatButton(page).click();
+  console.log('PASO 22', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Comprar')).toHaveText('Comprar **pan** y [leche](https://example.com)');
+  console.log('PASO 23', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'ir a la tienda')).toHaveText('- [x] ir a la tienda');
+  console.log('PASO 24', new Date().toISOString().slice(17, 23));
 });
 
 test('con el formato a la vista se dibujan imágenes, fórmulas y diagramas', async ({ page }) => {

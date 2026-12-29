@@ -22,7 +22,7 @@ import { parseReminder, setReminder } from './reminder';
 const LAST_BACKUP = 'last-backup';
 
 /** Todos los documentos, también los de la papelera. Las versiones anteriores no se incluyen. */
-export async function createBackup(): Promise<{ text: string; at: Timestamp }> {
+export async function createBackup(): Promise<{ file: Blob; at: Timestamp }> {
   await flush();
   const { at, reminder, drive, ...stored } = await read(async (tx) => {
     const at = Date.now();
@@ -36,7 +36,7 @@ export async function createBackup(): Promise<{ text: string; at: Timestamp }> {
     ]);
     return { at, documents, tombstones, assets, themes, reminder, drive };
   });
-  const text = await serializeBackup({
+  const file = await serializeBackup({
     ...stored,
     settings: {
       preferences: getPreferences(),
@@ -44,7 +44,7 @@ export async function createBackup(): Promise<{ text: string; at: Timestamp }> {
       drive: driveBackup(drive?.value),
     },
   });
-  return { text, at };
+  return { file, at };
 }
 
 /** Lo cambiado después de leer los datos sigue pendiente. */
@@ -68,9 +68,9 @@ export const getLastBackup = (): Promise<Timestamp | null> =>
   });
 
 export async function downloadBackup(): Promise<void> {
-  const { text, at } = await createBackup();
+  const { file, at } = await createBackup();
   const date = new Date(at).toLocaleString('sv').replace(/[ :]/g, '-');
-  downloadBlob(new Blob([text], { type: 'application/json' }), `markdown-studio-${date}.json`);
+  downloadBlob(file, `markdown-studio-${date}.json`);
   await markBackedUp(at);
 }
 

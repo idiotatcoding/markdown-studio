@@ -11,7 +11,9 @@ const IDENTITY = `window.google = { accounts: { oauth2: {
     requestAccessToken: () => setTimeout(() => config.callback({ access_token: 'prueba', expires_in: 3600 }), 0),
   }),
   hasGrantedAllScopes: () => true,
-  revoke: (token, done) => done(),
+  // Como el script real: hace la petición y, si algo la impide, avisa con successful: false.
+  revoke: (token, done) => fetch('https://oauth2.googleapis.com/revoke?token=' + token, { method: 'POST' })
+    .then(({ ok }) => done({ successful: ok }), () => done({ successful: false })),
 } } };`;
 const CLIENT_ID = '123-abc.apps.googleusercontent.com';
 
@@ -28,6 +30,7 @@ interface File {
 /** Lo que la aplicación usa de Drive. */
 class DriveServer {
   files = new Map<string, File>();
+  revoked: string[] = [];
   private count = 0;
 
   private view({ content, ...file }: File) {
@@ -128,6 +131,10 @@ async function device(browser: Browser, drive: DriveServer): Promise<Page> {
     route.fulfill({ contentType: 'text/javascript', body: IDENTITY }),
   );
   await context.route('https://www.googleapis.com/**', drive.handle);
+  await context.route('https://oauth2.googleapis.com/revoke?*', (route) => {
+    drive.revoked.push(new URL(route.request().url()).searchParams.get('token') ?? '');
+    return route.fulfill({ json: {}, headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
   const page = await context.newPage();
   page.on('console', (message) => {
     const text = message.text();
@@ -237,7 +244,8 @@ test('al desactivarla se retira el permiso y los documentos siguen', async ({ br
   await write(page, 'texto');
   await connect(page);
   await dialog(page).getByRole('button', { name: 'Desconectar' }).click();
-  await expect(dialog(page).getByText(/^Desconectado/)).toBeVisible();
+  await expect(dialog(page).getByText('Desconectado. Tus documentos siguen aquí y en Drive.')).toBeVisible();
+  expect(drive.revoked).toEqual(['prueba']);
   await expect(dialog(page).getByRole('checkbox', { name: 'Activar la sincronización' })).not.toBeChecked();
   await page.keyboard.press('Escape');
   await expect(editor(page)).toHaveText('texto');

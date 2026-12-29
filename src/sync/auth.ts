@@ -24,7 +24,7 @@ interface GoogleIdentity {
     error_callback: (error: { type: string }) => void;
   }) => { requestAccessToken: (options: { prompt: string }) => void };
   hasGrantedAllScopes: (response: TokenResponse, scope: string) => boolean;
-  revoke: (token: string, done: () => void) => void;
+  revoke: (token: string, done: (response: { successful: boolean }) => void) => void;
 }
 
 const identity = (): GoogleIdentity | undefined =>
@@ -131,20 +131,23 @@ export async function connect(clientId: string, first: boolean): Promise<Connect
   });
 }
 
-/** Retira el permiso en Google. Si no se puede, el token caduca solo en menos de una hora. */
+/**
+ * Retira el permiso en Google y devuelve si lo ha confirmado. Hace falta un token válido: sin él, el
+ * permiso sigue en la cuenta aunque ya no se pueda usar desde aquí.
+ */
 export async function revoke(clientId: string): Promise<boolean> {
   const token = readToken(clientId);
   forgetToken();
-  if (!token) return true;
+  if (!token) return false;
   try {
     const google = await loadIdentity();
     return await new Promise((resolve) => {
       const timer = setTimeout(() => {
         resolve(false);
       }, 10_000);
-      google.revoke(token.value, () => {
+      google.revoke(token.value, ({ successful }) => {
         clearTimeout(timer);
-        resolve(true);
+        resolve(successful);
       });
     });
   } catch {

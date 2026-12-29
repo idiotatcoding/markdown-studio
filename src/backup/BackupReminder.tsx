@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { attempt } from '../documents/actions';
 import { onBackupChanged } from '../documents/changes';
+import { saveState } from '../documents/session';
 import { useVaultI18n } from '../i18n/vault';
 import { DAY, getReminder, isReminderDue, oldestPendingChange, setReminder } from './reminder';
+import { dismissSafariNotice, safariNoticePending } from './safari';
 import { downloadBackup } from './vault';
 
 const CHECK_EVERY = 10 * 60 * 1000;
@@ -10,6 +12,7 @@ const CHECK_EVERY = 10 * 60 * 1000;
 export default function BackupReminder() {
   const v = useVaultI18n();
   const [due, setDue] = useState(false);
+  const [safari, setSafari] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -33,9 +36,41 @@ export default function BackupReminder() {
     };
   }, []);
 
+  // Con el primer texto guardado: antes no hay nada que perder.
+  const saved = saveState.use();
+  useEffect(() => {
+    if (saved.kind !== 'saved' || !safariNoticePending()) return;
+    oldestPendingChange().then(
+      (oldest) => {
+        if (oldest !== null) setSafari(true);
+      },
+      () => undefined, // Se vuelve a comprobar al guardar.
+    );
+  }, [saved]);
+
+  const closeSafari = () => {
+    dismissSafariNotice();
+    setSafari(false);
+  };
+
   return (
     <div className="notice-region" role="status">
-      {due && (
+      {safari && (
+        <div className="notice reminder">
+          <p>{v.safariNotice}</p>
+          <button
+            type="button"
+            className="button"
+            onClick={() => void attempt(() => downloadBackup().then(closeSafari))}
+          >
+            {v.backupNow}
+          </button>
+          <button type="button" className="button" onClick={closeSafari}>
+            {v.understood}
+          </button>
+        </div>
+      )}
+      {due && !safari && (
         <div className="notice reminder">
           <p>{v.reminder}</p>
           <button type="button" className="button" onClick={() => void attempt(downloadBackup)}>

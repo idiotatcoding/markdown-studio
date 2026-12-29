@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { version } from '../../package.json';
+import { safariMayDelete } from '../backup/safari';
 import { useI18n } from '../i18n';
 import { useVaultI18n } from '../i18n/vault';
 import { type LogEntry, type Metric, readLog } from '../state/log';
@@ -112,6 +113,7 @@ export default function DiagnosticsDialog() {
         ))}
       </dl>
       <p className="hint">{persisted ? v.protectedHint : v.unprotectedHint}</p>
+      {safariMayDelete() && <p className="hint">{v.safariNotice}</p>}
       {persisted === false && (
         <button
           type="button"

@@ -221,6 +221,45 @@ test('la búsqueda global abre el resultado seleccionado y no se bloquea', async
   await expect(page.locator('.cm-activeLine')).toContainText('hilo ');
 });
 
+test('seleccionar texto y soltar fuera no cierra la ventana; pulsar fuera sí', async ({ page }) => {
+  await openMenu(page);
+  await action(page, 'Bienvenida', 'Renombrar');
+  const dialog = page.getByRole('dialog', { name: 'Renombrar' });
+  const field = dialog.getByRole('textbox');
+  await field.fill('Nombre nuevo');
+  const box = await field.boundingBox();
+  if (!box) throw new Error('Sin campo');
+  await page.mouse.move(box.x + 60, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(2, 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(field).toHaveValue('Nombre nuevo');
+  await page.mouse.click(2, 2);
+  await expect(dialog).toHaveCount(0);
+});
+
+test('avisa en Safari de que puede borrar los documentos', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'vendor', { value: 'Apple Computer, Inc.' });
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+    });
+  });
+  await page.reload();
+  const notice = page.getByText(/Safari puede borrar tus documentos/);
+  await expect(editor(page)).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await write(page, 'algo que perder');
+  await expect(notice).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(violations).toEqual([]);
+  await page.getByRole('button', { name: 'Entendido' }).click();
+  await expect(notice).toHaveCount(0);
+  await page.reload();
+  await expect(editor(page)).toContainText('algo que perder');
+  await expect(notice).toHaveCount(0);
+});
+
 test('el backup recupera documentos e imágenes en otro dispositivo', async ({ page, browser }) => {
   await write(page, 'foto: ');
   await editor(page).evaluate(async (element) => {

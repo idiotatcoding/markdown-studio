@@ -186,9 +186,9 @@ export async function createDevice(drive: FakeDrive) {
         text,
       });
     },
-    backup: async () => (await vault.createBackup()).text,
-    async restore(text: string) {
-      const backup = await format.parseBackup(text);
+    backup: async () => (await vault.createBackup()).file,
+    async restore(file: Blob) {
+      const backup = await format.parseBackup(file);
       if (typeof backup === 'string') throw new Error(backup);
       return vault.importBackup(backup, {
         settings: false,

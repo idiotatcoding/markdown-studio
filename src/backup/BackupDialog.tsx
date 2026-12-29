@@ -74,14 +74,7 @@ export default function BackupDialog() {
       setReport(null);
       setBackup(null);
       setError(null);
-      let text: string;
-      try {
-        text = await file.text();
-      } catch {
-        setError('unreadable-file');
-        return;
-      }
-      const parsed = await parseBackup(text);
+      const parsed = await parseBackup(file).catch(() => 'unreadable-file' as const);
       if (typeof parsed === 'string') setError(parsed);
       else setBackup(parsed);
     });

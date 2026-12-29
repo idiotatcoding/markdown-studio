@@ -122,6 +122,9 @@ const es = {
 
   reminder: 'Tienes cambios sin respaldar. Un backup los protege si se borran los datos del navegador.',
   backupNow: 'Respaldar ahora',
+  safariNotice:
+    'Safari puede borrar tus documentos si pasas siete días usándolo sin abrir esta página. Haz backups o activa Google Drive. Añadirla a la pantalla de inicio también lo evita, pero ahí empieza vacía: descarga antes un backup e impórtalo en ella.',
+  understood: 'Entendido',
   snooze: 'Posponer 1 día',
   reminderEnabled: 'Recordar el backup',
   reminderInterval: 'Con cambios sin respaldar desde hace',
@@ -306,6 +309,9 @@ const en: VaultDictionary = {
 
   reminder: 'You have changes without a backup. A backup protects them if the browser data is cleared.',
   backupNow: 'Back up now',
+  safariNotice:
+    'Safari can delete your documents if you use it for seven days without opening this page. Make backups or turn on Google Drive. Adding it to the Home Screen also prevents this, but it starts empty there: download a backup first and import it.',
+  understood: 'Got it',
   snooze: 'Snooze 1 day',
   reminderEnabled: 'Remind me to back up',
   reminderInterval: 'When changes have had no backup for',

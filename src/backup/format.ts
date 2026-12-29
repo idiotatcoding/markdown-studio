@@ -1,5 +1,5 @@
 import { parsePreferences } from '../state/preferences';
-import { toBase64 } from '../storage/base64';
+import { fromBase64, toBase64 } from '../storage/base64';
 import { sha256 } from '../storage/hash';
 import {
   type Asset,
@@ -8,7 +8,6 @@ import {
   type MarkdownDocument,
   type DriveSettings,
   type Preferences,
-  SCHEMA_VERSION,
   type Tombstone,
 } from '../types';
 import { isSupportedImage, MAX_ASSET_BYTES } from '../storage/assets';
@@ -18,8 +17,11 @@ import { PRESET_NAMES } from '../themes/library';
 import { parseReminder } from './reminder';
 
 const TYPE = 'markdown-studio-backup';
-
-type SerializedAsset = Omit<Asset, 'data'> & { base64: string };
+/** La 1 llevaba cada imagen dentro de `payload.assets`. Se sigue leyendo. */
+const VERSION = 2;
+/** Fin de la primera línea. Después va una imagen por línea. */
+const IMAGES = '"images":[';
+const CHUNK = 8 * 1024 * 1024;
 
 /** Lo que hay que escribir para volver a conectar. No activa nada ni lleva permisos. */
 export type DriveBackup = Pick<DriveSettings, 'clientId' | 'folderName' | 'autoSync'>;
@@ -34,7 +36,8 @@ interface Settings {
 interface Payload {
   documents: MarkdownDocument[];
   tombstones: Tombstone[];
-  assets: SerializedAsset[];
+  /** Los datos van aparte, en `images`; `hash` permite comprobarlos. */
+  assets: Omit<Asset, 'data'>[];
   themes: DocumentTheme[];
   settings: Settings;
 }
@@ -43,22 +46,79 @@ export interface VaultContents extends Omit<Payload, 'assets'> {
   assets: Asset[];
 }
 
-/** JSON con una suma SHA-256 de `payload` tal como lo escribe `JSON.stringify`. */
-export async function serializeBackup(vault: VaultContents): Promise<string> {
-  const payload: Payload = {
-    ...vault,
-    assets: await Promise.all(
-      vault.assets.map(async ({ data, ...asset }) => ({ ...asset, base64: await toBase64(data) })),
-    ),
-  };
+const describeAsset = ({ id, nombre, mimeType, size, hash, creado }: Asset) => ({
+  id,
+  nombre,
+  mimeType,
+  size,
+  hash,
+  creado,
+});
+
+/**
+ * JSON con una suma SHA-256 de `payload` tal como lo escribe `JSON.stringify`. Se monta por partes:
+ * con muchas imágenes no cabe en un solo texto.
+ */
+export async function serializeBackup({ assets, ...vault }: VaultContents): Promise<Blob> {
+  const payload: Payload = { ...vault, assets: assets.map(describeAsset) };
   const text = JSON.stringify(payload);
   const header = {
     type: TYPE,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: VERSION,
     createdAt: new Date().toISOString(),
     checksum: await sha256(text),
   };
-  return `${JSON.stringify(header).slice(0, -1)},"payload":${text}}`;
+  const parts: BlobPart[] = [`${JSON.stringify(header).slice(0, -1)},"payload":${text},${IMAGES}`];
+  // De una en una: así solo hay una imagen en memoria.
+  for (const [index, { id, data }] of assets.entries()) {
+    const line = [index > 0 ? ',' : '', `\n{"id":"${id}","base64":"`, await toBase64(data), '"}'];
+    parts.push(new Blob(line));
+  }
+  parts.push('\n]}');
+  return new Blob(parts, { type: 'application/json' });
+}
+
+async function* readLines(file: Blob): AsyncGenerator<string> {
+  const decoder = new TextDecoder();
+  let pending: string[] = [];
+  for (let start = 0; start < file.size; start += CHUNK) {
+    const bytes = await file.slice(start, start + CHUNK).arrayBuffer();
+    const [first = '', ...others] = decoder.decode(bytes, { stream: true }).split('\n');
+    pending.push(first);
+    for (const next of others) {
+      yield pending.join('');
+      pending = [next];
+    }
+  }
+  yield pending.join('');
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+async function* parseLines(lines: AsyncGenerator<string>): AsyncGenerator {
+  for await (const line of lines) yield parseJson(line.replace(/,$/, ''));
+}
+
+type Images = Iterable<unknown> | AsyncIterable<unknown>;
+
+/** Lo que va en la primera línea y las imágenes, que se leen según se piden. */
+async function openBackup(file: Blob): Promise<{ head: unknown; images: Images }> {
+  const lines = readLines(file);
+  const first = await lines.next();
+  if (!first.done && first.value.endsWith(IMAGES)) {
+    return { head: parseJson(`${first.value}]}`), images: parseLines(lines) };
+  }
+  // De la versión 1, o cambiado por otro programa.
+  const head = parseJson(await file.text());
+  const { payload, images } = isObject(head) ? head : {};
+  const inside = isObject(payload) ? list(payload.assets) : [];
+  return { head, images: [...inside, ...list(images)] };
 }
 
 type Raw = Partial<Record<string, unknown>>;
@@ -117,7 +177,7 @@ async function parseAsset(raw: unknown): Promise<Asset | null> {
   if (raw.base64.length > MAX_ASSET_BYTES * 1.4) return null;
   let bytes: Uint8Array<ArrayBuffer>;
   try {
-    bytes = Uint8Array.from(atob(raw.base64), (char) => char.charCodeAt(0));
+    bytes = fromBase64(raw.base64);
   } catch {
     return null;
   }
@@ -161,25 +221,36 @@ export interface ParsedBackup {
 
 export type BackupError = 'not-a-backup' | 'newer-version';
 
-/** Lee un archivo que puede venir de cualquier parte: valida cada campo. */
-export async function parseBackup(text: string): Promise<ParsedBackup | BackupError> {
-  let file: unknown;
-  try {
-    file = JSON.parse(text);
-  } catch {
-    return 'not-a-backup';
+/** null en las que faltan o no coinciden con su hash. */
+async function readAssets(
+  entries: unknown[],
+  images: Images,
+): Promise<(Asset | null)[]> {
+  const known = new Map(entries.map((entry) => [isObject(entry) ? entry.id : null, entry]));
+  const assets = new Map<unknown, Asset>();
+  for await (const image of images) {
+    const entry = isObject(image) ? known.get(image.id) : null;
+    const asset = isObject(image) && isObject(entry) ? await parseAsset({ ...image, ...entry }) : null;
+    if (asset) assets.set(asset.id, asset);
   }
-  if (!isObject(file) || file.type !== TYPE || !isObject(file.payload)) return 'not-a-backup';
-  if (Number(file.schemaVersion) > SCHEMA_VERSION) return 'newer-version';
-  const { payload } = file;
+  return entries.map((entry) => (isObject(entry) && assets.get(entry.id)) || null);
+}
+
+/** Lee un archivo que puede venir de cualquier parte: valida cada campo. */
+export async function parseBackup(file: Blob): Promise<ParsedBackup | BackupError> {
+  const { head, images } = await openBackup(file);
+  if (!isObject(head) || head.type !== TYPE || !isObject(head.payload)) return 'not-a-backup';
+  if (Number(head.schemaVersion) > VERSION) return 'newer-version';
+  const { payload } = head;
   const documents = await Promise.all(list(payload.documents).map(parseDocument));
-  const assets = await Promise.all(list(payload.assets).map(parseAsset));
+  const assets = await readAssets(list(payload.assets), images);
   const tombstones = list(payload.tombstones).map(parseTombstone);
   const themes = list(payload.themes).map(parseStoredTheme);
   const all = [...documents, ...assets, ...tombstones, ...themes];
   return {
-    createdAt: typeof file.createdAt === 'string' ? file.createdAt : '',
-    intact: file.checksum === (await sha256(JSON.stringify(payload))),
+    createdAt: typeof head.createdAt === 'string' ? head.createdAt : '',
+    intact:
+      !assets.includes(null) && head.checksum === (await sha256(JSON.stringify(payload))),
     documents: documents.filter((entry) => entry !== null),
     assets: assets.filter((entry) => entry !== null),
     tombstones: tombstones.filter((entry) => entry !== null),

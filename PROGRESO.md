@@ -51,6 +51,14 @@
 - `README.md` con uso, publicación, atajos, Google Drive, privacidad y estructura.
 - [ADR 0007](docs/adr/0007-verificacion-final.md), con dónde se comprueba cada criterio y lo que queda sin verificar.
 
+## Correcciones tras la revisión
+
+- El backup admite cientos de imágenes: se escribe y se lee por partes. Los archivos anteriores se siguen importando.
+- Al desconectar Google Drive se retira de verdad el permiso, y se avisa si Google no lo confirma.
+- Seleccionar texto y soltar fuera de una ventana ya no la cierra.
+- Aviso en Safari de que puede borrar los documentos.
+- [ADR 0008](docs/adr/0008-correcciones-tras-la-revision.md), con las decisiones.
+
 ## Pendiente
 
 - Probar Google Drive con un identificador de cliente real.

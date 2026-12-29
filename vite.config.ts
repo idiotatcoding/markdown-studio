@@ -12,7 +12,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
   "img-src 'self' https: http: data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com",
+  "connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://oauth2.googleapis.com/revoke",
   'frame-src https://accounts.google.com/gsi/',
   "worker-src 'self' blob:",
   "object-src 'none'",

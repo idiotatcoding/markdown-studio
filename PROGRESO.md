@@ -18,7 +18,6 @@
 
 ## Decisiones abiertas
 
-- Excluir del límite total de 400 KB las gramáticas de lenguajes cargadas bajo demanda (ADR 0001).
 - Adaptar los contratos si se fusiona la propuesta de borrado definitivo (PR 3).
 
 ## Límites actuales

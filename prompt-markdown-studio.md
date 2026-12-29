@@ -147,7 +147,7 @@ Nombre de archivo editable y sanitizado. Las operaciones largas muestran progres
 - No transmitas información solo con color.
 
 ## Rendimiento
-- Bundle inicial: 250 KB gzip como máximo. Total: 400 KB gzip, sin contar los chunks lazy de KaTeX y Mermaid.
+- Bundle inicial: 250 KB gzip como máximo. Total: 900 KB gzip, incluidos los lenguajes de código bajo demanda y sin contar los chunks lazy de KaTeX y Mermaid.
 - Lighthouse en móvil y escritorio: Performance 90 o más; Accessibility, Best Practices y SEO en 100.
 - LCP: 2.5 s en móvil y 1.2 s en escritorio. TBT: 200 ms. CLS: 0.1.
 - Pulsación: p95 inferior a 16 ms con un documento de 100 KB y CPU ralentizada 4x.

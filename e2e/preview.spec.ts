@@ -101,8 +101,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
     // Los bloques lejanos no se miden hasta acercarse a ellos.
     for (const block of await page.locator('.md-code, .md-table, .md-math-display').all()) {
       await block.scrollIntoViewIfNeeded();
-      await page.waitForTimeout(100);
+      await page.waitForTimeout(300);
     }
+    const unreachable = await page.locator('.md-code pre, .md-table').evaluateAll((blocks) =>
+      blocks
+        .filter((block) => block.scrollWidth > block.clientWidth && !block.hasAttribute('tabindex'))
+        .map((block) => ({
+          html: block.outerHTML.slice(0, 80),
+          width: [block.scrollWidth, block.clientWidth],
+          visible: block.checkVisibility({ contentVisibilityAuto: true }),
+        })),
+    );
+    expect(unreachable).toEqual([]);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
       .analyze();

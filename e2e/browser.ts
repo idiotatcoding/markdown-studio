@@ -44,6 +44,11 @@ export async function preparePage(page: Page): Promise<string[]> {
   return problems;
 }
 
+/** En un iPhone, el aviso de Safari tapa parte de la página hasta cerrarlo. */
+export async function closeSafariNotice(page: Page): Promise<void> {
+  if (isWebKit(page)) await page.getByRole('button', { name: 'Entendido' }).click();
+}
+
 /** Pega una imagen de 8 x 8 llamada `foto.png`, sin pasar por el portapapeles. */
 export async function pasteImage(editor: Locator): Promise<void> {
   await editor.evaluate(async (element) => {

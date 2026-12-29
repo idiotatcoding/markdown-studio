@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { modifier, preparePage, pressMod } from './browser';
+import { closeSafariNotice, modifier, preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 const TEXT = `---
@@ -70,6 +70,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`paleta, índice, panel y propiedades sin fallos de accesibilidad (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await write(page, TEXT);
+    await closeSafariNotice(page);
+    await editor(page).focus();
     for (const [key, name] of [
       ['k', 'Comandos'],
       ['p', 'Abrir documento'],

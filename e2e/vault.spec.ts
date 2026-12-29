@@ -216,7 +216,7 @@ test('la búsqueda global abre el resultado seleccionado y no se bloquea', async
 
   await page.getByRole('checkbox', { name: 'Expresión regular' }).uncheck();
   await page.getByRole('searchbox').fill('aguja');
-  await page.locator('.fragment').click();
+  await page.locator('.fragment', { hasText: 'aguja' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.cm-activeLine')).toContainText('aguja');
   await expect(page.locator('.cm-activeLine')).toBeInViewport();

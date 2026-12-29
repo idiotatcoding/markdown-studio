@@ -3,7 +3,7 @@ import createDOMPurify, { type Config, type DOMPurify } from 'dompurify';
 /** Prefijo de los `id` del documento, para que no choquen con los de la aplicación. */
 export const ID_PREFIX = 'user-content-';
 /** Imagen guardada en el dispositivo: `![](asset:<id>)`. */
-export const ASSET_URL = /^asset:([\w-]+)$/;
+const ASSET_URL = /^asset:([\w-]+)$/;
 
 const LINK = /^(?:https?:|mailto:)/i;
 const IMAGE = /^https?:/i;
@@ -21,7 +21,15 @@ function checkUrls(node: Element): void {
       : url.startsWith('#') || LINK.test(url);
     if (!allowed) node.removeAttribute(name);
   }
-  if (isImage) node.setAttribute('referrerpolicy', 'no-referrer');
+  if (isImage) {
+    node.setAttribute('referrerpolicy', 'no-referrer');
+    // Con `asset:` en `src`, el navegador puede pedirla antes de que la vista previa la sustituya.
+    const asset = ASSET_URL.exec(node.getAttribute('src')?.trim() ?? '')?.[1];
+    if (asset) {
+      node.removeAttribute('src');
+      node.setAttribute('data-asset', asset);
+    }
+  }
   if (node.tagName.toLowerCase() === 'a') {
     node.setAttribute('rel', 'noopener noreferrer');
     node.setAttribute('referrerpolicy', 'no-referrer');

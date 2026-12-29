@@ -2,7 +2,7 @@ import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/lang
 import { Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
 import { EditorView, keymap, placeholder, ViewPlugin } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { dictionaries } from '../i18n';
 import { editorPhrases } from '../i18n/editorPhrases';
 import type { Locale } from '../types';
@@ -185,53 +185,73 @@ function searchOnDemand(tools: Compartment): Extension {
   ];
 }
 
+const createCompartments = () => ({
+  locale: new Compartment(),
+  appearance: new Compartment(),
+  language: new Compartment(),
+  modes: new Compartment(),
+  readOnly: new Compartment(),
+  search: new Compartment(),
+});
+
+type Compartments = ReturnType<typeof createCompartments>;
+
+function createState(props: Props, compartments: Compartments, text: string): EditorState {
+  const { onChange, locale, dark, focus, typewriter, readOnly, selection } = props;
+  return EditorState.create({
+    doc: text,
+    ...(selection ? { selection: { anchor: selection.from, head: selection.to } } : {}),
+    extensions: [
+      Prec.high(keymap.of(formatKeymap)),
+      editorSetup,
+      searchOnDemand(compartments.search),
+      // Con cuatro espacios, cualquier lista queda anidada, también las numeradas.
+      indentUnit.of('    '),
+      leaveWithEscape,
+      activeEditor,
+      pendingRanges,
+      compartments.language.of(gfm()),
+      grammarsOnDemand(compartments.language),
+      syntaxHighlighting(highlight),
+      EditorView.lineWrapping,
+      compartments.locale.of(localized(locale)),
+      compartments.appearance.of(appearance(dark)),
+      compartments.modes.of(modes(focus, typewriter)),
+      compartments.readOnly.of(readOnly ? readOnlyEditor : []),
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged) onChange(update.state.doc.toString());
+      }),
+    ],
+  });
+}
+
+/** Lo que cuesta analizar el texto se hace al renderizar, en otra tarea que la creación de la vista. */
+function prepare(props: Props) {
+  const compartments = createCompartments();
+  const text = props.getInitialText();
+  return { props, compartments, text, state: createState(props, compartments, text) };
+}
+
 /** No controlado: CodeMirror es dueño del texto y avisa de cada cambio. */
 export function MarkdownEditor(props: Props) {
   const { locale, dark, focus, typewriter, readOnly } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const fresh = useRef(false);
-  // Solo se leen al montar; los cambios posteriores llegan por los Compartment.
-  const initial = useRef(props);
-  const compartments = useRef({
-    locale: new Compartment(),
-    appearance: new Compartment(),
-    language: new Compartment(),
-    modes: new Compartment(),
-    readOnly: new Compartment(),
-    search: new Compartment(),
-  });
+  // Solo se usa al montar; los cambios posteriores llegan por los Compartment.
+  const [initial] = useState(() => prepare(props));
+  const { compartments } = initial;
 
   // Con useEffect, el editor saldría un fotograma después que el resto de la interfaz.
   useLayoutEffect(() => {
     if (!host.current) return;
-    const { getInitialText, onChange, locale, dark, focus, typewriter, readOnly, selection } =
-      initial.current;
+    const { props, text, state } = initial;
+    const { getInitialText, selection } = props;
+    // Otra pestaña puede haber cambiado el texto entre el renderizado y este momento.
+    const latest = getInitialText();
     const editor = new EditorView({
       parent: host.current,
-      doc: getInitialText(),
-      ...(selection ? { selection: { anchor: selection.from, head: selection.to } } : {}),
-      extensions: [
-        Prec.high(keymap.of(formatKeymap)),
-        editorSetup,
-        searchOnDemand(compartments.current.search),
-        // Con cuatro espacios, cualquier lista queda anidada, también las numeradas.
-        indentUnit.of('    '),
-        leaveWithEscape,
-        activeEditor,
-        pendingRanges,
-        compartments.current.language.of(gfm()),
-        grammarsOnDemand(compartments.current.language),
-        syntaxHighlighting(highlight),
-        EditorView.lineWrapping,
-        compartments.current.locale.of(localized(locale)),
-        compartments.current.appearance.of(appearance(dark)),
-        compartments.current.modes.of(modes(focus, typewriter)),
-        compartments.current.readOnly.of(readOnly ? readOnlyEditor : []),
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged) onChange(update.state.doc.toString());
-        }),
-      ],
+      state: latest === text ? state : createState(props, initial.compartments, latest),
     });
     view.current = editor;
     if (selection) {
@@ -242,7 +262,7 @@ export function MarkdownEditor(props: Props) {
       editor.destroy();
       view.current = null;
     };
-  }, []);
+  }, [initial]);
 
   useEffect(() => {
     if (fresh.current) {
@@ -251,13 +271,13 @@ export function MarkdownEditor(props: Props) {
     }
     view.current?.dispatch({
       effects: [
-        compartments.current.locale.reconfigure(localized(locale)),
-        compartments.current.appearance.reconfigure(appearance(dark)),
-        compartments.current.modes.reconfigure(modes(focus, typewriter)),
-        compartments.current.readOnly.reconfigure(readOnly ? readOnlyEditor : []),
+        compartments.locale.reconfigure(localized(locale)),
+        compartments.appearance.reconfigure(appearance(dark)),
+        compartments.modes.reconfigure(modes(focus, typewriter)),
+        compartments.readOnly.reconfigure(readOnly ? readOnlyEditor : []),
       ],
     });
-  }, [locale, dark, focus, typewriter, readOnly]);
+  }, [compartments, locale, dark, focus, typewriter, readOnly]);
 
   return <div ref={host} className="editor-host" />;
 }

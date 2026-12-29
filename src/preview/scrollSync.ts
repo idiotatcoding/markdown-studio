@@ -50,9 +50,15 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
   const editor = view.scrollDOM;
   const moved = new Map<Element, { until: number; top: number }>();
 
+  /** Posición de cada panel ya atendida: si ha cambiado mucho, su evento está por llegar. */
+  const handled = new Map<Element, number>();
+  const jumped = (element: Element) =>
+    Math.abs(element.scrollTop - (handled.get(element) ?? element.scrollTop)) >= USER_DISTANCE;
+
   const move = (target: HTMLElement, top: number) => {
     const before = target.scrollTop;
     target.scrollTop = top;
+    handled.set(target, target.scrollTop);
     if (target.scrollTop !== before) {
       moved.set(target, { until: performance.now() + SUPPRESSED_FOR, top: target.scrollTop });
     }
@@ -100,8 +106,10 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
   // El texto empieza algo por debajo del borde del panel (relleno superior).
   const padding = () => view.documentPadding.top;
 
+  // Si los dos se mueven en el mismo fotograma, un salto en uno gana a la corrección del otro.
   const fromEditor = () => {
-    if (count === 0 || suppressed(editor)) return;
+    handled.set(editor, editor.scrollTop);
+    if (count === 0 || suppressed(editor) || jumped(preview)) return;
     if (editor.scrollTop <= 0) move(preview, 0);
     else if (atEnd(editor)) move(preview, preview.scrollHeight);
     else {
@@ -115,7 +123,8 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
   };
 
   const fromPreview = () => {
-    if (count === 0 || suppressed(preview)) return;
+    handled.set(preview, preview.scrollTop);
+    if (count === 0 || suppressed(preview) || jumped(editor)) return;
     if (preview.scrollTop <= 0) move(editor, 0);
     else if (atEnd(preview)) move(editor, editor.scrollHeight);
     else {
@@ -127,6 +136,8 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
     }
   };
 
+  handled.set(editor, editor.scrollTop);
+  handled.set(preview, preview.scrollTop);
   // Al escribir, la vista previa alcanza al editor cuando hay una pausa.
   const settle = setTimeout(() => {
     if (view.hasFocus) fromEditor();

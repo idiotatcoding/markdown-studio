@@ -36,7 +36,7 @@
 | --- | --- | --- | --- |
 | Inicial | 250 KB | 249,0 KB | 249,0 KB |
 | Total | 900 KB | 814,1 KB | 828,6 KB |
-| Escribir con el formato a la vista, 100 KB y CPU 4x (p95) | 50 ms | - | 36 ms |
+| Escribir con el formato a la vista, 100 KB y CPU 4x (p95) | 50 ms | - | 39 ms |
 | Escribir sin él (p95) | 50 ms | - | 28 ms |
 
 Para que quepa, `Ajustes` y los estilos de las propiedades se descargan al abrirlos, y varios archivos pequeños van juntos.

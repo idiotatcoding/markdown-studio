@@ -17,6 +17,6 @@
 }
 
 /* Los avisos no tapan los botones de la tabla. */
-:root:has(.table-tools) .notices {
+[data-table] .notices {
   margin-bottom: 48px;
 }

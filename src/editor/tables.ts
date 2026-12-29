@@ -186,7 +186,18 @@ function tablePanel(view: EditorView): Panel {
     }
   };
   update();
-  return { dom, update };
+  const { dataset } = document.documentElement;
+  return {
+    dom,
+    update,
+    // Para los estilos: `:has()` se comprobaría en cada pulsación.
+    mount: () => {
+      dataset.table = '';
+    },
+    destroy: () => {
+      delete dataset.table;
+    },
+  };
 }
 
 const inTable = StateField.define<boolean>({

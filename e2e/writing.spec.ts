@@ -106,6 +106,10 @@ test('una tabla se edita con Tab, Entrar y sus botones', async ({ page }) => {
   await page.keyboard.press('Tab');
   await page.keyboard.type('1');
   await expect(line(page, 'leche')).toHaveText('| leche  | 1       |');
+  // Los avisos quedan por encima de los botones.
+  const top = (await tools.boundingBox())?.y ?? 0;
+  const notices = await page.locator('.notices').evaluate((element) => element.getBoundingClientRect().bottom);
+  expect(notices).toBeLessThanOrEqual(top);
   await tools.getByRole('button', { name: 'Columna después' }).click();
   await expect(editor(page)).toBeFocused();
   await page.keyboard.type('L');

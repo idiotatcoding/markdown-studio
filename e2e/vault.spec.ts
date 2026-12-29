@@ -309,6 +309,126 @@ test('el backup recupera documentos e imágenes en otro dispositivo', async ({ p
   await context.close();
 });
 
+/** Un PNG de 1 x 1. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test('inserta imágenes con el botón, con /imagen y al soltarlas', async ({ page }) => {
+  await write(page, 'uno');
+  const file = { name: 'mi foto.png', mimeType: 'image/png', buffer: PNG };
+  const images = editor(page).getByText(/!\[mi foto\]\(asset:/);
+
+  page.on('filechooser', (chooser) => void chooser.setFiles(file));
+  await page.getByRole('button', { name: 'Imagen del dispositivo' }).click();
+  await expect(images).toHaveCount(1);
+
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(100);
+  await page.keyboard.type('/imagen');
+  const option = page.getByRole('option', { name: /imagen/ });
+  await expect(option).toBeVisible();
+  // CodeMirror ignora Intro justo al aparecer la lista.
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Enter');
+  await expect(images).toHaveCount(2);
+
+  await editor(page).evaluate((element, base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([bytes], 'mi foto.png', { type: 'image/png' }));
+    const line = element.querySelector('.cm-line')?.getBoundingClientRect();
+    element.dispatchEvent(
+      new DragEvent('drop', {
+        dataTransfer,
+        bubbles: true,
+        cancelable: true,
+        clientX: (line?.left ?? 0) + 7,
+        clientY: (line?.top ?? 0) + 10,
+      }),
+    );
+  }, PNG.toString('base64'));
+  await expect(editor(page).locator('.cm-line').first()).toContainText(/!\[.*!\[/);
+});
+
+test('un .zip con imágenes sale y vuelve a entrar igual', async ({ page, browser }) => {
+  await openMenu(page);
+  await page.locator('input[type=file]').first().setInputFiles({
+    name: 'Nota.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('# Con foto\n\n'),
+  });
+  await expect(editor(page)).toContainText('Con foto');
+  await closeMenu(page);
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Imagen del dispositivo' }).click();
+  await (await chooser).setFiles({ name: 'mi (foto).png', mimeType: 'image/png', buffer: PNG });
+  await expect(editor(page)).toContainText('asset:');
+
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Backup de bóveda' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar .zip' }).click();
+  const zip = await download;
+  expect(zip.suggestedFilename()).toMatch(/\.zip$/);
+  const buffer = await readFile(await zip.path());
+
+  const context = await browser.newContext({ locale: 'es-ES' });
+  const other = await context.newPage();
+  await other.goto('/');
+  await openMenu(other);
+  await other
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'todo.zip', mimeType: 'application/zip', buffer });
+  // La bienvenida ya existe: el resultado lo cuenta.
+  await expect(other.getByRole('dialog', { name: 'Resultado de la importación' })).toBeVisible();
+  await other.keyboard.press('Escape');
+  await openMenu(other);
+  await list(other).getByRole('button', { name: 'Nota', exact: true }).click();
+  await expect(editor(other)).toContainText(/!\[.*\]\(asset:/);
+  if (!isWide(other)) {
+    await expect(other.getByRole('dialog')).toHaveCount(0);
+    await other.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
+  }
+  const image = other.locator('.md-content img');
+  await expect(image).toHaveAttribute('src', /^blob:/);
+  await expect(image).toHaveJSProperty('naturalWidth', 1);
+  await context.close();
+});
+
+test('un backup con contraseña solo se abre con ella', async ({ page }) => {
+  await write(page, 'muy secreto');
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Backup de bóveda' }).click();
+  await page.getByLabel('Incluir el historial de versiones').check();
+  await page.getByLabel('Proteger con contraseña').check();
+  await page.getByLabel('Contraseña', { exact: true }).fill('una clave larga');
+  await page.getByLabel('Repite la contraseña').fill('otra');
+  await page.getByRole('button', { name: 'Descargar backup' }).click();
+  await expect(page.getByText('Las contraseñas no coinciden.')).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByLabel('Repite la contraseña').fill('una clave larga');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar backup' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.backup$/);
+  const buffer = await readFile(await file.path());
+  expect(buffer.includes('secreto')).toBe(false);
+
+  await page
+    .getByLabel('Archivo de backup')
+    .setInputFiles({ name: 'x.backup', mimeType: '', buffer });
+  await page.getByLabel('Contraseña de este backup').fill('mala');
+  await page.getByRole('button', { name: 'Abrir', exact: true }).click();
+  await expect(page.getByText(/La contraseña no es correcta/)).toBeVisible();
+  await page.getByLabel('Contraseña de este backup').fill('una clave larga');
+  await page.getByRole('button', { name: 'Abrir', exact: true }).click();
+  await expect(page.getByText('La suma SHA-256 es correcta.')).toBeVisible();
+  await expectNoViolations(page);
+});
+
 test('la lista larga se recorre con el teclado y el ratón', async ({ page }) => {
   await openMenu(page);
   await page.locator('input[type=file]').first().setInputFiles(

@@ -149,7 +149,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(overflow).toBe(0);
     await page.keyboard.press('Escape');
 
-    await openExport(page, 'Markdown');
+    await openExport(page, 'Markdown (.md)');
     await expectNoViolations(page);
   });
 }

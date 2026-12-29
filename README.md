@@ -101,11 +101,11 @@ Ten en cuenta que:
 | `npm run build` | Genera `dist/` |
 | `npm run check:size` | Límites de tamaño: 250 KB iniciales y 900 KB en total, con gzip |
 | `npm run check:emojis` | Comprueba que no haya emojis |
-| `npm run test:e2e` | Playwright en escritorio, tablet y móvil |
+| `npm run test:e2e` | Playwright en Chromium (escritorio, tablet y móvil), Firefox y WebKit (escritorio y iPhone) |
 | `npm run lhci`, `npm run lhci:desktop` | Umbrales de Lighthouse en móvil y escritorio |
 | `npm run measure:typing` | Latencia al escribir con 100 KB y CPU 4x |
 
-`check:size`, `test:e2e`, `lhci` y `measure:typing` necesitan el build. Playwright y la medición de latencia necesitan `npx playwright install chromium`, y Lighthouse, Chrome.
+`check:size`, `test:e2e`, `lhci` y `measure:typing` necesitan el build. Playwright y la medición de latencia necesitan `npx playwright install`, y Lighthouse, Chrome. Para probar solo en uno: `npm run test:e2e -- --project=escritorio`.
 
 ### Estructura
 

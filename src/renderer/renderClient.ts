@@ -5,6 +5,7 @@ type Job = Omit<RenderRequest, 'token'>;
 
 /** Un documento que bloquee el worker no puede dejar la vista previa colgada. */
 export const RENDER_TIMEOUT = 10_000;
+const FAILURE_DELAY = 300;
 
 /**
  * Una petición en vuelo como máximo. Mientras se procesa, solo se conserva la más reciente, así
@@ -64,7 +65,10 @@ export class RenderClient {
       this.onResult(data.blocks, markdown);
     });
     worker.addEventListener('error', () => {
-      if (worker === this.worker) this.fail();
+      // Al recargar, Safari corta la descarga del worker: no debe parecer un fallo mientras se sale.
+      setTimeout(() => {
+        if (worker === this.worker) this.fail();
+      }, FAILURE_DELAY);
     });
     return worker;
   }

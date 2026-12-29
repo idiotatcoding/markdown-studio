@@ -18,7 +18,7 @@
 7. **`[[Documento]]`, `[[carpeta/Documento]]` y `[[Documento|texto]]`.** `[[1]](url)` sigue siendo un enlace normal. Dentro de una tabla, la barra se escribe `\|`.
 8. **El destino se busca por nombre, sin distinguir mayúsculas**, primero en la carpeta del documento que enlaza. El autocompletado escribe la carpeta solo si hace falta.
 9. **Un enlace a un documento que no existe se distingue** por el subrayado y un texto, no solo por el color. Al abrirlo se propone crearlo.
-10. **Renombrar un documento no cambia los enlaces que llevan a él.** Tocar en segundo plano el texto de otros documentos sería una edición que la persona no ha pedido. Los enlaces rotos se ven en la vista previa.
+10. **Renombrar un documento no cambia los enlaces que llevan a él.** Tocar en segundo plano el texto de otros documentos sería una edición que la persona no ha pedido. Los enlaces rotos se ven en la vista previa. *Sustituida por el [ADR 0009](0009-enlaces-tamano-y-sincronizacion.md).*
 
 ## Propiedades (frontmatter)
 

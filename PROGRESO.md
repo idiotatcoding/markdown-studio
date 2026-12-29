@@ -66,6 +66,13 @@
 - CI en Firefox y WebKit, `npm audit` sin avisos y el inglés bajo demanda.
 - [ADR 0008](docs/adr/0008-correcciones-tras-la-revision.md), con las decisiones.
 
+## Enlaces, tamaño y sincronización completa
+
+- Al cambiar el nombre o la carpeta de un documento, los enlaces `[[...]]` lo siguen. Antes se guarda una versión de cada documento que cambia.
+- El tamaño total baja de 895 a 791 KB: se colorean los mismos lenguajes con menos código.
+- Google Drive sincroniza también las imágenes que usan los documentos y los temas propios.
+- [ADR 0009](docs/adr/0009-enlaces-tamano-y-sincronizacion.md), con las decisiones.
+
 ## Pendiente
 
 - Probar Google Drive con un identificador de cliente real.
@@ -78,7 +85,6 @@
 ## Límites actuales
 
 - El acceso real a Google Drive no está verificado: las pruebas usan un Google simulado.
-- Renombrar un documento no actualiza los enlaces `[[...]]` que llevan a él.
 - Un backup con contraseña no se puede abrir si se olvida.
 - Los `.zip` de más de 2 GB o cifrados no se importan.
 - Sin conexión no se ven las imágenes de internet. La instalación y "Abrir con" no se han probado desde un sistema operativo real.

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { collectProblems, pasteImage } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -67,11 +68,7 @@ async function expectInside(page: Page, locator: Locator) {
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems = [];
-  page.on('console', (message) => {
-    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
-  });
-  page.on('pageerror', (error) => problems.push(error.message));
+  problems = collectProblems(page);
   await page.goto('/');
   await expect(editor(page)).toContainText('Te damos la bienvenida');
 });
@@ -238,7 +235,8 @@ test('seleccionar texto y soltar fuera no cierra la ventana; pulsar fuera sí', 
   await expect(dialog).toHaveCount(0);
 });
 
-test('avisa en Safari de que puede borrar los documentos', async ({ page }) => {
+test('avisa en Safari de que puede borrar los documentos', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Firefox falla si se hace pasar por Safari');
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'vendor', { value: 'Apple Computer, Inc.' });
     Object.defineProperty(navigator, 'userAgent', {
@@ -262,18 +260,7 @@ test('avisa en Safari de que puede borrar los documentos', async ({ page }) => {
 
 test('el backup recupera documentos e imágenes en otro dispositivo', async ({ page, browser }) => {
   await write(page, 'foto: ');
-  await editor(page).evaluate(async (element) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 8;
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve);
-    });
-    const clipboardData = new DataTransfer();
-    clipboardData.items.add(new File([blob ?? ''], 'foto.png', { type: 'image/png' }));
-    element.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-    );
-  });
+  await pasteImage(editor(page));
   await expect(editor(page)).toContainText('asset:');
   await openMenu(page);
   await page.getByRole('button', { name: 'Backup de bóveda' }).click();

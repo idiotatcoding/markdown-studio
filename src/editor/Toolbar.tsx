@@ -185,7 +185,14 @@ export function Toolbar() {
 
   let index = 0;
   return (
-    <div className="toolbar" role="toolbar" aria-label={t.toolbar.label} onKeyDown={moveFocus}>
+    // Firefox pararía también en la barra, por tener scroll, antes de llegar a los botones.
+    <div
+      className="toolbar"
+      role="toolbar"
+      tabIndex={-1}
+      aria-label={t.toolbar.label}
+      onKeyDown={moveFocus}
+    >
       {[...groups, history, modes].map((group, position) => (
         <div key={position} className="toolbar-group">
           {group.map(({ label, icon: Icon, props }) => {

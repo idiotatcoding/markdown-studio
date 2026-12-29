@@ -17,7 +17,7 @@ interface FormProps {
   hint?: string;
   suggestions?: string[];
   required?: boolean;
-  onSave: (value: string) => Promise<void>;
+  onSave: (value: string) => Promise<unknown>;
 }
 
 function TextForm({ label, initial, hint, suggestions = [], required = false, onSave }: FormProps) {

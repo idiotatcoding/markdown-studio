@@ -224,6 +224,7 @@ const REASONS: readonly SnapshotReason[] = [
   'manual',
   'before-sync',
   'before-replace',
+  'before-rename',
   'before-restore',
   'large-change',
 ];

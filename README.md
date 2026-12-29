@@ -7,13 +7,13 @@ Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede inst
 - **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente y modos Focus y Typewriter.
 - **Vista previa** sincronizada con el editor: GFM, tareas, notas al pie, avisos, código, fórmulas con KaTeX y diagramas con Mermaid.
 - **Documentos** con carpetas, etiquetas, favoritos, papelera, plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
-- **Enlaces entre documentos** con `[[Documento]]`, enlaces entrantes, índice y propiedades YAML.
+- **Enlaces entre documentos** con `[[Documento]]`, que se actualizan al cambiar un nombre, enlaces entrantes, índice y propiedades YAML.
 - **Búsqueda** en todos los documentos, con expresiones regulares y reemplazo.
 - **Nueve temas** de documento, editor de temas propios y tema claro u oscuro de la aplicación.
 - **Imágenes** pegadas, soltadas o elegidas de un archivo, guardadas en el dispositivo.
 - **Exportación** a `.md`, `.html` autocontenido, PDF y `.zip` con las imágenes.
 - **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.
-- **Sincronización opcional con Google Drive.**
+- **Sincronización opcional con Google Drive** de los documentos, sus imágenes y los temas propios.
 - Interfaz en español e inglés.
 
 ## Empezar
@@ -39,6 +39,8 @@ npm run preview
 - **HTTPS.** Sin él, el navegador bloquea funciones que la aplicación necesita para guardar y para trabajar sin conexión. `localhost` es la excepción.
 - **La raíz del dominio** (`https://notas.ejemplo.com/`). En una subcarpeta no funciona.
 - **`sw.js` e `index.html` sin caché prolongada** (`Cache-Control: no-cache`), para que lleguen las versiones nuevas. Los archivos de `assets/` llevan su hash en el nombre y se pueden guardar para siempre.
+
+Para probarlo en local con las cabeceras de Cloudflare, sin publicar nada: `npx wrangler dev`, después de `npm run build`.
 
 La política de seguridad va en el HTML. La cabecera `Content-Security-Policy: frame-ancestors 'none'`, que impide mostrar la aplicación dentro de otra página, solo se puede enviar desde el servidor.
 
@@ -102,7 +104,8 @@ Ten en cuenta que:
 - El permiso (`drive.file`) solo alcanza a los archivos que crea la aplicación. Los que añadas a mano a la carpeta no aparecen.
 - Google lo concede durante cerca de una hora. Al caducar, la sincronización se detiene hasta que vuelvas a conectar.
 - Si un documento cambia en dos dispositivos, la aplicación pregunta y conserva los dos textos mientras tanto.
-- Las imágenes y los temas propios no se sincronizan.
+- Las imágenes se sincronizan si algún documento las usa. Las que llevan 30 días sin uso se retiran de Drive, que las guarda otros 30 en su papelera.
+- Si un tema propio cambia en dos dispositivos a la vez, se conservan los dos.
 
 ## Desarrollo
 

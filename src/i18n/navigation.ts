@@ -34,6 +34,15 @@ const es = {
   findInDocument: 'Buscar en el documento',
   followLink: 'Abrir el enlace del cursor',
   noLinkHere: 'El cursor no está en un enlace a otro documento.',
+  linksUpdated: (docs: number) =>
+    docs === 1
+      ? 'Se han actualizado los enlaces de 1 documento.'
+      : `Se han actualizado los enlaces de ${docs} documentos.`,
+  linksLeft: (links: number) =>
+    links === 1
+      ? '1 enlace se queda sin destino: ese nombre no se puede escribir en un enlace.'
+      : `${links} enlaces se quedan sin destino: ese nombre no se puede escribir en un enlace.`,
+  linksFailed: 'No se han podido actualizar los enlaces. Revisa los que llevaban al nombre anterior.',
   syncNow: 'Sincronizar con Drive ahora',
 
   showPanel: 'Mostrar índice y enlaces',
@@ -94,6 +103,13 @@ const en: NavigationDictionary = {
   findInDocument: 'Find in document',
   followLink: 'Open the link at the cursor',
   noLinkHere: 'The cursor is not on a link to another document.',
+  linksUpdated: (docs) =>
+    docs === 1 ? 'Links updated in 1 document.' : `Links updated in ${docs} documents.`,
+  linksLeft: (links) =>
+    links === 1
+      ? '1 link no longer leads anywhere: that name cannot be written in a link.'
+      : `${links} links no longer lead anywhere: that name cannot be written in a link.`,
+  linksFailed: 'The links could not be updated. Check the ones that used the previous name.',
   syncNow: 'Sync with Drive now',
 
   showPanel: 'Show outline and links',

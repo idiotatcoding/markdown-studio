@@ -5,7 +5,7 @@ import type { Locale } from '../types';
 const es = {
   title: 'Sincronización con Google Drive',
   intro:
-    'Opcional. Guarda una copia de tus documentos en una carpeta de tu Google Drive y los mantiene iguales en todos tus dispositivos.',
+    'Opcional. Guarda una copia de tus documentos, sus imágenes y tus temas en una carpeta de tu Google Drive, y los mantiene iguales en todos tus dispositivos.',
   enable: 'Activar la sincronización',
   guide: 'Cómo conseguir el identificador de cliente (5 pasos)',
   steps: [
@@ -52,8 +52,8 @@ const es = {
   },
   failed: (n: number) =>
     n === 1
-      ? '1 documento no se ha podido sincronizar. Se volverá a intentar.'
-      : `${n} documentos no se han podido sincronizar. Se volverá a intentar.`,
+      ? '1 elemento no se ha podido sincronizar. Se volverá a intentar.'
+      : `${n} elementos no se han podido sincronizar. Se volverá a intentar.`,
   lastSync: (date: string) => `Última sincronización: ${date}.`,
   neverSynced: 'Todavía no se ha sincronizado.',
   limits: 'Qué debes saber',
@@ -62,10 +62,11 @@ const es = {
     'El permiso de Google dura cerca de una hora. Al caducar, la sincronización automática se detiene hasta que vuelvas a conectar.',
     'Un borrado definitivo llega a cada dispositivo cuando vuelve a sincronizar. Hasta entonces conserva su copia.',
     'Drive guarda 30 días en su papelera los archivos borrados. Para recuperar uno, restáuralo en Drive, descárgalo e impórtalo aquí.',
-    'Las imágenes y los temas propios no se sincronizan: para llevarlos a otro dispositivo, usa el backup de bóveda.',
+    'Las imágenes se sincronizan si algún documento las usa. Las que llevan 30 días sin uso se retiran de Drive.',
+    'Si un tema propio cambia en dos dispositivos a la vez, se conservan los dos.',
   ],
   privacy:
-    'Los textos van directamente de este navegador a tu Google Drive, sin pasar por ningún otro servidor. El permiso solo alcanza a los archivos de esta aplicación y se guarda en esta pestaña.',
+    'Los documentos, las imágenes y los temas van directamente de este navegador a tu Google Drive, sin pasar por ningún otro servidor. El permiso solo alcanza a los archivos de esta aplicación y se guarda en esta pestaña.',
 
   conflicts: 'Conflictos por resolver',
   resolve: (name: string) => `Resolver: ${name}`,
@@ -94,7 +95,7 @@ export type SyncDictionary = typeof es;
 const en: SyncDictionary = {
   title: 'Google Drive sync',
   intro:
-    'Optional. Keeps a copy of your documents in a folder of your Google Drive and the same on all your devices.',
+    'Optional. Keeps a copy of your documents, their images and your themes in a folder of your Google Drive, and the same on all your devices.',
   enable: 'Turn on sync',
   guide: 'How to get the client ID (5 steps)',
   steps: [
@@ -141,8 +142,8 @@ const en: SyncDictionary = {
   },
   failed: (n) =>
     n === 1
-      ? '1 document could not be synced. It will be tried again.'
-      : `${n} documents could not be synced. They will be tried again.`,
+      ? '1 item could not be synced. It will be tried again.'
+      : `${n} items could not be synced. They will be tried again.`,
   lastSync: (date) => `Last sync: ${date}.`,
   neverSynced: 'Not synced yet.',
   limits: 'What you should know',
@@ -151,10 +152,11 @@ const en: SyncDictionary = {
     'The Google permission lasts about an hour. When it expires, automatic sync stops until you connect again.',
     'A permanent deletion reaches each device the next time it syncs. Until then, the device keeps its copy.',
     'Drive keeps deleted files in its trash for 30 days. To recover one, restore it in Drive, download it and import it here.',
-    'Images and custom themes are not synced: to take them to another device, use the vault backup.',
+    'Images are synced if a document uses them. Those unused for 30 days are removed from Drive.',
+    'If a custom theme changes on two devices at once, both are kept.',
   ],
   privacy:
-    'Your text goes straight from this browser to your Google Drive, without passing through any other server. The permission only covers the files of this app and is kept in this tab.',
+    'Your documents, images and themes go straight from this browser to your Google Drive, without passing through any other server. The permission only covers the files of this app and is kept in this tab.',
 
   conflicts: 'Conflicts to resolve',
   resolve: (name) => `Resolve: ${name}`,

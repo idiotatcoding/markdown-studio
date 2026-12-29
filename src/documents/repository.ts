@@ -307,7 +307,9 @@ export const replaceContents = (
       const doc = await tx.objectStore('docs').get(id);
       if (doc?.contentHash !== base) continue;
       await addSnapshot(tx, doc, reason);
-      await tx.objectStore('docs').put({ ...doc, contenido, contentHash, modificado: Date.now() });
+      // Actualizar los enlaces no es trabajo de la persona: no cambia el orden de la lista.
+      const modificado = reason === 'before-rename' ? doc.modificado : Date.now();
+      await tx.objectStore('docs').put({ ...doc, contenido, contentHash, modificado });
       await markPending(tx, `doc:${id}`);
       changed.push(id);
     }

@@ -131,6 +131,22 @@ describe('Drive', () => {
     expect(await kindOf(create().remote('c').update('1', 'd', big))).toBe('unexpected');
   });
 
+  it('una imagen se sube con su tipo y se descarga tal cual', async () => {
+    const bytes = new Uint8Array([0x89, 0, 255, 13, 10]);
+    replies = [
+      json({ ids: ['i'] }),
+      json({ id: 'i', name: 'i.png', description: '{}' }),
+      new Response(bytes),
+    ];
+    const remote = create().remote('c');
+    await remote.create('i.png', '{}', new Blob([bytes], { type: 'image/png' }));
+    const body = new Uint8Array(await (requests[1]?.init.body as Blob).arrayBuffer());
+    const text = new TextDecoder('latin1').decode(body);
+    expect(text).toContain('"mimeType":"image/png"');
+    expect(text).toContain('Content-Type: image/png\r\n\r\n\x89'.replace('\x89', '\u2030'));
+    expect(new Uint8Array(await remote.downloadBytes('i', 5))).toEqual(bytes);
+  });
+
   it('usa la carpeta conocida, la más antigua con ese nombre o una nueva', async () => {
     replies = [json({ id: 'conocida' })];
     expect(await create().folder('notas', 'conocida')).toBe('conocida');

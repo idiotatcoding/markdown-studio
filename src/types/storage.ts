@@ -19,7 +19,12 @@ export interface Asset {
 export type StoredAsset = Omit<Asset, 'data'> & { data: Blob | ArrayBuffer };
 
 export type SnapshotReason =
-  'manual' | 'before-sync' | 'before-replace' | 'before-restore' | 'large-change';
+  | 'manual'
+  | 'before-sync'
+  | 'before-replace'
+  | 'before-rename'
+  | 'before-restore'
+  | 'large-change';
 
 export interface Snapshot {
   id: string;

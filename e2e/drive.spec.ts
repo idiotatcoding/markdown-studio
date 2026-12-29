@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
+import { pasteImage } from './browser';
 import { type Browser, type BrowserContext, expect, type Page, type Route, test } from '@playwright/test';
 
 /**
@@ -21,6 +22,8 @@ interface File {
   id: string;
   name: string;
   description: string;
+  /** Un byte por carácter: también puede ser una imagen. */
+  bytes: string;
   content: string;
   mimeType: string;
   createdTime: string;
@@ -33,8 +36,9 @@ class DriveServer {
   revoked: string[] = [];
   private count = 0;
 
-  private view({ content, ...file }: File) {
-    return { ...file, sha256Checksum: createHash('sha256').update(content).digest('hex') };
+  private view({ bytes, id, name, description, mimeType, createdTime, trashed }: File) {
+    const sha256Checksum = createHash('sha256').update(bytes, 'latin1').digest('hex');
+    return { id, name, description, mimeType, createdTime, trashed, sha256Checksum };
   }
 
   private save(id: string, patch: Partial<File>) {
@@ -42,6 +46,7 @@ class DriveServer {
       id,
       name: '',
       description: '',
+      bytes: '',
       content: '',
       mimeType: '',
       createdTime: new Date(++this.count).toISOString(),
@@ -65,14 +70,16 @@ class DriveServer {
     if (pathname.endsWith('/about')) return json({ user: { permissionId: 'cuenta' } });
     if (pathname.endsWith('/generateIds')) return json({ ids: [`archivo-${++this.count}`] });
     if (pathname.startsWith('/upload/')) {
-      const body = request.postDataBuffer()?.toString('utf8') ?? '';
+      const body = request.postDataBuffer()?.toString('latin1') ?? '';
       const [, meta = '', text = ''] = body.split(/\r\n?--markdown-studio-[\w-]+(?:--)?|^--markdown-studio-[\w-]+/);
       const part = (value: string) => value.slice(value.indexOf('\r\n\r\n') + 4);
-      const metadata = JSON.parse(part(meta)) as Partial<File>;
-      return json(this.save(id ?? metadata.id ?? '', { ...metadata, content: part(text) }));
+      const utf8 = (value: string) => Buffer.from(value, 'latin1').toString('utf8');
+      const metadata = JSON.parse(utf8(part(meta))) as Partial<File>;
+      const bytes = part(text);
+      return json(this.save(id ?? metadata.id ?? '', { ...metadata, bytes, content: utf8(bytes) }));
     }
     if (id && searchParams.get('alt') === 'media') {
-      return route.fulfill({ body: this.files.get(id)?.content ?? '', headers });
+      return route.fulfill({ body: Buffer.from(this.files.get(id)?.bytes ?? '', 'latin1'), headers });
     }
     if (request.method() !== 'GET') {
       return json(this.save(id ?? `carpeta-${++this.count}`, request.postDataJSON() as Partial<File>));
@@ -162,7 +169,7 @@ async function connect(page: Page) {
 async function sync(page: Page) {
   await command(page, 'sincronizar drive');
   await command(page, 'ajustes');
-  await expect(dialog(page).getByText(/^(Conectado\.|1 documento)/)).toBeVisible();
+  await expect(dialog(page).getByText(/^(Conectado\.|1 elemento)/)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
@@ -236,6 +243,42 @@ test('dos dispositivos quedan iguales y un conflicto se resuelve sin perder nada
   await sync(two);
   await uploaded(drive, 'dos');
   await uploaded(drive, 'uno');
+});
+
+test('las imágenes y los temas propios llegan con el documento', async ({ browser }) => {
+  const drive = new DriveServer();
+  const [one, two] = [await device(browser, drive), await device(browser, drive)];
+  await write(one, 'Mi foto: ');
+  await one.keyboard.press('ControlOrMeta+End');
+  await pasteImage(editor(one));
+  await expect(editor(one)).toContainText('![foto](asset:');
+  await command(one, 'personalizar tema');
+  await one.getByRole('dialog').getByLabel('Nombre').fill('Propio');
+  await one.getByRole('button', { name: 'Guardar como tema nuevo' }).click();
+  await expect(one.getByText('Tema «Propio» guardado.')).toBeVisible();
+  await one.keyboard.press('Escape');
+  await connect(one);
+  const names = () => [...drive.files.values()].map(({ name }) => name.replace(/^[\w-]+/, '')).sort();
+  await expect.poll(names).toEqual(['', '.md', '.png', '.theme.json']);
+
+  // El texto llega antes que la imagen: el hueco se rellena solo.
+  const image = [...drive.files.values()].find(({ name }) => name.endsWith('.png'));
+  if (image) image.trashed = true;
+  await connect(two);
+  await two.keyboard.press('Escape');
+  await two.keyboard.press('ControlOrMeta+p');
+  await two.getByRole('option').filter({ hasText: 'Bienvenida' }).first().click();
+  await two.keyboard.press('ControlOrMeta+2');
+  const preview = two.getByRole('region', { name: 'Vista previa' });
+  await expect(preview.getByText('Mi foto:')).toBeVisible();
+  await expect(preview.getByText(/foto$/)).toBeVisible();
+  if (image) image.trashed = false;
+  await sync(two);
+  const picture = preview.getByAltText('foto');
+  await expect(picture).toHaveAttribute('src', /^blob:/);
+  await expect.poll(() => picture.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(8);
+  await command(two, 'personalizar tema');
+  await expect(two.getByRole('dialog').getByLabel('Nombre')).toHaveValue('Propio');
 });
 
 test('al desactivarla se retira el permiso y los documentos siguen', async ({ browser }) => {

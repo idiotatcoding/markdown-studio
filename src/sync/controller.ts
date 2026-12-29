@@ -6,7 +6,9 @@ import { isDraftDirty } from '../state/draft';
 import { logFailure } from '../state/log';
 import { notify } from '../state/notice';
 import { getPreferences } from '../state/preferences';
+import { announceAssets } from '../storage/assets';
 import { openDatabase } from '../storage/database';
+import { announceThemes } from '../themes/library';
 import type { DocumentId, DriveSettings, SyncFailure } from '../types';
 import { connect, type ConnectError, forgetToken, readToken, revoke } from './auth';
 import { Drive } from './drive';
@@ -47,8 +49,11 @@ function restingStatus({ enabled, clientId }: DriveSettings): void {
   else syncStatus.set({ kind: 'paused', reason: 'token-expired' });
 }
 
-async function publishResult({ changed, removed }: SyncResult): Promise<void> {
+async function publishResult(result: SyncResult): Promise<void> {
+  const { changed, removed, images, themes } = result;
+  if (themes) await announceThemes();
   await announceDocuments(changed);
+  announceAssets(images);
   await loadSyncState();
   announceSync();
   announceBackup();

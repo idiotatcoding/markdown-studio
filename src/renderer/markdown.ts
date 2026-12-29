@@ -252,23 +252,28 @@ export function findWikiLinks(markdown: string): WikiLink[] {
   for (let at = markdown.indexOf('\n'); at !== -1; at = markdown.indexOf('\n', at + 1)) {
     starts.push(at + 1);
   }
-  const links: WikiLink[] = [];
-  /** Las celdas de una tabla no dicen en qué línea están: vale la de su fila. */
-  let line = 0;
-  let searched = 0;
-  for (const token of md.parse(markdown, {})) {
-    if (token.map && token.nesting >= 0) [line] = token.map;
-    for (const child of token.children ?? []) {
-      if (child.type !== 'wikilink') continue;
-      const { target, source } = child.meta as WikiToken;
-      const from = markdown.indexOf(`[[${source}`, Math.max(searched, starts[line] ?? 0));
-      if (from === -1) continue;
-      const to = markdown.indexOf(']]', from) + 2;
-      searched = to;
-      const start = markdown.lastIndexOf('\n', from) + 1;
+  const links = md
+    .parse(markdown, {})
+    .flatMap(({ children }) => children ?? [])
+    .filter(({ type }) => type === 'wikilink')
+    .flatMap(({ meta }) => {
+      const { target, source, before, block } = meta as WikiToken;
+      let from = starts[block.line] ?? 0;
+      for (const cell of block.cells.slice(0, block.cell)) {
+        const text = cell.replaceAll('|', '\\|');
+        from = Math.max(from, markdown.indexOf(text, from)) + text.length;
+      }
+      from--;
+      for (let n = 0; n <= before; n++) {
+        from = markdown.indexOf(`[[${source}`, from + 1);
+        if (from === -1) return [];
+      }
       const end = markdown.indexOf('\n', from);
-      links.push({ target, from, to, context: markdown.slice(start, end === -1 ? undefined : end).trim() });
-    }
-  }
-  return links;
+      const context = markdown.slice(
+        markdown.lastIndexOf('\n', from) + 1,
+        end === -1 ? undefined : end,
+      );
+      return [{ target, from, to: markdown.indexOf(']]', from) + 2, context: context.trim() }];
+    });
+  return links.sort((a, b) => a.from - b.from);
 }

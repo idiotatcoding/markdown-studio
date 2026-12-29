@@ -12,7 +12,7 @@ import {
   write,
   type WriteTx,
 } from '../storage/database';
-import { fromStored, toStored } from '../storage/assets';
+import { announceAssets, fromStored, toStored } from '../storage/assets';
 import { sha256 } from '../storage/hash';
 import { driveSettings, SETTINGS_KEY } from '../sync/state';
 import { COLOR_FIELDS, FONT_FIELDS, SIZE_FIELDS } from '../themes/format';
@@ -312,6 +312,7 @@ export async function importBackup(
   );
   await announceThemes();
   await announceDocuments(changed);
+  announceAssets(assets.map(({ id }) => id));
   if (options.settings && backup.settings) {
     const { locale, ...preferences } = backup.settings.preferences;
     setPreferences(preferences);

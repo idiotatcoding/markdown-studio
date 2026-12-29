@@ -1,4 +1,5 @@
 import { announceBackup } from './changes';
+import { assetsIn } from '../storage/assets';
 import { clearPending, read, type ReadTx, withVaultLock, write, type WriteTx } from '../storage/database';
 import type { Timestamp } from '../types';
 import { SNAPSHOT_DAYS } from './repository';
@@ -9,13 +10,11 @@ export const UNUSED_DAYS = 30;
 const UNUSED = 'unused-assets';
 const LAST_RUN = 'last-maintenance';
 
-const REFERENCE = /asset:([\w-]+)/g;
-
 /** Con cursores: todas las versiones a la vez pueden no caber en memoria. */
 async function usedAssets(tx: ReadTx | WriteTx): Promise<Set<string>> {
   const used = new Set<string>();
   const collect = (text: string) => {
-    for (const [, id] of text.matchAll(REFERENCE)) if (id) used.add(id);
+    for (const id of assetsIn(text)) used.add(id);
   };
   const store = (tx as ReadTx).objectStore('docs');
   for (let doc = await store.openCursor(); doc; doc = await doc.continue()) {

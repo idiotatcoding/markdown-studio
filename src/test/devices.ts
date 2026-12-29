@@ -1,13 +1,13 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { vi } from 'vitest';
-import type { Remote, RemoteFile } from '../sync/remote';
-import type { ConflictResolution, MarkdownDocument, SyncConflict } from '../types';
+import type { Content, Remote, RemoteFile } from '../sync/remote';
+import type { ConflictResolution, DocumentTheme, MarkdownDocument, SyncConflict } from '../types';
 
 type Operation = keyof Remote;
 
 /** Carpeta de Drive en memoria. `before` permite fallar o cambiar algo justo antes de cada operación. */
 export class FakeDrive {
-  files = new Map<string, RemoteFile & { content: string; trashed: boolean }>();
+  files = new Map<string, RemoteFile & { content: string; bytes: ArrayBuffer; trashed: boolean }>();
   before: (operation: Operation, target: string) => void | Promise<void> = () => undefined;
   log: string[] = [];
   private count = 0;
@@ -18,18 +18,21 @@ export class FakeDrive {
     await this.before(operation, name);
   }
 
-  async write(id: string, description: string, content: string): Promise<RemoteFile> {
+  async write(id: string, description: string, data: Content): Promise<RemoteFile> {
     const { createHash } = await import('node:crypto');
     const file = this.files.get(id);
     if (!file) throw new Error('No existe');
-    const sha256 = createHash('sha256').update(content).digest('hex');
-    this.files.set(id, { ...file, description, content, sha256 });
+    const bytes = await new Blob([data]).arrayBuffer();
+    const content = new TextDecoder().decode(bytes);
+    const sha256 = createHash('sha256').update(new Uint8Array(bytes)).digest('hex');
+    this.files.set(id, { ...file, description, content, bytes, sha256 });
     return this.read(id);
   }
 
-  add(name: string, description: string, content: string): Promise<RemoteFile> {
+  add(name: string, description: string, content: Content): Promise<RemoteFile> {
     const id = `archivo-${String(++this.count).padStart(3, '0')}`;
-    this.files.set(id, { id, name, description: '', content: '', createdTime: id, trashed: false });
+    const empty = { description: '', content: '', bytes: new ArrayBuffer(0), trashed: false };
+    this.files.set(id, { id, name, createdTime: id, ...empty });
     return this.write(id, description, content);
   }
 
@@ -52,6 +55,10 @@ export class FakeDrive {
     download: async (id) => {
       await this.step('download', id);
       return this.files.get(id)?.content ?? '';
+    },
+    downloadBytes: async (id) => {
+      await this.step('download', id);
+      return this.files.get(id)?.bytes ?? new ArrayBuffer(0);
     },
     create: async (name, description, content) => {
       await this.step('create', name);
@@ -87,7 +94,7 @@ export class FakeDrive {
 export async function createDevice(drive: FakeDrive) {
   vi.resetModules();
   globalThis.indexedDB = new IDBFactory();
-  const [database, repository, store, engine, model, hash, vault, format] = await Promise.all([
+  const [database, repository, store, engine, model, hash, vault, format, assets, maintenance] = await Promise.all([
     import('../storage/database'),
     import('../documents/repository'),
     import('../sync/store'),
@@ -96,6 +103,8 @@ export async function createDevice(drive: FakeDrive) {
     import('../storage/hash'),
     import('../backup/vault'),
     import('../backup/format'),
+    import('../storage/assets'),
+    import('../documents/maintenance'),
   ]);
   await database.openDatabase(); // Con la suya abierta, ya no depende de `globalThis`.
 
@@ -146,7 +155,7 @@ export async function createDevice(drive: FakeDrive) {
     /** Repite mientras haga falta, como la aplicación. */
     async sync({ busy = [] as string[], passes = 3 } = {}) {
       const removed: string[] = [];
-      let result = { changed: [] as string[], failed: 0, again: true };
+      let result = { changed: [] as string[], images: [] as string[], failed: 0, again: true };
       for (let pass = 0; result.again && pass < passes; pass++) {
         const run = await new engine.Synchronizer({
           remote: drive.remote,
@@ -197,6 +206,34 @@ export async function createDevice(drive: FakeDrive) {
       });
     },
     relink: (folderId: string) => store.setLink({ account: 'cuenta', folderId }),
+    /** Guarda una imagen y un documento que la usa. */
+    async createWithImage(bytes: string, type = 'image/png') {
+      const image = await assets.saveAsset(new Blob([bytes], { type }), 'foto');
+      const doc = await model.buildDocument({ nombre: 'Nota', contenido: `![foto](asset:${image})` });
+      await repository.addDocuments([{ ...doc, modificado: doc.creado + 1 }]);
+      return { id: doc.id, image };
+    },
+    async image(id: string) {
+      const asset = await assets.getAsset(id);
+      return asset && { ...asset, data: await new Blob([asset.data]).text() };
+    },
+    cleanUp: maintenance.cleanUp,
+    /** Nombres de los temas propios. */
+    themes: async () => {
+      const themes = await (await database.openDatabase()).getAll('themes');
+      return themes.map(({ nombre }) => nombre).sort();
+    },
+    theme: async (id: string) => (await database.openDatabase()).get('themes', id),
+    putTheme: (theme: DocumentTheme) =>
+      database.write(async (tx) => {
+        await tx.objectStore('themes').put(theme);
+        await database.markPending(tx, `theme:${theme.id}`);
+      }),
+    deleteTheme: (id: string) =>
+      database.write(async (tx) => {
+        await tx.objectStore('themes').delete(id);
+        await database.clearPending(tx, `theme:${id}`);
+      }),
     pending: async () =>
       (await (await database.openDatabase()).getAllKeys('meta')).filter((key) =>
         key.startsWith('pending:'),

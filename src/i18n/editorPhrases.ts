@@ -1,0 +1,35 @@
+import type { Locale } from '../types';
+
+/** Textos internos de CodeMirror. En inglés ya vienen de serie. */
+export const editorPhrases: Record<Locale, Record<string, string>> = {
+  en: {},
+  es: {
+    Find: 'Buscar',
+    Replace: 'Reemplazar',
+    next: 'siguiente',
+    previous: 'anterior',
+    all: 'todos',
+    'match case': 'mayúsculas',
+    regexp: 'regex',
+    'by word': 'palabra completa',
+    replace: 'reemplazar',
+    'replace all': 'reemplazar todo',
+    close: 'cerrar',
+    'current match': 'coincidencia actual',
+    'on line': 'en la línea',
+    'replaced match on line $': 'coincidencia reemplazada en la línea $',
+    'replaced $ matches': '$ coincidencias reemplazadas',
+    'Go to line': 'Ir a la línea',
+    go: 'ir',
+    'Fold line': 'Plegar línea',
+    'Unfold line': 'Desplegar línea',
+    'Folded lines': 'Líneas plegadas',
+    'Unfolded lines': 'Líneas desplegadas',
+    'folded code': 'código plegado',
+    unfold: 'desplegar',
+    to: 'a',
+    Completions: 'Sugerencias',
+    'Control character': 'Carácter de control',
+    'Selection deleted': 'Selección eliminada',
+  },
+};

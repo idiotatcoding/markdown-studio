@@ -68,7 +68,7 @@ export function CopyAnchor({ slug, heading }: { slug: string; heading: string })
   );
 }
 
-type Output = { html: string } | { failed: true; offline?: boolean } | null;
+type Output = { html: string } | { failed: true } | null;
 
 export function Formula({ tex, display }: { tex: string; display: boolean }) {
   const [output, setOutput] = useState<Output>(null);
@@ -110,10 +110,8 @@ export function Diagram({ source, line, colors }: { source: string; line: number
         lastDiagrams.set(line, html);
         setOutput({ html });
       },
-      (error: unknown) => {
-        // Un archivo que no se puede descargar da un `TypeError`; un error de sintaxis, no.
-        const offline = !navigator.onLine && error instanceof TypeError;
-        if (current) setOutput({ failed: true, offline });
+      () => {
+        if (current) setOutput({ failed: true });
       },
     );
     return () => {
@@ -136,7 +134,7 @@ export function Diagram({ source, line, colors }: { source: string; line: number
   }
   return (
     <>
-      {output && <p className="md-diagram-error">{output.offline ? t.diagramOffline : t.diagramFailed}</p>}
+      {output && <p className="md-diagram-error">{t.diagramFailed}</p>}
       <pre tabIndex={0}>
         <code>{source}</code>
       </pre>

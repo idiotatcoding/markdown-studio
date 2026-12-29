@@ -180,7 +180,6 @@ El motivo de cada decisión está en [docs/adr](docs/adr), y el estado del proye
 ## Límites conocidos
 
 - El acceso real a Google Drive y el uso en Safari y en móviles reales no están verificados. Las pruebas usan Chromium, Firefox, WebKit y un Google simulado.
-- En un móvil sin wifi, los diagramas, las fórmulas, los colores del código y las fuentes de otros temas solo se ven sin conexión si ya se han usado, o tras pulsar `Descargar todo` en `Ajustes`.
 - "Abrir con" depende del navegador y trabaja sobre una copia: no cambia el archivo original.
 - La cabecera y el número de página del PDF dependen del navegador.
 

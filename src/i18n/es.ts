@@ -159,7 +159,6 @@ export const es = {
   copyFailed: 'No se ha podido copiar. Revisa los permisos del portapapeles.',
   imageUnavailable: 'Imagen no disponible',
   diagram: 'Diagrama',
-  diagramOffline: 'Sin conexión: el primer diagrama necesita descargarse.',
   diagramFailed: 'No se ha podido dibujar el diagrama. Revisa su sintaxis.',
 
   toolbar: {

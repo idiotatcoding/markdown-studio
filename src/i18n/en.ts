@@ -161,7 +161,6 @@ export const en: Dictionary = {
   copyFailed: 'Could not copy. Check the clipboard permissions.',
   imageUnavailable: 'Image not available',
   diagram: 'Diagram',
-  diagramOffline: 'Offline: the first diagram needs a download.',
   diagramFailed: 'The diagram could not be drawn. Check its syntax.',
 
   toolbar: {

@@ -1,8 +1,8 @@
-# ADR 0013: barra de formato, carpetas, copiar con formato y descarga en el móvil
+# ADR 0013: barra de formato, carpetas y copiar con formato
 
 - Estado: aceptado
 - Fecha: 2026-12-29
-- Alcance: cuatro mejoras del análisis de la aplicación, pedidas por la persona responsable. Cambia la copia sin conexión del [ADR 0005](0005-pwa-y-rendimiento.md)
+- Alcance: mejoras del análisis de la aplicación, pedidas por la persona responsable
 
 ## Barra de formato
 
@@ -23,24 +23,18 @@
 
 ## Descarga para usar sin conexión
 
-9. **El service worker solo guarda al instalarse lo que hace falta siempre**: 0,6 MB comprimidos en lugar de 3 MB. Aparte quedan los lenguajes del código, KaTeX, Mermaid y las fuentes de los otros temas (`extras.config.ts`).
-10. **En un ordenador, el resto se descarga después, como antes.** En una pantalla táctil, solo si el navegador dice que hay wifi. Safari no lo dice: allí se guarda lo que se usa y `Ajustes` ofrece `Descargar todo`. Con el ahorro de datos activado no se descarga nada por adelantado.
-11. **Al cambiar de versión se vuelve a descargar lo que ya se usaba**, y si se pidió todo, todo.
-12. **Las descargas se paran antes de activar una versión nueva.** Con ellas en marcha, Chromium dejaba activa la versión anterior sin límite de tiempo: en las pruebas, 4 de cada 6 actualizaciones. Parándolas, ninguna de 9.
-
-**Contrapartida:** en un móvil sin wifi, un diagrama, una fórmula o un lenguaje que no se haya usado nunca no se ve sin conexión hasta que se descargue. Se muestra su código.
+9. **Se sigue descargando la aplicación entera, también en un móvil**, como decide el [ADR 0005](0005-pwa-y-rendimiento.md). Se probó a guardar allí solo lo básico, 0,6 MB comprimidos en lugar de 3, y el resto con wifi o al usarlo. La persona responsable prefirió la experiencia completa sin conexión, aunque gaste más datos.
 
 ## Tamaño
 
 | Medida | Límite | Antes | Ahora |
 | --- | --- | --- | --- |
-| Inicial | 250 KB | 247,1 KB | 249,2 KB |
-| Total | 900 KB | 803,9 KB | 812,3 KB |
+| Inicial | 250 KB | 247,1 KB | 249,0 KB |
+| Total | 900 KB | 803,9 KB | 814,1 KB |
 
-Para que quepa, `Accesibilidad` y `Acerca de` se descargan al abrirlas, y el archivo de iconos inicial ya no lleva los de otras ventanas. Quedan 0,8 KB iniciales.
+Para que quepa, `Accesibilidad` y `Acerca de` se descargan al abrirlas, y el archivo de iconos inicial ya no lleva los de otras ventanas. Queda 1 KB inicial.
 
 ## Sin verificar
 
 - Pegar en Word, Google Docs, Gmail y Outlook reales. Las pruebas comprueban lo que queda en el portapapeles de Chromium.
 - El diálogo de compartir de Android y de iOS: las pruebas lo simulan.
-- La detección de wifi en un Android real.

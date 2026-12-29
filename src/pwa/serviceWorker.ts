@@ -1,7 +1,6 @@
 import { flush } from '../documents/session';
 import { logFailure } from '../state/log';
 import { createStore } from '../state/store';
-import { stopExtras, watchExtras } from './extras';
 
 /** Hay una versión nueva descargada, a la espera de que la persona la acepte. */
 export const updateReady = createStore(false);
@@ -24,7 +23,6 @@ export async function applyUpdate(): Promise<boolean> {
   // Otra pestaña ya la activó: aquí solo falta recargar.
   if (!waiting) return reload();
   if (!(await flush())) return false;
-  await stopExtras();
   accepted = true;
   waiting.postMessage({ type: 'SKIP_WAITING' }); // Sigue en `controllerchange`.
   return true;
@@ -33,10 +31,7 @@ export async function applyUpdate(): Promise<boolean> {
 function watch(worker: ServiceWorker | null): void {
   worker?.addEventListener('statechange', () => {
     // Sin controlador es la primera instalación: no hay versión anterior que sustituir.
-    if (worker.state !== 'installed' || !navigator.serviceWorker.controller) return;
-    // En todas las ventanas: la que acepte la versión nueva no puede parar las descargas de otra.
-    void stopExtras();
-    updateReady.set(true);
+    if (worker.state === 'installed' && navigator.serviceWorker.controller) updateReady.set(true);
   });
 }
 
@@ -62,12 +57,6 @@ async function register(): Promise<void> {
   watch(found.installing);
   found.addEventListener('updatefound', () => {
     watch(found.installing);
-  });
-
-  // Con la aplicación ya guardada, el resto. Sin controlador, la lista podría ser de otra versión.
-  void serviceWorker.ready.then(() => {
-    if (serviceWorker.controller) watchExtras();
-    else serviceWorker.addEventListener('controllerchange', watchExtras, { once: true });
   });
 
   // Una aplicación instalada puede pasar días abierta sin navegar, que es cuando se comprueba.

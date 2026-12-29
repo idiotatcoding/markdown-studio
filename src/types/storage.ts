@@ -60,8 +60,6 @@ export interface Preferences {
   folderTree: boolean;
   /** Rutas de las carpetas plegadas. */
   closedFolders: readonly string[];
-  /** Guardar toda la aplicación para usarla sin conexión, también con datos móviles. */
-  offlineAll: boolean;
 }
 
 export interface MetaRecord {

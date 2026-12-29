@@ -23,15 +23,12 @@ async function openPage(controlled: boolean) {
   const registration = new FakeRegistration();
   const container = Object.assign(new EventTarget(), {
     controller: controlled ? {} : null,
-    ready: Promise.resolve(registration),
     register: () => Promise.resolve(registration),
   });
   vi.stubGlobal('navigator', Object.assign(Object.create(navigator) as object, { serviceWorker: container }));
   vi.stubGlobal('location', { reload });
   vi.resetModules();
   vi.doMock('../documents/session', () => ({ flush }));
-  // Tiene sus propias pruebas.
-  vi.doMock('./extras', () => ({ watchExtras: vi.fn(), stopExtras: () => Promise.resolve() }));
   const module = await import('./serviceWorker');
   module.startServiceWorker();
   await Promise.resolve();
@@ -61,7 +58,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.doUnmock('../documents/session');
-  vi.doUnmock('./extras');
 });
 
 it('la primera instalación ni avisa ni recarga', async () => {

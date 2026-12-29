@@ -6,7 +6,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor de Markdown' });
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 600;
 const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 
 // Cada prueba descarga la aplicación entera para usarla sin conexión.
@@ -18,25 +17,6 @@ async function readyOffline(page: Page) {
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, {
     timeout: 60_000,
   });
-}
-
-/** Y también lo que solo hace falta en algunos documentos. En una pantalla táctil hay que pedirlo. */
-async function everythingOffline(page: Page) {
-  await readyOffline(page);
-  await openSettings(page);
-  const done = page.getByText(/la aplicación entera funciona sin conexión/);
-  const button = page.getByRole('button', { name: /^Descargar todo/ });
-  if (await page.evaluate(() => matchMedia('(hover: none) and (pointer: coarse)').matches)) {
-    await button.click();
-  }
-  await expect(done).toBeVisible({ timeout: 60_000 });
-  await page.keyboard.press('Escape');
-}
-
-async function openSettings(page: Page) {
-  if (!isWide(page)) await page.getByRole('button', { name: 'Abrir menú' }).click();
-  await page.getByRole('button', { name: /^Ajustes/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'Uso sin conexión' })).toBeVisible();
 }
 
 async function write(page: Page, text: string) {
@@ -85,7 +65,7 @@ test('sin conexión se abre, se escribe, se guarda y funciona todo', async ({ pa
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto('/');
-  await everythingOffline(page);
+  await readyOffline(page);
   await context.setOffline(true);
   await page.reload();
 
@@ -104,40 +84,6 @@ test('sin conexión se abre, se escribe, se guarda y funciona todo', async ({ pa
   await showPreview(page);
   await expect(preview.getByRole('heading', { name: 'Sin red' })).toBeVisible();
   expect(problems).toEqual([]);
-});
-
-test('en un móvil solo se descarga lo básico, y lo que se usa se guarda', async ({
-  page,
-  context,
-}) => {
-  test.skip(!isPhone(page), 'En un ordenador se descarga todo');
-  const saved = () =>
-    page.evaluate(async () => {
-      const urls = (await (await caches.open('extras')).keys()).map(({ url }) => url);
-      return { count: urls.length, python: urls.some((url) => url.includes('/lang-python-')) };
-    });
-  await page.goto('/');
-  await readyOffline(page);
-  await write(page, '# Hola\n\n```python\ndef f(): pass\n```\n');
-  await showPreview(page);
-  const preview = page.getByRole('region', { name: 'Vista previa' });
-  await expect(preview.locator('.tok-keyword').first()).toHaveText('def');
-  await expect.poll(async () => (await saved()).python).toBe(true);
-  expect((await saved()).count).toBeLessThan(20);
-
-  await context.setOffline(true);
-  await page.reload();
-  await showPreview(page);
-  await expect(preview.locator('.tok-keyword').first()).toHaveText('def');
-  await page.getByRole('radio', { name: 'Editor' }).check({ force: true });
-  await write(page, '# Sin red\n\n```mermaid\nflowchart LR\n A --> B\n```\n');
-  await showPreview(page);
-  await expect(preview.getByRole('heading', { name: 'Sin red' })).toBeVisible();
-  await expect(preview.getByText(/el primer diagrama necesita descargarse/)).toBeVisible();
-  await openSettings(page);
-  await expect(page.getByRole('button', { name: /^Descargar todo \(\d/ })).toBeVisible();
-  const { violations } = await new AxeBuilder({ page }).include('dialog').analyze();
-  expect(violations).toEqual([]);
 });
 
 test('"Abrir con" copia el archivo y no lo repite si ya estaba', async ({ page }) => {

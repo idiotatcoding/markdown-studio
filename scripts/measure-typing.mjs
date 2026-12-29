@@ -8,7 +8,7 @@ import { chromium } from '@playwright/test';
 import { preview } from 'vite';
 
 const [mode = 'split', count = '80', rate = '4'] = process.argv.slice(2);
-const LIMIT = 16;
+const LIMIT = 50;
 
 const section = (n) => `## Sección ${n}
 

@@ -114,16 +114,35 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
   let frame = 0;
   /** Panel que se está alineando: sus cambios de posición no son de la persona. */
   let aligning: HTMLElement | null = null;
-  const align = (target: HTMLElement, update: () => void) => {
+  const stopAligning = () => {
     cancelAnimationFrame(frame);
+    aligning = null;
+    preview.style.overflowAnchor = '';
+  };
+  const align = (target: HTMLElement, update: () => void) => {
+    stopAligning();
     aligning = target;
+    // Sin la corrección del navegador, un salto de la vista previa solo puede ser de la persona.
+    if (target === preview) preview.style.overflowAnchor = 'none';
     let left = ALIGN_FRAMES;
     const again = () => {
+      // La persona acaba de saltar en este panel y su evento está por llegar: no se deshace.
+      if (jumped(target)) {
+        stopAligning();
+        return;
+      }
       update();
       if (left-- > 0) frame = requestAnimationFrame(again);
-      else aligning = null;
+      else stopAligning();
     };
     again();
+  };
+  /** Un salto de la persona en el panel que se está alineando gana a la alineación. */
+  const isCorrection = (element: HTMLElement) => {
+    if (aligning !== element) return false;
+    if (!jumped(element)) return true;
+    stopAligning();
+    return false;
   };
 
   const alignPreview = () => {
@@ -153,18 +172,28 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
 
   // Si los dos se mueven en el mismo fotograma, un salto en uno gana a la corrección del otro.
   const fromEditor = () => {
+    const correction = isCorrection(editor);
     handled.set(editor, editor.scrollTop);
-    if (count === 0 || aligning === editor || suppressed(editor) || jumped(preview)) return;
+    if (count === 0 || correction || suppressed(editor) || jumped(preview)) return;
     align(preview, alignPreview);
   };
   const fromPreview = () => {
+    const correction = isCorrection(preview);
     handled.set(preview, preview.scrollTop);
-    if (count === 0 || aligning === preview || suppressed(preview) || jumped(editor)) return;
+    if (count === 0 || correction || suppressed(preview) || jumped(editor)) return;
     align(editor, alignEditor);
   };
 
   handled.set(editor, editor.scrollTop);
   handled.set(preview, preview.scrollTop);
+  // Al conocer la altura real de un bloque, el navegador mueve la vista previa: la ancla o la recorta
+  // al final. No es un salto de la persona, cuyo evento de scroll llega antes en cada fotograma.
+  const resize = new ResizeObserver(() => {
+    if (preview.scrollTop === handled.get(preview)) return;
+    handled.set(preview, preview.scrollTop);
+    moved.set(preview, { until: performance.now() + SUPPRESSED_FOR, top: preview.scrollTop });
+  });
+  resize.observe(content);
   // Al escribir, la vista previa alcanza al editor cuando hay una pausa.
   const settle = setTimeout(() => {
     if (view.hasFocus) fromEditor();
@@ -173,7 +202,8 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
   preview.addEventListener('scroll', fromPreview, { passive: true });
   return () => {
     clearTimeout(settle);
-    cancelAnimationFrame(frame);
+    stopAligning();
+    resize.disconnect();
     editor.removeEventListener('scroll', fromEditor);
     preview.removeEventListener('scroll', fromPreview);
   };

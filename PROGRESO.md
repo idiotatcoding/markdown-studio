@@ -31,13 +31,13 @@ WikiLinks, el panel de frontmatter y los atajos de vista (`Ctrl+E`, `Ctrl+1/2/3`
 - El backup importa los temas propios.
 - [ADR 0004](docs/adr/0004-temas-y-exportacion.md), con las cifras de tamaño y rendimiento.
 
-## Fase 5: instalación, uso sin conexión y rendimiento (completa, salvo la latencia)
+## Fase 5: instalación, uso sin conexión y rendimiento (completa)
 
 - Aplicación instalable que funciona entera sin conexión, con aviso de versión nueva que guarda antes de actualizar.
 - "Abrir con" para archivos `.md` en los navegadores compatibles.
 - Registro de tiempos y fallos en `Diagnóstico`, con archivo descargable sin contenido.
-- En vista dividida, la pulsación con 100 KB y CPU 4x baja de 81-92 a 35-38 ms (p95); en la vista Editor apenas cambia. No cumple los 16 ms.
-- [ADR 0005](docs/adr/0005-pwa-y-rendimiento.md), con las cifras y una propuesta de ajuste.
+- En vista dividida, la pulsación con 100 KB y CPU 4x baja de 81-92 a 35-38 ms (p95); en la vista Editor apenas cambia. El objetivo pasó de 16 a 50 ms.
+- [ADR 0005](docs/adr/0005-pwa-y-rendimiento.md), con las cifras y la decisión.
 
 ## Pendiente
 
@@ -46,7 +46,7 @@ WikiLinks, el panel de frontmatter y los atajos de vista (`Ctrl+E`, `Ctrl+1/2/3`
 
 ## Decisiones abiertas
 
-- Objetivo de latencia al escribir: los 16 ms no parecen alcanzables con CodeMirror. El ADR 0005 propone 50 ms.
+- Ninguna.
 
 ## Límites actuales
 

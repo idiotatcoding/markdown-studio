@@ -197,6 +197,59 @@ test('el scroll se sincroniza en los dos sentidos', async ({ page }) => {
   await expect.poll(() => preview(page).evaluate((element) => element.scrollTop)).toBe(0);
 });
 
+for (const [name, first, second] of [
+  ['la vista previa', '.pane-preview', '.cm-scroller'],
+  ['el editor', '.cm-scroller', '.pane-preview'],
+] as const) {
+  test(`un salto en el otro panel mientras se alinea con ${name} no se deshace`, async ({ page }) => {
+    test.skip(!isWide(page), 'Solo hay dos paneles en escritorio');
+    await page.locator('input[type=file]').first().setInputFiles({
+      name: 'saltos.md',
+      mimeType: 'text/markdown',
+      buffer: Buffer.from(
+        Array.from({ length: 80 }, (_, n) => `## Sección ${n}\n\n${'párrafo '.repeat(40)}`).join('\n\n'),
+      ),
+    });
+    await expect(page.getByRole('heading', { name: 'Sección 79' })).toBeAttached();
+    await page.evaluate(
+      async ([from, to]) => {
+        const element = (selector: string) => document.querySelector(selector) as HTMLElement;
+        const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        element(from).scrollTop = element(from).scrollHeight / 2;
+        await nextFrame();
+        await nextFrame();
+        // Entre dos fotogramas, como el scroll de una persona: su evento llega antes que el diseño.
+        await new Promise((resolve) => setTimeout(resolve));
+        element(to).scrollTop = 0;
+      },
+      [first, second] as const,
+    );
+    // Se espera a que acabe la alineación: el salto podría deshacerse después.
+    await page.waitForTimeout(500);
+    for (const selector of [first, second]) {
+      expect(await page.locator(selector).evaluate((element) => element.scrollTop)).toBe(0);
+    }
+  });
+}
+
+// Al calcular las alturas reales, la vista previa se mueve sola: no debe arrastrar al editor.
+for (const pause of [310, 340, 370]) {
+  test(`ir al principio ${pause} ms después de escribir no se deshace`, async ({ page, context }) => {
+    test.skip(!isWide(page), 'Solo hay dos paneles en escritorio');
+    const client = await context.newCDPSession(page);
+    await client.send('Emulation.setCPUThrottlingRate', { rate: 3 });
+    await editor(page).focus();
+    await page.keyboard.insertText(
+      Array.from({ length: 80 }, (_, n) => `párrafo ${n}`).join('\n\n'),
+    );
+    await page.waitForTimeout(pause);
+    await page.keyboard.press('ControlOrMeta+Home');
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(500);
+    await expect(page.locator('.cm-activeLine')).toHaveText('párrafo 3');
+  });
+}
+
 test('en un documento largo, la vista previa se alinea aunque sus alturas sean estimadas', async ({
   page,
 }) => {

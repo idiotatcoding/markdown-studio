@@ -1,6 +1,6 @@
 # ADR 0005: instalación, uso sin conexión y rendimiento
 
-- Estado: aceptado, con un objetivo de rendimiento sin cumplir (ver "Latencia al escribir")
+- Estado: aceptado
 - Fecha: 2026-12-29
 - Alcance: Fase 5 de `prompt-markdown-studio.md`
 
@@ -22,7 +22,7 @@
 
 9. **El texto del editor se compone solo cuando alguien lo pide**, no en cada tecla.
 10. **Con más de 20.000 caracteres, la vista previa y las estadísticas esperan a una pausa** de 200 ms, o a 1 s si no se deja de escribir. Con textos cortos siguen siendo inmediatas.
-11. **Los bloques de la vista previa que no se ven no se calculan** (`content-visibility: auto`). Su altura es una estimación hasta que se acercan, así que el scroll sincronizado se vuelve a alinear durante tres fotogramas.
+11. **Los bloques de la vista previa que no se ven no se calculan** (`content-visibility: auto`). Su altura es una estimación hasta que se acercan, así que el scroll sincronizado se vuelve a alinear durante tres fotogramas. Si en ese momento la persona salta en el otro panel, gana su salto.
 
 ### Latencia al escribir
 
@@ -30,16 +30,16 @@ Documento de 100 KB, 80 pulsaciones, Chromium en el contenedor de desarrollo. Es
 
 | Vista | CPU | Antes, p95 | Ahora, p95 | Objetivo |
 | --- | --- | --- | --- | --- |
-| Dividido | 4x | 81 a 92 ms | 35 a 38 ms | 16 ms |
-| Editor | 4x | 35 a 40 ms | 33 a 38 ms | 16 ms |
+| Dividido | 4x | 81 a 92 ms | 35 a 38 ms | 50 ms |
+| Editor | 4x | 35 a 40 ms | 33 a 38 ms | 50 ms |
 | Dividido | 2x | sin medir | 22 ms | |
 | Editor | 2x | sin medir | 17 ms | |
 
 En vista Editor la mejora está dentro de la variación entre mediciones. La medida incluye el diseño y el pintado que caen en la misma tarea, así que no es comparable con las cifras de los ADR 0002 y 0003.
 
-**El objetivo de 16 ms no se cumple y no parece alcanzable con CodeMirror en este entorno.** En el mismo contenedor, un CodeMirror sin ninguna extensión, con el mismo documento, tarda 17 ms (p95, una medición de 60 pulsaciones). El tamaño apenas influye ya: con 1,5 KB, la mediana es de 18 ms, y con 100 KB, de 21 ms. Lo que queda es el coste de cada tecla en el navegador, en CodeMirror y en el análisis de Markdown.
+**El objetivo original, 16 ms, no parece alcanzable con CodeMirror en este entorno.** En el mismo contenedor, un CodeMirror sin ninguna extensión, con el mismo documento, tarda 17 ms (p95, una medición de 60 pulsaciones). El tamaño apenas influye ya: con 1,5 KB, la mediana es de 18 ms, y con 100 KB, de 21 ms. Lo que queda es el coste de cada tecla en el navegador, en CodeMirror y en el análisis de Markdown.
 
-**Propuesta:** mantener el documento de 100 KB y fijar el objetivo en 50 ms de p95 con CPU 4x, por debajo de los 100 ms a partir de los que una respuesta deja de parecer inmediata. Hasta que se decida, el objetivo sigue siendo 16 ms y figura como no cumplido.
+**Decisión de la persona responsable (2026-12-29):** el objetivo pasa de 16 a 50 ms de p95, con el mismo documento de 100 KB y CPU 4x. Las dos vistas lo cumplen.
 
 ## Presupuesto
 

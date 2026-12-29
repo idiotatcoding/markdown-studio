@@ -10,6 +10,9 @@ export interface RemoteFile {
   createdTime: string;
 }
 
+/** Un texto es Markdown. Un `Blob` dice en `type` qué es. */
+export type Content = string | Blob;
+
 /** Lo que la sincronización necesita de Drive. Las pruebas usan una carpeta en memoria. */
 export interface Remote {
   /** Todos los archivos que no están en la papelera. Falla si la lista no llega completa. */
@@ -17,8 +20,9 @@ export interface Remote {
   /** null si ya no está o está en la papelera. */
   get: (id: string) => Promise<RemoteFile | null>;
   download: (id: string) => Promise<string>;
-  create: (name: string, description: string, content: string) => Promise<RemoteFile>;
-  update: (id: string, description: string, content: string) => Promise<RemoteFile>;
+  downloadBytes: (id: string, size: number) => Promise<ArrayBuffer>;
+  create: (name: string, description: string, content: Content) => Promise<RemoteFile>;
+  update: (id: string, description: string, content: Content) => Promise<RemoteFile>;
   /** A la papelera de Drive, que lo guarda 30 días. */
   trash: (id: string) => Promise<void>;
 }

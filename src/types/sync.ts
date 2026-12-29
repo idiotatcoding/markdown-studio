@@ -24,7 +24,7 @@ export type SyncStatus =
   | { kind: 'syncing'; done: number; total: number }
   /** El token caducó: autoSync queda en pausa hasta reconectar. */
   | { kind: 'paused'; reason: 'token-expired' | 'offline' }
-  /** `failed`: documentos que no se han podido sincronizar; el resto sí. */
+  /** `failed`: documentos, imágenes y temas que no se han podido sincronizar; el resto sí. */
   | { kind: 'error'; reason: SyncFailure; failed?: number };
 
 /** Metadatos serializados en `description` de cada `<docId>.md` de Drive. */

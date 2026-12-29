@@ -8,6 +8,10 @@ export const MAX_ASSET_BYTES = 5 * 1024 * 1024;
 export const isSupportedImage = (type: string): boolean =>
   /^image\/(png|jpeg|gif|webp|avif)$/.test(type);
 
+/** Imágenes guardadas que usa un texto. */
+export const assetsIn = (text: string): string[] =>
+  [...text.matchAll(/asset:([\w-]+)/g)].flatMap(([, id]) => (id ? [id] : []));
+
 let blobsAllowed: Promise<boolean> | null = null;
 
 /** Lo prueba una sola vez, con una escritura que se cancela. */
@@ -55,6 +59,31 @@ export async function saveAsset(data: Blob, nombre: string): Promise<string> {
   });
   return asset.id;
 }
+
+const channel =
+  typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('markdown-studio:assets');
+type AssetsListener = (ids: readonly string[]) => void;
+const listeners = new Set<AssetsListener>();
+
+/** Han llegado imágenes de otro sitio: puede haber huecos que rellenar. */
+export const onAssetsAdded = (listener: AssetsListener) => listeners.add(listener);
+
+const emit: AssetsListener = (ids) => {
+  listeners.forEach((listener) => {
+    listener(ids);
+  });
+};
+
+/** Tras guardar imágenes que no se han pegado aquí: también avisa a las demás pestañas. */
+export function announceAssets(ids: readonly string[]): void {
+  if (ids.length === 0) return;
+  channel?.postMessage(ids);
+  emit(ids);
+}
+
+channel?.addEventListener('message', ({ data }: MessageEvent<string[]>) => {
+  emit(data);
+});
 
 const urls = new Map<string, string>();
 

@@ -4,7 +4,7 @@ import { dictionaries } from '../i18n';
 import { ID_PREFIX } from '../renderer/sanitize';
 import { SafeHtml } from '../renderer/SafeHtml';
 import { getPreferences } from '../state/preferences';
-import { assetUrl } from '../storage/assets';
+import { assetUrl, onAssetsAdded } from '../storage/assets';
 import { showBrokenImage } from './brokenImage';
 import { highlightInto } from './highlightCode';
 import { CopyAnchor, CopyCode, Diagram, Formula } from './widgets';
@@ -21,6 +21,18 @@ function host(tag: string, className: string): HTMLElement {
   return element;
 }
 
+/** Huecos de las imágenes que no están en el dispositivo, por si llegan al sincronizar. */
+const absent = new WeakMap<Element, HTMLImageElement>();
+
+onAssetsAdded((ids) => {
+  for (const fallback of document.querySelectorAll<HTMLElement>('.md-image-broken')) {
+    const image = absent.get(fallback);
+    if (!image || !ids.includes(image.dataset.asset ?? '')) continue;
+    fallback.replaceWith(image);
+    prepareImage(image);
+  }
+});
+
 function prepareImage(image: HTMLImageElement): void {
   const t = dictionaries[getPreferences().locale];
   const id = image.dataset.asset;
@@ -31,7 +43,7 @@ function prepareImage(image: HTMLImageElement): void {
   assetUrl(id).then(
     (url) => {
       if (url) image.src = url;
-      else showBrokenImage(image, t);
+      else absent.set(showBrokenImage(image, t), image);
     },
     () => {
       showBrokenImage(image, t);

@@ -35,7 +35,7 @@ export const serializeTombstone = (tombstone: Tombstone): string => JSON.stringi
 
 type Raw = Partial<Record<string, unknown>>;
 
-function parseObject(text: string): Raw {
+export function parseObject(text: string): Raw {
   try {
     const value: unknown = JSON.parse(text);
     return typeof value === 'object' && value !== null ? value : {};
@@ -44,11 +44,11 @@ function parseObject(text: string): Raw {
   }
 }
 
-const isHash = (value: unknown): value is Sha256 =>
+export const isHash = (value: unknown): value is Sha256 =>
   typeof value === 'string' && /^sha256:[0-9a-f]{64}$/.test(value);
-const isRevision = (value: unknown): value is number =>
+export const isRevision = (value: unknown): value is number =>
   Number.isSafeInteger(value) && Number(value) >= 0;
-const isTime = (value: unknown): value is number => Number.isFinite(value) && Number(value) >= 0;
+export const isTime = (value: unknown): value is number => Number.isFinite(value) && Number(value) >= 0;
 
 /** Cualquiera puede cambiar la descripción desde Drive: se valida cada campo. */
 export function parseMetadata(description: string): RemoteMetadata | null {

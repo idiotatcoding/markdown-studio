@@ -25,6 +25,7 @@ import {
   tombstoneFile,
   tombstoneKey,
 } from './metadata';
+import { downloadImage, planImages, retireImages, uploadImage } from './images';
 import { plan, sameData } from './plan';
 import { isFatal, type Remote, type RemoteFile, SyncError } from './remote';
 import {
@@ -42,6 +43,7 @@ import {
   settleUploads,
   type Text,
 } from './store';
+import { listThemes, syncTheme } from './themes';
 
 const PARALLEL = 4;
 
@@ -62,7 +64,11 @@ export interface SyncResult {
   /** Nombres de los que se borraron en otro. */
   removed: string[];
   conflicts: SyncConflict[];
-  /** Documentos que han fallado; se reintentan la próxima vez. */
+  /** Imágenes descargadas. */
+  images: string[];
+  /** ¿Han cambiado los temas propios de este dispositivo? */
+  themes: boolean;
+  /** Documentos, imágenes y temas que han fallado; se reintentan la próxima vez. */
   failed: number;
   /** Algo cambió en Drive o aquí durante la sincronización: conviene repetirla. */
   again: boolean;
@@ -107,11 +113,17 @@ const beyond = (tombstones: readonly Tombstone[]): number =>
 
 /**
  * Una sincronización completa, en el orden que exige el borrado definitivo: lista completa, lápidas,
- * publicarlas, retirar lo que cubren y, por último, el resto de los documentos.
+ * publicarlas, retirar lo que cubren y, por último, el resto de los documentos. Las imágenes van al
+ * final, porque pueden tardar: qué documentos las usan decide cuáles se suben y cuáles se descargan.
  */
 export class Synchronizer {
   private readonly changed = new Set<DocumentId>();
   private readonly removed: string[] = [];
+  private readonly images: string[] = [];
+  private themes = false;
+  private done = 0;
+  private total = 0;
+  private files: RemoteFile[] = [];
   private readonly conflicts: Map<DocumentId, SyncConflict>;
   private failed = 0;
   private again = false;
@@ -127,9 +139,11 @@ export class Synchronizer {
     try {
       await this.readAll();
       await this.publishAndRetire();
+      await this.syncThemes();
       await this.syncDocuments();
       // Las lápidas de `Conservar` esperaban a que se subieran los documentos nuevos.
       await this.publishAndRetire();
+      await this.syncImages();
     } finally {
       // También si se corta a la mitad: lo ya aplicado aquí tiene que verse.
       await saveConflicts([...this.conflicts.values()]);
@@ -141,6 +155,8 @@ export class Synchronizer {
     return {
       changed: [...this.changed],
       removed: this.removed,
+      images: this.images,
+      themes: this.themes,
       conflicts: [...this.conflicts.values()],
       failed: this.failed,
       again: this.again,
@@ -150,6 +166,7 @@ export class Synchronizer {
   /** Pasos 1 y 2. Si la lista falla o llega incompleta, no se ha tocado nada. */
   private async readAll(): Promise<void> {
     const files = await this.options.remote.list();
+    this.files = files;
     const tombstones: Tombstone[] = [];
     const documents: { docId: DocumentId; file: RemoteFile }[] = [];
     for (const file of files) {
@@ -273,20 +290,55 @@ export class Synchronizer {
     for (const [docId, { kind }] of this.conflicts) {
       if (kind === 'version' && !ids.includes(docId)) this.conflicts.delete(docId);
     }
-    let done = 0;
-    this.options.onProgress(done, ids.length);
-    await inParallel(ids, async (id) => {
-      this.options.signal.throwIfAborted();
+    await this.each(ids, (id) => this.syncDocument(id));
+  }
+
+  /** Uno que falla no impide sincronizar los demás. */
+  private async each<T>(items: readonly T[], work: (item: T) => Promise<void>): Promise<void> {
+    const { signal, onProgress } = this.options;
+    this.total += items.length;
+    onProgress(this.done, this.total);
+    await inParallel(items, async (item) => {
+      signal.throwIfAborted();
       try {
-        await this.syncDocument(id);
+        await work(item);
       } catch (error) {
         if (isFatal(error)) throw error;
-        // Uno que falla no impide sincronizar los demás.
         logFailure('sync', error);
         this.failed++;
       }
-      this.options.onProgress(++done, ids.length);
+      onProgress(++this.done, this.total);
     });
+  }
+
+  private async syncThemes(): Promise<void> {
+    const { remote, names } = this.options;
+    await this.each(await listThemes(this.files), (task) =>
+      syncTheme(task, {
+        remote,
+        copyName: names.copy,
+        repeat: () => {
+          this.again = true;
+        },
+        changed: () => {
+          this.themes = true;
+        },
+      }),
+    );
+  }
+
+  private async syncImages(): Promise<void> {
+    const { remote } = this.options;
+    const { uploads, downloads, unused } = await planImages(this.files);
+    await this.each(uploads, (id) => uploadImage(remote, id));
+    await this.each(downloads, async (image) => {
+      await downloadImage(remote, image);
+      this.images.push(image.id);
+    });
+    // Con algo pendiente, aquí puede faltar un documento que las use.
+    if (this.failed === 0 && !this.again && this.conflicts.size === 0) {
+      await retireImages(remote, unused);
+    }
   }
 
   private async syncDocument(id: DocumentId): Promise<void> {

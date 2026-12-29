@@ -1,6 +1,6 @@
 import type { SyncFailure } from '../types';
 import { SyncError } from './remote';
-import type { Remote, RemoteFile } from './remote';
+import type { Content, Remote, RemoteFile } from './remote';
 
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -8,6 +8,8 @@ const FOLDER = 'application/vnd.google-apps.folder';
 const FILE_FIELDS = 'id,name,description,sha256Checksum,createdTime,trashed';
 
 const REQUEST_TIMEOUT = 60_000;
+/** Con una conexión lenta, 5 MB no llegan en ese tiempo: se añade el que tardarían a 50 KB/s. */
+const BYTES_PER_MS = 50;
 const MAX_ATTEMPTS = 5;
 const BASE_DELAY = 1000;
 /** Por encima, Drive exige una subida en dos pasos. El límite real es de 5 MB. */
@@ -67,7 +69,7 @@ export class Drive {
     this.delay = options.delay ?? wait;
   }
 
-  private async request(url: string, init: RequestInit = {}): Promise<Response> {
+  private async request(url: string, init: RequestInit = {}, bytes = 0): Promise<Response> {
     const { signal, token } = this.options;
     for (let attempt = 1; ; attempt++) {
       signal.throwIfAborted();
@@ -76,7 +78,7 @@ export class Drive {
         const response = await fetch(url, {
           ...init,
           headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` },
-          signal: AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT)]),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT + Math.ceil(bytes / BYTES_PER_MS))]),
           cache: 'no-store',
           referrerPolicy: 'no-referrer',
         });
@@ -174,11 +176,11 @@ export class Drive {
     method: 'POST' | 'PATCH',
     path: string,
     metadata: Record<string, unknown>,
-    content: string,
+    content: Content,
   ): Promise<DriveFile | null> {
-    const type = 'text/markdown; charset=UTF-8';
-    const json = JSON.stringify({ ...metadata, mimeType: 'text/markdown' });
-    const body = new Blob([content]);
+    const body = typeof content === 'string' ? new Blob([content], { type: 'text/markdown' }) : content;
+    const type = /^image\//.test(body.type) ? body.type : `${body.type}; charset=UTF-8`;
+    const json = JSON.stringify({ ...metadata, mimeType: body.type });
     let response: Response;
     if (body.size < MULTIPART_LIMIT) {
       const boundary = `markdown-studio-${crypto.randomUUID()}`;
@@ -191,7 +193,7 @@ export class Drive {
           body,
           `\r\n--${boundary}--`,
         ]),
-      });
+      }, body.size);
     } else {
       const start = await this.request(
         `${UPLOAD}${path}?uploadType=resumable&fields=${FILE_FIELDS}`,
@@ -211,7 +213,7 @@ export class Drive {
         method: 'PUT',
         headers: { 'Content-Type': type },
         body,
-      });
+      }, body.size);
     }
     return response.status === 409 ? null : ((await response.json()) as DriveFile);
   }
@@ -238,6 +240,8 @@ export class Drive {
       },
       download: async (id) =>
         (await this.request(`${API}/files/${encodeURIComponent(id)}?alt=media`)).text(),
+      downloadBytes: async (id, size) =>
+        (await this.request(`${API}/files/${encodeURIComponent(id)}?alt=media`, {}, size)).arrayBuffer(),
       create: async (name, description, content) => {
         // Con un `id` pedido antes, repetir la creación no deja dos archivos.
         const { ids } = await this.json<{ ids?: string[] }>(

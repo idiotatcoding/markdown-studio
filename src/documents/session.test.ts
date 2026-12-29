@@ -3,15 +3,28 @@ import { clearDatabase, contentOf, seed } from '../test/database';
 import type { MarkdownDocument } from '../types';
 import { getAllDocuments, getDocument, getTombstonedIds } from './repository';
 
+const Channel = BroadcastChannel;
+
 /** Cada pestaña es una copia independiente de los módulos sobre la misma base de datos. */
 async function openTab() {
   vi.resetModules();
-  const [session, draft, actions, library, notice] = await Promise.all([
+  const channels: BroadcastChannel[] = [];
+  vi.stubGlobal(
+    'BroadcastChannel',
+    class extends Channel {
+      constructor(name: string) {
+        super(name);
+        channels.push(this);
+      }
+    },
+  );
+  const [session, draft, actions, library, notice, changes] = await Promise.all([
     import('./session'),
     import('../state/draft'),
     import('./actions'),
     import('./library'),
     import('../state/notice'),
+    import('./changes'),
   ]);
   const stop = session.listenToPage();
   await session.startSession();
@@ -22,19 +35,22 @@ async function openTab() {
     library: library.library,
     notice: notice.getNotice,
     doc: () => session.session.get().doc,
-    close: () => {
+    /** Una pestaña cerrada ya no hace nada: si no, escribiría en los datos de la prueba siguiente. */
+    close: async () => {
       stop();
-      draft.markDraftSaved(draft.getDraftText()); // Ya no guarda nada más.
+      channels.forEach((channel) => {
+        channel.close();
+      });
+      draft.markDraftSaved(draft.getDraftText());
+      await session.flush();
+      await changes.refreshDocuments([]); // Va en cola: espera a lo que estuviera en marcha.
     },
   };
   tabs.push(tab);
   return tab;
 }
 
-/** Los avisos entre pestañas pueden tardar con la máquina ocupada. */
-const eventually = <T>(check: () => T | Promise<T>) => vi.waitFor(check, { timeout: 4000 });
-
-let tabs: { close: () => void }[] = [];
+let tabs: { close: () => Promise<void> }[] = [];
 const journals = () => Object.keys(localStorage).filter((key) => key.includes(':unsaved:'));
 
 beforeEach(async () => {
@@ -42,12 +58,11 @@ beforeEach(async () => {
   sessionStorage.clear();
 });
 
-afterEach(() => {
-  tabs.forEach((tab) => {
-    tab.close();
-  });
-  tabs = [];
+afterEach(async () => {
   vi.useRealTimers();
+  for (const tab of tabs) await tab.close();
+  tabs = [];
+  vi.unstubAllGlobals();
 });
 
 describe('primer uso', () => {
@@ -79,7 +94,7 @@ describe('primer uso', () => {
 
 describe('autoguardado', () => {
   const saves = (tab: Awaited<ReturnType<typeof openTab>>) =>
-    eventually(() => {
+    vi.waitFor(() => {
       expect(tab.isDraftDirty()).toBe(false);
     });
 
@@ -107,7 +122,7 @@ describe('autoguardado', () => {
       vi.advanceTimersByTime(500);
     }
     vi.useRealTimers();
-    await eventually(async () => {
+    await vi.waitFor(async () => {
       expect(await contentOf(doc)).toMatch(/^x+$/);
     });
   });
@@ -145,11 +160,11 @@ describe('cierre', () => {
     });
     tab.setDraftText('última frase');
     leave();
-    await eventually(() => {
+    await vi.waitFor(() => {
       expect(tab.saveState.get().kind).toBe('error');
     });
     abrupt.mockRestore();
-    tab.close();
+    await tab.close();
     expect(await contentOf(doc)).toBe('texto');
     expect(journals()).toHaveLength(1);
 
@@ -164,7 +179,7 @@ describe('cierre', () => {
     const tab = await openTab();
     tab.setDraftText('final');
     leave();
-    await eventually(() => {
+    await vi.waitFor(() => {
       expect(tab.isDraftDirty()).toBe(false);
     });
     expect(journals()).toEqual([]);
@@ -230,12 +245,12 @@ describe('varias pestañas', () => {
   it('lo que guarda una aparece en la otra', async () => {
     a.setDraftText('desde a');
     await a.flush();
-    await eventually(() => {
+    await vi.waitFor(() => {
       expect(b.getDraftText()).toBe('desde a');
     });
     expect(b.isDraftDirty()).toBe(false);
     await b.renameDocument(doc.id, 'Otro nombre');
-    await eventually(() => {
+    await vi.waitFor(() => {
       expect(a.doc()?.nombre).toBe('Otro nombre');
       expect(a.library.get().docs.map(({ nombre }) => nombre)).toEqual(['Otro nombre']);
     });
@@ -245,7 +260,7 @@ describe('varias pestañas', () => {
     a.setDraftText('versión de a');
     b.setDraftText('versión de b');
     await Promise.all([a.flush(), b.flush()]);
-    await eventually(async () => {
+    await vi.waitFor(async () => {
       const docs = await getAllDocuments();
       expect(docs.map(({ contenido }) => contenido).sort()).toEqual([
         'versión de a',
@@ -261,7 +276,7 @@ describe('varias pestañas', () => {
     const other = await seed({ modificado: 1, contenido: 'otro' });
     await a.trashDocument(doc.id);
     await a.purge([doc.id]);
-    await eventually(() => {
+    await vi.waitFor(() => {
       expect(b.doc()?.id).toBe(other.id);
     });
     expect(b.notice()).toContain('se ha borrado en otra pestaña');
@@ -271,11 +286,11 @@ describe('varias pestañas', () => {
   it('borrar en una no elimina lo que la otra no había guardado', async () => {
     b.setDraftText('sin guardar');
     await a.purge([doc.id], { onlyTrashed: false });
-    await eventually(async () => {
+    await vi.waitFor(async () => {
       expect(await contentOf(doc)).toBe('sin guardar');
     });
     expect((await getTombstonedIds()).has(doc.id)).toBe(true);
-    await eventually(() => {
+    await vi.waitFor(() => {
       expect([...a.library.get().conflicts]).toEqual([doc.id]);
       expect([...b.library.get().conflicts]).toEqual([doc.id]);
     });

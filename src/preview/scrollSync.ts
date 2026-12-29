@@ -1,0 +1,141 @@
+import type { EditorView } from '@codemirror/view';
+import { lineOf } from './blocks';
+
+interface Anchor {
+  line: number;
+  top: number;
+}
+
+/**
+ * Tras mover un panel por código se ignora su scroll durante este tiempo, salvo que se aleje más
+ * de `USER_DISTANCE` px: CodeMirror corrige la posición unos píxeles, pero un salto es de la persona.
+ */
+const SUPPRESSED_FOR = 200;
+const USER_DISTANCE = 100;
+const SETTLE_AFTER = 150;
+
+/** Interpola entre las dos anclas que rodean `value`. `anchors` crece en ambos campos. */
+export function interpolate(
+  anchors: Anchor[],
+  value: number,
+  from: keyof Anchor,
+  to: keyof Anchor,
+): number {
+  const next = anchors.findIndex((anchor) => anchor[from] > value);
+  const end = anchors[next];
+  const start = anchors[next - 1];
+  if (!start) return next === -1 ? (anchors.at(-1)?.[to] ?? 0) : (anchors[0]?.[to] ?? 0);
+  if (!end) return anchors.at(-1)?.[to] ?? 0;
+  const ratio = (value - start[from]) / (end[from] - start[from]);
+  return start[to] + ratio * (end[to] - start[to]);
+}
+
+/** Último índice cuyo valor no supera `target`. `valueAt` debe ser creciente. */
+function lastIndexUpTo(length: number, target: number, valueAt: (index: number) => number): number {
+  let low = 0;
+  let high = length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (valueAt(middle) <= target) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/**
+ * Mantiene alineados el editor y la vista previa por número de línea. Solo mide el bloque que está
+ * en el borde superior: recorrer un documento largo en cada tecla la haría lenta.
+ */
+export function syncScroll(view: EditorView, preview: HTMLElement, content: Element): () => void {
+  const editor = view.scrollDOM;
+  const moved = new Map<Element, { until: number; top: number }>();
+
+  const move = (target: HTMLElement, top: number) => {
+    const before = target.scrollTop;
+    target.scrollTop = top;
+    if (target.scrollTop !== before) {
+      moved.set(target, { until: performance.now() + SUPPRESSED_FOR, top: target.scrollTop });
+    }
+  };
+  const suppressed = (element: Element) => {
+    const last = moved.get(element);
+    return (
+      last !== undefined &&
+      performance.now() < last.until &&
+      Math.abs(element.scrollTop - last.top) < USER_DISTANCE
+    );
+  };
+  const atEnd = (element: HTMLElement) =>
+    element.scrollTop > 0 && element.scrollTop + element.clientHeight >= element.scrollHeight - 1;
+
+  // Las notas al pie se muestran al final aunque se definan antes: no sirven de ancla.
+  const blocks = content.children;
+  const count = blocks.length - (content.querySelector(':scope > :last-child .md-footnotes') ? 1 : 0);
+  const lineAt = (index: number) => Number(blocks[index]?.getAttribute('data-line'));
+  const topOf = (element: Element | undefined) =>
+    element
+      ? element.getBoundingClientRect().top - preview.getBoundingClientRect().top + preview.scrollTop
+      : preview.scrollHeight;
+
+  /** Anclas de un bloque: su inicio, sus elementos interiores y el inicio del siguiente. */
+  const anchorsIn = (index: number): Anchor[] => {
+    const block = blocks[index];
+    const next = blocks[index + 1];
+    const end = {
+      line: index + 1 < count ? lineAt(index + 1) : view.state.doc.lines,
+      top: topOf(next),
+    };
+    let last = { line: lineAt(index), top: topOf(block) };
+    const anchors = [last];
+    for (const element of block?.querySelectorAll('[data-line]') ?? []) {
+      const line = lineOf(element);
+      if (line <= last.line || line >= end.line) continue;
+      const top = topOf(element);
+      if (top <= last.top) continue;
+      last = { line, top };
+      anchors.push(last);
+    }
+    return [...anchors, end];
+  };
+  // El texto empieza algo por debajo del borde del panel (relleno superior).
+  const padding = () => view.documentPadding.top;
+
+  const fromEditor = () => {
+    if (count === 0 || suppressed(editor)) return;
+    if (editor.scrollTop <= 0) move(preview, 0);
+    else if (atEnd(editor)) move(preview, preview.scrollHeight);
+    else {
+      const block = view.lineBlockAtHeight(editor.scrollTop - padding());
+      const { number } = view.state.doc.lineAt(block.from);
+      const fraction = (editor.scrollTop - padding() - block.top) / block.height;
+      const line = number - 1 + Math.min(1, Math.max(0, fraction));
+      const index = lastIndexUpTo(count, line, lineAt);
+      move(preview, interpolate(anchorsIn(index), line, 'line', 'top'));
+    }
+  };
+
+  const fromPreview = () => {
+    if (count === 0 || suppressed(preview)) return;
+    if (preview.scrollTop <= 0) move(editor, 0);
+    else if (atEnd(preview)) move(editor, editor.scrollHeight);
+    else {
+      const index = lastIndexUpTo(count, preview.scrollTop, (at) => topOf(blocks[at]));
+      const line = interpolate(anchorsIn(index), preview.scrollTop, 'top', 'line');
+      const number = Math.min(Math.floor(line) + 1, view.state.doc.lines);
+      const block = view.lineBlockAt(view.state.doc.line(number).from);
+      move(editor, block.top + (line - Math.floor(line)) * block.height + padding());
+    }
+  };
+
+  // Al escribir, la vista previa alcanza al editor cuando hay una pausa.
+  const settle = setTimeout(() => {
+    if (view.hasFocus) fromEditor();
+  }, SETTLE_AFTER);
+  editor.addEventListener('scroll', fromEditor, { passive: true });
+  preview.addEventListener('scroll', fromPreview, { passive: true });
+  return () => {
+    clearTimeout(settle);
+    editor.removeEventListener('scroll', fromEditor);
+    preview.removeEventListener('scroll', fromPreview);
+  };
+}

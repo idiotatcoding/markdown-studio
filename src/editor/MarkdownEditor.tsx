@@ -1,13 +1,19 @@
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
-import { Compartment, EditorState, type Extension } from '@codemirror/state';
-import { EditorView, placeholder, ViewPlugin } from '@codemirror/view';
+import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
+import { Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
+import { EditorView, keymap, placeholder, ViewPlugin } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
-import { basicSetup } from 'codemirror';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { dictionaries } from '../i18n';
 import { editorPhrases } from '../i18n/editorPhrases';
 import type { Locale } from '../types';
-import { containsHtml, gfm, gfmWithHtml } from './markdownLanguage';
+import { activeEditor } from './activeEditor';
+import { formatKeymap } from './commands';
+import { type Extras, extrasFor, gfm, gfmWith } from './markdownLanguage';
+import { focusMode, typewriterMode } from './modes';
+import { pendingRanges } from './pendingRanges';
+import { editorSetup } from './setup';
+import { slashCommands } from './slashCommands';
+import { smartPaste } from './smartPaste';
 
 interface Props {
   /** Función y no valor: al reintentar tras un fallo debe leerse el texto más reciente. */
@@ -15,7 +21,12 @@ interface Props {
   onChange: (text: string) => void;
   locale: Locale;
   dark: boolean;
+  focus: boolean;
+  typewriter: boolean;
 }
+
+/** Texto que explica cómo salir del editor con el teclado. */
+export const EDITOR_HELP_ID = 'editor-help';
 
 const highlight = HighlightStyle.define([
   { tag: tags.heading, color: 'var(--syntax-heading)', fontWeight: '700' },
@@ -25,6 +36,16 @@ const highlight = HighlightStyle.define([
   { tag: [tags.link, tags.url], color: 'var(--syntax-link)' },
   { tag: tags.monospace, color: 'var(--syntax-code)' },
   { tag: [tags.quote, tags.processingInstruction, tags.meta], color: 'var(--text-muted)' },
+  // Código: los mismos colores que las clases `tok-*` de la vista previa.
+  { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: 'var(--syntax-keyword)' },
+  { tag: [tags.string, tags.regexp, tags.special(tags.string)], color: 'var(--syntax-string)' },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom], color: 'var(--syntax-number)' },
+  { tag: tags.comment, color: 'var(--text-muted)', fontStyle: 'italic' },
+  { tag: [tags.typeName, tags.className, tags.tagName], color: 'var(--syntax-type)' },
+  {
+    tag: [tags.definition(tags.variableName), tags.propertyName, tags.attributeName],
+    color: 'var(--syntax-name)',
+  },
 ]);
 
 function appearance(dark: boolean): Extension {
@@ -47,29 +68,59 @@ function appearance(dark: boolean): Extension {
   );
 }
 
+const modes = (focus: boolean, typewriter: boolean): Extension => [
+  focus ? focusMode : [],
+  typewriter ? typewriterMode : [],
+];
+
+/** Escape y después Tab sale siempre del editor, aunque Escape cierre también una sugerencia. */
+const leaveWithEscape = EditorView.domEventObservers({
+  keydown: (event, view) => {
+    if (event.key === 'Escape') view.setTabFocusMode(2000);
+  },
+  // Al volver al editor, Tab vuelve a cambiar la sangría.
+  blur: (_event, view) => {
+    view.setTabFocusMode(false);
+  },
+});
+
 function localized(locale: Locale): Extension {
   const t = dictionaries[locale];
   return [
     EditorState.phrases.of(editorPhrases[locale]),
-    EditorView.contentAttributes.of({ 'aria-label': t.editorLabel }),
+    EditorView.contentAttributes.of({
+      'aria-label': t.editorLabel,
+      'aria-describedby': EDITOR_HELP_ID,
+      tabindex: '0',
+    }),
     placeholder(t.editorPlaceholder),
+    slashCommands(locale),
+    smartPaste(locale),
   ];
 }
 
-/** Cambia a la gramática con HTML la primera vez que el documento lo necesita. */
-function htmlOnDemand(language: Compartment): Extension {
-  let requested = false;
+/** Amplía la gramática la primera vez que el documento usa HTML o bloques de código. */
+function grammarsOnDemand(language: Compartment): Extension {
   return ViewPlugin.define((view) => {
     let destroyed = false;
+    let loading = false;
+    let loaded: Extras = { html: false, code: false };
     const check = () => {
-      if (requested || !containsHtml(view.state.doc.toString())) return;
-      requested = true;
-      gfmWithHtml().then(
+      if (loading || (loaded.html && loaded.code)) return;
+      const needed = extrasFor(view.state.doc.toString());
+      const next = { html: loaded.html || needed.html, code: loaded.code || needed.code };
+      if (next.html === loaded.html && next.code === loaded.code) return;
+      loading = true;
+      gfmWith(next).then(
         (support) => {
-          if (!destroyed) view.dispatch({ effects: language.reconfigure(support) });
+          loading = false;
+          if (destroyed) return;
+          loaded = next;
+          view.dispatch({ effects: language.reconfigure(support) });
+          check(); // Puede haber aparecido lo otro durante la descarga.
         },
         () => {
-          requested = false; // Sin red: se reintenta con el siguiente cambio.
+          loading = false; // Sin red: se reintenta con el siguiente cambio.
         },
       );
     };
@@ -86,37 +137,49 @@ function htmlOnDemand(language: Compartment): Extension {
 }
 
 /** No controlado: CodeMirror es dueño del texto y avisa de cada cambio. */
-export function MarkdownEditor({ getInitialText, onChange, locale, dark }: Props) {
+export function MarkdownEditor(props: Props) {
+  const { locale, dark, focus, typewriter } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
+  const fresh = useRef(false);
   // Solo se leen al montar; los cambios posteriores llegan por los Compartment.
-  const initial = useRef({ getInitialText, onChange, locale, dark });
+  const initial = useRef(props);
   const compartments = useRef({
     locale: new Compartment(),
     appearance: new Compartment(),
     language: new Compartment(),
+    modes: new Compartment(),
   });
 
-  useEffect(() => {
+  // Con useEffect, el editor saldría un fotograma después que el resto de la interfaz.
+  useLayoutEffect(() => {
     if (!host.current) return;
-    const { getInitialText, onChange, locale, dark } = initial.current;
+    const { getInitialText, onChange, locale, dark, focus, typewriter } = initial.current;
     const editor = new EditorView({
       parent: host.current,
       doc: getInitialText(),
       extensions: [
-        basicSetup,
+        Prec.high(keymap.of(formatKeymap)),
+        editorSetup,
+        // Con cuatro espacios, cualquier lista queda anidada, también las numeradas.
+        indentUnit.of('    '),
+        leaveWithEscape,
+        activeEditor,
+        pendingRanges,
         compartments.current.language.of(gfm()),
-        htmlOnDemand(compartments.current.language),
+        grammarsOnDemand(compartments.current.language),
         syntaxHighlighting(highlight),
         EditorView.lineWrapping,
         compartments.current.locale.of(localized(locale)),
         compartments.current.appearance.of(appearance(dark)),
+        compartments.current.modes.of(modes(focus, typewriter)),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange(update.state.doc.toString());
         }),
       ],
     });
     view.current = editor;
+    fresh.current = true;
     return () => {
       editor.destroy();
       view.current = null;
@@ -124,13 +187,18 @@ export function MarkdownEditor({ getInitialText, onChange, locale, dark }: Props
   }, []);
 
   useEffect(() => {
+    if (fresh.current) {
+      fresh.current = false; // Se acaba de crear con estos mismos valores.
+      return;
+    }
     view.current?.dispatch({
       effects: [
         compartments.current.locale.reconfigure(localized(locale)),
         compartments.current.appearance.reconfigure(appearance(dark)),
+        compartments.current.modes.reconfigure(modes(focus, typewriter)),
       ],
     });
-  }, [locale, dark]);
+  }, [locale, dark, focus, typewriter]);
 
   return <div ref={host} className="editor-host" />;
 }

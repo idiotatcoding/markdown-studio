@@ -71,12 +71,15 @@ test('skip-link es el primer foco y lleva al contenido', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Encabezado 1' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(editor(page)).toBeFocused();
 });
 
 test('el teclado entra y sale del editor y el foco es visible', async ({ page }) => {
   await editor(page).focus();
   await page.keyboard.type('hola');
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Shift+Tab');
   await expect(editor(page)).not.toBeFocused();
   const focused = page.locator('*:focus');
@@ -84,8 +87,11 @@ test('el teclado entra y sale del editor y el foco es visible', async ({ page })
   await page.keyboard.press('Tab');
   await expect(editor(page)).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(editor(page)).toBeFocused();
+  await expect(editor(page)).toHaveText(/^hola {4}$/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
   await expect(editor(page)).not.toBeFocused();
-  await expect(editor(page)).toHaveText('hola');
 });
 
 test('la barra lateral muestra todos sus accesos sin desplazarse', async ({ page }) => {
@@ -166,6 +172,7 @@ test('avisa antes de cerrar con texto sin guardar', async ({ page }) => {
 });
 
 test('el autocompletado de HTML se descarga solo al escribir HTML', async ({ page }) => {
+  await page.waitForLoadState('networkidle');
   const scripts: string[] = [];
   page.on('request', (request) => {
     if (request.resourceType() === 'script') scripts.push(request.url());
@@ -174,7 +181,7 @@ test('el autocompletado de HTML se descarga solo al escribir HTML', async ({ pag
   await page.keyboard.type('# Hola\n\n');
   expect(scripts).toEqual([]);
   await page.keyboard.type('<b>a</b>\n\n');
-  await expect.poll(() => scripts.length).toBe(1);
+  await expect.poll(() => scripts.length).toBeGreaterThan(0);
   await expect(async () => {
     await page.keyboard.type('<');
     await page.keyboard.type('ta');

@@ -24,6 +24,8 @@ function AccessibilityContent() {
       <h3>{t.a11yKeyboard}</h3>
       <ul>
         <li>{t.a11yTab}</li>
+        <li>{t.a11yToolbar}</li>
+        <li>{t.a11ySlash}</li>
         <li>{t.a11yArrows}</li>
         <li>{t.a11yEscape}</li>
       </ul>

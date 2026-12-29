@@ -25,6 +25,8 @@ export function parsePreferences(raw: string | null, language: string): Preferen
     locale: oneOf(LOCALES, stored.locale, /^es\b/i.test(language) ? 'es' : 'en'),
     viewMode: oneOf(VIEW_MODES, stored.viewMode, 'split'),
     sidebarOpen: oneOf([true, false], stored.sidebarOpen, true),
+    focusMode: oneOf([true, false], stored.focusMode, false),
+    typewriterMode: oneOf([true, false], stored.typewriterMode, false),
   };
 }
 

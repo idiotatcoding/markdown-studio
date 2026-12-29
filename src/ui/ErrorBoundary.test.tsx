@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
@@ -7,8 +7,10 @@ import { getDraftText, setDraftText } from '../state/draft';
 const failing = vi.hoisted(() => ({ editor: false, settings: false }));
 
 vi.mock('../editor/MarkdownEditor', async (original) => {
-  const { MarkdownEditor } = await original<typeof import('../editor/MarkdownEditor')>();
+  const module = await original<typeof import('../editor/MarkdownEditor')>();
+  const { MarkdownEditor } = module;
   return {
+    ...module,
     MarkdownEditor: (props: Parameters<typeof MarkdownEditor>[0]) => {
       if (failing.editor) throw new Error('fallo del editor');
       return <MarkdownEditor {...props} />;
@@ -42,7 +44,9 @@ describe('aislamiento de fallos', () => {
     expect(fallback).toHaveValue('texto previo');
     await userEvent.type(fallback, ' y nuevo');
     expect(getDraftText()).toBe('texto previo y nuevo');
-    expect(screen.getByRole('region', { name: 'Vista previa' })).toHaveTextContent('y nuevo');
+    await waitFor(() => {
+      expect(screen.getByRole('region', { name: 'Vista previa' })).toHaveTextContent('y nuevo');
+    });
 
     failing.editor = false;
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));

@@ -1,23 +1,42 @@
-import { useDeferredValue } from 'react';
+import { type ComponentType, useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
-import { useDraftText } from '../state/draft';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ErrorNotice } from '../ui/ErrorNotice';
 
-/** Texto plano hasta que la Fase 2 añada el renderizado en worker y SafeHtml. */
-function PlainPreview() {
-  const t = useI18n();
-  const text = useDeferredValue(useDraftText());
-  if (text.trim() === '') return <p className="preview-empty">{t.previewEmpty}</p>;
-  return (
-    <>
-      <p className="preview-label">{t.previewPlain}</p>
-      <pre className="preview-plain">{text}</pre>
-    </>
+type PreviewProps = Parameters<(typeof import('./Preview'))['default']>[0];
+
+/** Como `React.lazy`, pero un fallo de descarga se puede reintentar. */
+function LazyPreview(props: PreviewProps) {
+  const [loaded, setLoaded] = useState<{ Preview?: ComponentType<PreviewProps>; error?: unknown }>(
+    {},
   );
+  const { active } = props;
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
+    import('./Preview').then(
+      (module) => {
+        if (current) setLoaded({ Preview: module.default });
+      },
+      (error: unknown) => {
+        if (current) setLoaded({ error });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [active]);
+  if (loaded.error) throw new Error('No se ha podido cargar la vista previa');
+  return loaded.Preview ? <loaded.Preview {...props} /> : null;
 }
 
-export function PreviewPane({ hidden }: { hidden: boolean }) {
+interface Props {
+  hidden: boolean;
+  split: boolean;
+  dark: boolean;
+}
+
+export function PreviewPane({ hidden, split, dark }: Props) {
   const t = useI18n();
   return (
     // Región con scroll: necesita foco para desplazarse con el teclado.
@@ -25,7 +44,7 @@ export function PreviewPane({ hidden }: { hidden: boolean }) {
       <ErrorBoundary
         fallback={(retry) => <ErrorNotice message={t.errorPreview} onRetry={retry} />}
       >
-        <PlainPreview />
+        <LazyPreview active={!hidden} split={split} dark={dark} />
       </ErrorBoundary>
     </section>
   );

@@ -8,7 +8,16 @@ export type ThemePresetId =
   | 'things'
   | 'typewriter'
   | 'flexoki'
+  | 'solarized'
+  | 'sepia'
+  | 'editorial'
+  | 'latte'
+  | 'contrast'
   | 'nord'
+  | 'dracula'
+  | 'gruvbox'
+  | 'tokyo-night'
+  | 'mocha'
   | 'dark';
 
 /** `bar`: barra lateral con el color de acento. `line`: línea inferior. */

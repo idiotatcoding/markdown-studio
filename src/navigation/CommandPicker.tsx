@@ -3,6 +3,7 @@ import { filters } from '../documents/filters';
 import { importFromPicker } from '../documents/importing';
 import { session, useReadOnly } from '../documents/session';
 import { getEditor } from '../editor/activeEditor';
+import type { TemplateId } from '../editor/templates';
 import { linkAt } from '../editor/wikiLinks';
 import { findFrontmatter } from '../frontmatter/block';
 import { showProperties } from '../frontmatter/properties';
@@ -109,9 +110,7 @@ function library({ t, n }: Context): Option[] {
     page(t.openDocument, 'documents', 'P'),
     page(t.searchAll, 'search', 'Shift+F'),
     create(t.blank, 'blank'),
-    create(t.templates.guide, 'guide'),
-    create(t.templates.blog, 'blog'),
-    create(t.templates.readme, 'readme'),
+    ...(Object.keys(t.templates) as TemplateId[]).map((id) => create(t.templates[id], id)),
     {
       label: t.importFiles,
       run: () => {

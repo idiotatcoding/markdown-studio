@@ -6,10 +6,10 @@ Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede inst
 
 - **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente y modos Focus y Typewriter.
 - **Vista previa** sincronizada con el editor: GFM, tareas, notas al pie, avisos, código, fórmulas con KaTeX y diagramas con Mermaid.
-- **Documentos** con carpetas, etiquetas, favoritos, papelera, plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
+- **Documentos** con carpetas, etiquetas, favoritos, papelera, 12 plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
 - **Enlaces entre documentos** con `[[Documento]]`, que se actualizan al cambiar un nombre, enlaces entrantes, índice y propiedades YAML.
 - **Búsqueda** en todos los documentos, con expresiones regulares y reemplazo.
-- **Nueve temas** de documento, editor de temas propios y tema claro u oscuro de la aplicación.
+- **18 temas** de documento, doce claros y seis oscuros, editor de temas propios y tema claro u oscuro de la aplicación.
 - **Imágenes** pegadas, soltadas o elegidas de un archivo, guardadas en el dispositivo.
 - **Exportación** a `.md`, `.html` autocontenido, PDF y `.zip` con las imágenes.
 - **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.

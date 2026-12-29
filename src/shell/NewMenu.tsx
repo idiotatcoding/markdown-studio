@@ -1,9 +1,10 @@
-import { BookOpen, File, FileUp, FolderUp, Newspaper, Plus, SquareTerminal } from 'lucide-react';
+import { File, FileUp, FolderUp, LayoutTemplate, Plus } from 'lucide-react';
 import { type Ref, useRef } from 'react';
-import { createDocument, type NewDocumentKind } from '../documents/actions';
+import { createDocument } from '../documents/actions';
 import { filters } from '../documents/filters';
 import { importFromPicker } from '../documents/importing';
 import { useI18n } from '../i18n';
+import { openDialog } from '../state/dialog';
 import { ICON } from '../ui/icon';
 import { Menu, type MenuItem } from '../ui/Menu';
 
@@ -38,14 +39,20 @@ export function NewMenu({ onNavigate }: { onNavigate: () => void }) {
   const files = useRef<HTMLInputElement>(null);
   const folder = useRef<HTMLInputElement>(null);
 
-  const create = (kind: NewDocumentKind) => () => {
-    void createDocument(kind, filters.get().folder ?? '').then(onNavigate);
-  };
   const items: MenuItem[] = [
-    { label: t.blank, icon: File, onSelect: create('blank') },
-    { label: t.templates.guide, icon: BookOpen, onSelect: create('guide') },
-    { label: t.templates.blog, icon: Newspaper, onSelect: create('blog') },
-    { label: t.templates.readme, icon: SquareTerminal, onSelect: create('readme') },
+    {
+      label: t.blank,
+      icon: File,
+      onSelect: () => void createDocument('blank', filters.get().folder ?? '').then(onNavigate),
+    },
+    {
+      label: t.fromTemplate,
+      icon: LayoutTemplate,
+      onSelect: () => {
+        onNavigate();
+        openDialog({ name: 'templates' });
+      },
+    },
     { label: t.importFiles, icon: FileUp, onSelect: () => files.current?.click() },
     { label: t.importFolder, icon: FolderUp, onSelect: () => folder.current?.click() },
   ];

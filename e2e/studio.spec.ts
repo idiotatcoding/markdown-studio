@@ -4,7 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { pasteImage, preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const PRESETS = [
+const LIGHT_PRESETS = [
   'Minimal',
   'GitHub',
   'Academic',
@@ -12,9 +12,13 @@ const PRESETS = [
   'Things',
   'Typewriter',
   'Flexoki',
-  'Nord',
-  'Dark',
+  'Solarized',
+  'Sepia',
+  'Editorial',
+  'Latte',
+  'Contrast',
 ];
+const DARK_PRESETS = ['Nord', 'Dracula', 'Gruvbox', 'Tokyo Night', 'Mocha', 'Dark'];
 const DOCUMENT = `# Informe
 
 ## Sección
@@ -99,7 +103,7 @@ test.afterEach(() => {
   expect(problems).toEqual([]);
 });
 
-test('los nueve temas se leen bien y son independientes del tema de la aplicación', async ({
+test('los temas de serie se leen bien y son independientes del tema de la aplicación', async ({
   page,
 }) => {
   test.skip(!isWide(page), 'El tema es el mismo en cualquier ancho');
@@ -107,9 +111,9 @@ test('los nueve temas se leen bien y son independientes del tema de la aplicaci�
   await write(page, DOCUMENT);
   await expect(page.locator('.md-diagram svg')).toBeVisible();
   const select = page.getByRole('combobox', { name: 'Tema del documento' });
-  for (const name of PRESETS) {
+  for (const name of [...LIGHT_PRESETS, ...DARK_PRESETS]) {
     await select.selectOption({ label: name });
-    const dark = ['Nord', 'Dark'].includes(name);
+    const dark = DARK_PRESETS.includes(name);
     await expect(page.locator('.pane-preview')).toHaveCSS('color-scheme', dark ? 'dark' : 'light');
     await expectNoViolations(page, '.pane-preview');
   }
@@ -117,6 +121,10 @@ test('los nueve temas se leen bien y son independientes del tema de la aplicaci�
   await pressMod(page, 's');
   await page.reload();
   await expect(select).toHaveValue('dark');
+  // La miniatura del tema en uso queda a la vista, aunque sea la última.
+  const section = page.locator('.sidebar-themes');
+  if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
+  await expect(page.locator('.theme-option', { hasText: /^Dark$/ })).toBeInViewport({ ratio: 1 });
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

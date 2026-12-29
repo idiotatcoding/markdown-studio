@@ -159,6 +159,7 @@ export const en: Dictionary = {
 
   toolbar: {
     label: 'Formatting',
+    headings: 'Headings',
     heading: (level) => `Heading ${level}`,
     bold: 'Bold',
     italic: 'Italic',
@@ -168,7 +169,8 @@ export const en: Dictionary = {
     taskList: 'Task list',
     link: 'Link',
     imageFile: 'Image from this device',
-    image: 'Image from the internet',
+    image: 'Image',
+    imageLink: 'Image from the internet',
     quote: 'Quote',
     code: 'Code',
     table: 'Table',

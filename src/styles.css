@@ -452,6 +452,13 @@ button.doc-title:hover {
   transition: background-color 120ms;
 }
 
+.toolbar-menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
 .icon-button:hover,
 button.sidebar-item:hover {
   background: var(--accent-soft);

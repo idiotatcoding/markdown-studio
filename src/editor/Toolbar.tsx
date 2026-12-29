@@ -2,6 +2,7 @@ import { redo, undo } from '@codemirror/commands';
 import type { EditorView } from '@codemirror/view';
 import {
   Bold,
+  ChevronDown,
   Code,
   Heading1,
   Heading2,
@@ -9,6 +10,7 @@ import {
   Heading4,
   Heading5,
   Heading6,
+  Heading,
   Image,
   ImagePlus,
   Italic,
@@ -26,11 +28,12 @@ import {
   Undo2,
   UnfoldVertical,
 } from 'lucide-react';
-import { type KeyboardEvent, useState } from 'react';
+import { type ComponentProps, type KeyboardEvent, useState } from 'react';
 import { type Dictionary, useI18n } from '../i18n';
 import { setPreferences, usePreferences } from '../state/preferences';
 import { IconButton } from '../ui/IconButton';
 import { ICON } from '../ui/icon';
+import { Menu, type MenuItem } from '../ui/Menu';
 import { useEditor } from './activeEditor';
 import {
   appendBlock,
@@ -50,76 +53,82 @@ interface Action {
   run: (view: EditorView) => void;
 }
 
+/** Varias acciones detrás de un botón. */
+interface Group {
+  label: string;
+  icon: LucideIcon;
+  actions: Action[];
+}
+
 const HEADINGS = [Heading1, Heading2, Heading3, Heading4, Heading5, Heading6];
 
-function formatGroups(t: Dictionary, table: string): Action[][] {
-  const heading = (icon: LucideIcon, index: number): Action => ({
-    label: t.toolbar.heading(index + 1),
-    icon,
-    run: (view) => {
-      toggleHeading(view, index + 1);
-    },
-  });
-  const inline = (label: string, icon: LucideIcon, marker: string): Action => ({
+/** Lo que más se usa, delante: en un móvil solo caben los ocho primeros sin desplazar la barra. */
+function formatGroups(t: Dictionary, table: string): (Action | Group)[][] {
+  const { toolbar } = t;
+  const action = (label: string, icon: LucideIcon, run: Action['run']): Action => ({
     label,
     icon,
-    run: (view) => {
+    run,
+  });
+  const inline = (label: string, icon: LucideIcon, marker: string) =>
+    action(label, icon, (view) => {
       toggleInline(view, marker);
-    },
-  });
-  const list = (label: string, icon: LucideIcon, kind: Parameters<typeof toggleList>[1]): Action => ({
-    label,
-    icon,
-    run: (view) => {
+    });
+  const list = (label: string, icon: LucideIcon, kind: Parameters<typeof toggleList>[1]) =>
+    action(label, icon, (view) => {
       toggleList(view, kind);
-    },
-  });
+    });
+  const block = (label: string, icon: LucideIcon, text: string) =>
+    action(label, icon, (view) => {
+      appendBlock(view, text);
+    });
   return [
-    HEADINGS.map(heading),
     [
-      inline(t.toolbar.bold, Bold, '**'),
-      inline(t.toolbar.italic, Italic, '*'),
-      inline(t.toolbar.strikethrough, Strikethrough, '~~'),
-    ],
-    [
-      list(t.toolbar.bulletList, List, 'bullet'),
-      list(t.toolbar.orderedList, ListOrdered, 'ordered'),
-      list(t.toolbar.taskList, ListTodo, 'task'),
-    ],
-    [
-      { label: t.toolbar.link, icon: Link, run: insertLink },
-      { label: t.toolbar.imageFile, icon: ImagePlus, run: pickImages },
       {
-        label: t.toolbar.image,
+        label: toolbar.headings,
+        icon: Heading,
+        actions: HEADINGS.map((icon, index) =>
+          action(toolbar.heading(index + 1), icon, (view) => {
+            toggleHeading(view, index + 1);
+          }),
+        ),
+      },
+      inline(toolbar.bold, Bold, '**'),
+      inline(toolbar.italic, Italic, '*'),
+    ],
+    [
+      list(toolbar.bulletList, List, 'bullet'),
+      list(toolbar.taskList, ListTodo, 'task'),
+      list(toolbar.orderedList, ListOrdered, 'ordered'),
+    ],
+    [
+      action(toolbar.link, Link, insertLink),
+      {
+        label: toolbar.image,
         icon: Image,
-        run: (view) => {
-          insertLink(view, true);
-        },
+        actions: [
+          action(toolbar.imageFile, ImagePlus, pickImages),
+          action(toolbar.imageLink, Link, (view) => {
+            insertLink(view, true);
+          }),
+        ],
       },
-      { label: t.toolbar.quote, icon: Quote, run: toggleQuote },
-      { label: t.toolbar.code, icon: Code, run: toggleCode },
-      {
-        label: t.toolbar.table,
-        icon: Table,
-        run: (view) => {
-          appendBlock(view, table);
-        },
-      },
-      {
-        label: t.toolbar.rule,
-        icon: Minus,
-        run: (view) => {
-          appendBlock(view, '---');
-        },
-      },
+    ],
+    [
+      inline(toolbar.strikethrough, Strikethrough, '~~'),
+      action(toolbar.quote, Quote, toggleQuote),
+      action(toolbar.code, Code, toggleCode),
+      block(toolbar.table, Table, table),
+      block(toolbar.rule, Minus, '---'),
     ],
   ];
 }
 
 /** Una sola parada de tabulación; dentro se avanza con las flechas, Inicio y Fin. */
 function moveFocus(event: KeyboardEvent<HTMLElement>): void {
-  const buttons = [...event.currentTarget.querySelectorAll('button')];
-  const current = buttons.indexOf(event.target as HTMLButtonElement);
+  // Los de un menú abierto tienen sus propias teclas.
+  const buttons = [...event.currentTarget.querySelectorAll('button:not([role])')];
+  const current = buttons.indexOf(event.target as Element);
   const last = buttons.length - 1;
   const target = {
     ArrowRight: current === last ? 0 : current + 1,
@@ -129,7 +138,14 @@ function moveFocus(event: KeyboardEvent<HTMLElement>): void {
   }[event.key];
   if (target === undefined || current === -1) return;
   event.preventDefault();
-  buttons[target]?.focus();
+  (buttons[target] as HTMLElement).focus();
+}
+
+interface Item {
+  label: string;
+  icon: LucideIcon;
+  props?: Omit<ComponentProps<'button'>, 'aria-label' | 'title' | 'type'>;
+  items?: MenuItem[];
 }
 
 export function Toolbar() {
@@ -140,25 +156,28 @@ export function Toolbar() {
   // Con el editor de emergencia, los botones no tendrían efecto.
   if (failed) return null;
 
+  const run = (action: Action) => () => {
+    if (!view) return; // Se está creando: dura menos de un fotograma.
+    action.run(view);
+    view.focus();
+  };
   const groups = formatGroups(t, tableText(locale)).map((group) =>
-    group.map((action) => ({
-      ...action,
-      props: {
-        onClick: () => {
-          if (!view) return; // Se está creando: dura menos de un fotograma.
-          action.run(view);
-          view.focus();
-        },
-      },
-    })),
+    group.map((item): Item =>
+      'actions' in item
+        ? {
+            ...item,
+            items: item.actions.map((action) => ({ ...action, onSelect: run(action) })),
+          }
+        : { ...item, props: { onClick: run(item) } },
+    ),
   );
   const history = [
     { label: t.toolbar.undo, icon: Undo2, run: undo, enabled: canUndo },
     { label: t.toolbar.redo, icon: Redo2, run: redo, enabled: canRedo },
-  ].map(({ enabled, run, ...rest }) => ({
+  ].map(({ enabled, run: change, ...rest }) => ({
     ...rest,
     // Desactivado pero enfocable: así no se pierde el foco al agotar el historial.
-    props: { 'aria-disabled': !enabled, onClick: () => enabled && view && run(view) },
+    props: { 'aria-disabled': !enabled, onClick: () => enabled && view && change(view) },
   }));
   const modes = [
     {
@@ -195,16 +214,33 @@ export function Toolbar() {
     >
       {[...groups, history, modes].map((group, position) => (
         <div key={position} className="toolbar-group">
-          {group.map(({ label, icon: Icon, props }) => {
+          {group.map(({ label, icon: Icon, props, items }: Item) => {
             const own = index++;
+            const stop = {
+              tabIndex: own === current ? 0 : -1,
+              onFocus: () => {
+                setCurrent(own);
+              },
+            };
+            if (items) {
+              return (
+                <Menu
+                  key={label}
+                  label={label}
+                  className="icon-button toolbar-menu"
+                  items={items}
+                  button={stop}
+                >
+                  <Icon {...ICON.button} />
+                  <ChevronDown {...ICON.chip} />
+                </Menu>
+              );
+            }
             return (
               <IconButton
                 key={label}
                 label={label}
-                tabIndex={own === current ? 0 : -1}
-                onFocus={() => {
-                  setCurrent(own);
-                }}
+                {...stop}
                 // El clic no quita el foco ni la selección al editor.
                 onMouseDown={(event) => {
                   event.preventDefault();

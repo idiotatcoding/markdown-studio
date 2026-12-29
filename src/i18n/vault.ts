@@ -21,7 +21,7 @@ const es = {
   confirmDeleteTheme: (name: string, used: number) =>
     `Se eliminará el tema «${name}».${
       used > 0
-        ? ` ${used === 1 ? '1 documento que lo usa pasa' : `${used} documentos que lo usan pasan`} a verse con Things.`
+        ? ` ${used === 1 ? '1 documento que lo usa pasa' : `${used} documentos que lo usan pasan`} a verse con «Cuaderno suizo».`
         : ''
     }`,
 
@@ -227,7 +227,7 @@ const en: VaultDictionary = {
   confirmDeleteTheme: (name, used) =>
     `The theme “${name}” will be deleted.${
       used > 0
-        ? ` ${used === 1 ? '1 document that uses it' : `${used} documents that use it`} will be shown with Things.`
+        ? ` ${used === 1 ? '1 document that uses it' : `${used} documents that use it`} will be shown with “Cuaderno suizo”.`
         : ''
     }`,
 

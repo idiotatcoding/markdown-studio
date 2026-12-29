@@ -157,6 +157,7 @@ export const es = {
 
   toolbar: {
     label: 'Formato',
+    headings: 'Encabezados',
     heading: (level: number) => `Encabezado ${level}`,
     bold: 'Negrita',
     italic: 'Cursiva',
@@ -166,7 +167,8 @@ export const es = {
     taskList: 'Lista de tareas',
     link: 'Enlace',
     imageFile: 'Imagen del dispositivo',
-    image: 'Imagen de internet',
+    image: 'Imagen',
+    imageLink: 'Imagen de internet',
     quote: 'Cita',
     code: 'Código',
     table: 'Tabla',

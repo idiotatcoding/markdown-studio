@@ -179,10 +179,9 @@ El motivo de cada decisión está en [docs/adr](docs/adr), y el estado del proye
 
 ## Límites conocidos
 
-- El acceso real a Google Drive y el uso en Firefox, Safari y móviles reales no están verificados. Las pruebas usan Chromium y un Google simulado.
+- El acceso real a Google Drive y el uso en Safari y en móviles reales no están verificados. Las pruebas usan Chromium, Firefox, WebKit y un Google simulado.
 - "Abrir con" depende del navegador y trabaja sobre una copia: no cambia el archivo original.
 - La cabecera y el número de página del PDF dependen del navegador.
-- Renombrar un documento no actualiza los enlaces `[[...]]` que llevan a él.
 
 ## Licencia
 

@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type ComponentProps, type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ICON } from './icon';
 
 export interface MenuItem {
@@ -14,6 +14,8 @@ interface Props {
   className: string;
   children: ReactNode;
   items: MenuItem[];
+  /** Lo que necesite el botón dentro de una barra de herramientas. */
+  button?: Pick<ComponentProps<'button'>, 'tabIndex' | 'onFocus'>;
 }
 
 const MARGIN = 8;
@@ -43,7 +45,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>): void {
 }
 
 /** Menú de acciones. `popover` nativo: capa superior, Escape y cierre al pulsar fuera. */
-export function Menu({ label, className, children, items }: Props) {
+export function Menu({ label, className, children, items, button: extra }: Props) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -82,6 +84,7 @@ export function Menu({ label, className, children, items }: Props) {
           event.preventDefault();
           setOpen(true);
         }}
+        {...extra}
       >
         {children}
       </button>

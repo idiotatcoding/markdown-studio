@@ -38,6 +38,8 @@ export interface Preferences {
   locale: Locale;
   viewMode: ViewMode;
   sidebarOpen: boolean;
+  focusMode: boolean;
+  typewriterMode: boolean;
 }
 
 export interface MetaRecord {

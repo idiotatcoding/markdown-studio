@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { EditorPane } from './editor/EditorPane';
+import { Toolbar } from './editor/Toolbar';
 import { useI18n } from './i18n';
 import { PreviewPane } from './preview/PreviewPane';
 import { AppDialog, type DialogName } from './shell/dialogs';
@@ -9,6 +10,7 @@ import { StatusBar } from './shell/StatusBar';
 import { usePreferences } from './state/preferences';
 import { PREFERS_DARK, useMediaQuery, WIDE_LAYOUT } from './state/useMediaQuery';
 import { Dialog } from './ui/Dialog';
+import { Notice } from './ui/Notice';
 
 export function App() {
   const t = useI18n();
@@ -49,12 +51,16 @@ export function App() {
             <Sidebar onOpen={setDialog} />
           </aside>
         )}
-        <main id="main" className="panes" tabIndex={-1} data-mode={mode}>
-          <EditorPane dark={dark} hidden={mode === 'preview'} />
-          <PreviewPane hidden={mode === 'editor'} />
+        <main id="main" className="main" tabIndex={-1}>
+          {mode !== 'preview' && <Toolbar />}
+          <div className="panes" data-mode={mode}>
+            <EditorPane dark={dark} hidden={mode === 'preview'} />
+            <PreviewPane dark={dark} hidden={mode === 'editor'} split={mode === 'split'} />
+          </div>
         </main>
       </div>
       <StatusBar />
+      <Notice />
       {!wide && menuOpen && (
         <Dialog
           variant="drawer"

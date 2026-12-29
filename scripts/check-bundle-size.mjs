@@ -7,7 +7,7 @@ const KB = 1000;
 export const LIMITS = { initial: 250 * KB, total: 900 * KB };
 
 /** KaTeX y Mermaid quedan fuera del total, junto con lo que solo se alcance a través de ellos. */
-const EXCLUDED = /node_modules\/(katex|mermaid)\//;
+const EXCLUDED = /node_modules\/(katex|mermaid|@mermaid-js)\//;
 
 /** Archivos alcanzables desde las entradas del manifest de Vite. */
 function reach(manifest, { dynamic, excluded = true }) {

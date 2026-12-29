@@ -60,6 +60,7 @@ export default defineConfig({
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
+            { name: 'dompurify', test: /node_modules[\\/]dompurify[\\/]/ },
             {
               name: 'codemirror',
               priority: 2,
@@ -75,6 +76,7 @@ export default defineConfig({
       },
     },
   },
+  worker: { format: 'es' },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],

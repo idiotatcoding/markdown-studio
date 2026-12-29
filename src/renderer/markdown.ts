@@ -1,0 +1,210 @@
+import createMarkdownIt, { type StateCore, type Token } from 'markdown-it';
+import footnote from 'markdown-it-footnote';
+import type { CalloutKind, RenderedBlock, RenderLabels } from '../types';
+import { math } from './math';
+
+interface RenderEnv {
+  labels: RenderLabels;
+}
+
+const md = createMarkdownIt({ html: true, linkify: true }).use(footnote).use(math);
+const { escapeHtml } = md.utils;
+
+// GFM enlaza `www.` y direcciones completas, pero no `README.md` ni otros nombres con punto.
+md.linkify.set({ fuzzyLink: true });
+const matchLinks = md.linkify.match.bind(md.linkify);
+md.linkify.match = (text) =>
+  matchLinks(text)?.filter((link) => link.schema !== '' || /^www\./i.test(link.raw)) ?? null;
+
+/* Reglas sobre los tokens */
+
+function eachInline(state: StateCore, visit: (inline: Token, index: number) => void): void {
+  state.tokens.forEach((token, index) => {
+    if (token.type === 'inline') visit(token, index);
+  });
+}
+
+const plainText = (inline: Token): string =>
+  (inline.children ?? [])
+    .map((child) => (child.type === 'softbreak' ? ' ' : child.type.startsWith('html') ? '' : child.content))
+    .join('')
+    .trim();
+
+/** Frontmatter al principio del documento: no se muestra. Su panel es de la Fase 6. */
+md.block.ruler.before('hr', 'frontmatter', (state, startLine, endLine, silent) => {
+  const text = (line: number) => state.src.slice(state.bMarks[line], state.eMarks[line]).trimEnd();
+  if (startLine !== 0 || state.blkIndent !== 0 || text(0) !== '---') return false;
+  if (!/^[\w-]+\s*:/.test(text(1))) return false;
+  for (let line = 1; line < endLine; line++) {
+    if (text(line) !== '---') continue;
+    if (!silent) state.line = line + 1;
+    return true;
+  }
+  return false;
+});
+
+/** La alineación pasa de `style` a clases: el saneado elimina todos los `style`. */
+md.core.ruler.push('table_align', (state) => {
+  for (const token of state.tokens) {
+    if (token.type !== 'th_open' && token.type !== 'td_open') continue;
+    const align = /^text-align:(left|center|right)$/.exec(String(token.attrGet('style')))?.[1];
+    token.attrs = (token.attrs ?? []).filter(([name]) => name !== 'style');
+    if (align) token.attrJoin('class', `md-align-${align}`);
+  }
+});
+
+md.core.ruler.push('heading_ids', (state) => {
+  const used = new Set<string>();
+  eachInline(state, (inline, index) => {
+    const heading = state.tokens[index - 1];
+    if (heading?.type !== 'heading_open') return;
+    const base =
+      plainText(inline)
+        .toLowerCase()
+        .replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '')
+        .replace(/\s/g, '-') || 'seccion';
+    let slug = base;
+    for (let n = 1; used.has(slug); n++) slug = `${base}-${n}`;
+    used.add(slug);
+    heading.attrSet('id', slug);
+  });
+});
+
+md.core.ruler.push('tasks', (state) => {
+  eachInline(state, (inline, index) => {
+    const item = state.tokens[index - 2];
+    const text = inline.children?.[0];
+    if (item?.type !== 'list_item_open' || text?.type !== 'text' || !inline.map) return;
+    const mark = /^\[([ xX])\]\s+/.exec(text.content);
+    if (!mark) return;
+    text.content = text.content.slice(mark[0].length);
+    const box = new state.Token('task_checkbox', 'input', 0);
+    box.attrs = [
+      ['type', 'checkbox'],
+      ['class', 'md-task'],
+      ['aria-label', plainText(inline)],
+    ];
+    if (mark[1] !== ' ') box.attrs.push(['checked', '']);
+    box.map = inline.map;
+    inline.children?.unshift(box);
+    item.attrJoin('class', 'md-task-item');
+  });
+});
+
+md.core.ruler.push('callouts', (state) => {
+  const { tokens } = state;
+  for (let i = tokens.length - 1; i >= 0; i--) {
+    const open = tokens[i];
+    const inline = tokens[i + 2];
+    if (open?.type !== 'blockquote_open' || inline?.type !== 'inline') continue;
+    const children = inline.children ?? [];
+    const kind = /^\[!(note|tip|important|warning|caution)\]\s*$/i.exec(children[0]?.content ?? '');
+    if (!kind?.[1] || (children[1] && !/^(soft|hard)break$/.test(children[1].type))) continue;
+
+    const name = kind[1].toLowerCase() as CalloutKind;
+    const close = tokens.find(
+      (token, at) => at > i && token.type === 'blockquote_close' && token.level === open.level,
+    );
+    open.tag = 'div';
+    if (close) close.tag = 'div';
+    open.attrJoin('class', `md-callout md-callout-${name}`);
+    children.splice(0, 2);
+    const title = new state.Token('callout_title', 'p', 0);
+    title.info = name;
+    // Un aviso que solo tiene la marca no deja un párrafo vacío.
+    tokens.splice(i + 1, children.length === 0 ? 3 : 0, title);
+  }
+});
+
+/* Salida */
+
+const env = (value: unknown) => value as RenderEnv;
+
+md.renderer.rules.task_checkbox = (tokens, index, _options, _env, self) =>
+  `<input${self.renderAttrs(tokens[index] as Token)}> `;
+
+md.renderer.rules.callout_title = (tokens, index, _options, context) => {
+  const kind = tokens[index]?.info as CalloutKind;
+  return `<p class="md-callout-title">${escapeHtml(env(context).labels.callouts[kind])}</p>\n`;
+};
+
+md.renderer.rules.table_open = (tokens, index, _options, _env, self) =>
+  `<div class="md-table"><table${self.renderAttrs(tokens[index] as Token)}>\n`;
+md.renderer.rules.table_close = () => '</table></div>\n';
+
+const formula = (tag: string, className: string, attrs: string, content: string) =>
+  `<${tag} class="md-math ${className}"${attrs}>${escapeHtml(content)}</${tag}>`;
+md.renderer.rules.math_inline = (tokens, index) =>
+  formula('span', '', '', tokens[index]?.content ?? '');
+md.renderer.rules.math_display = (tokens, index) =>
+  formula('span', 'md-math-display', '', tokens[index]?.content ?? '');
+md.renderer.rules.math_block = (tokens, index, _options, _env, self) =>
+  formula(
+    'div',
+    'md-math-display',
+    self.renderAttrs(tokens[index] as Token),
+    tokens[index]?.content ?? '',
+  );
+
+md.renderer.rules.fence = (tokens, index, _options, _env, self) => {
+  const token = tokens[index] as Token;
+  const attrs = self.renderAttrs(token);
+  const language = /^[\w+#.-]+/.exec(token.info.trim())?.[0].toLowerCase();
+  if (language === 'math') return formula('div', 'md-math-display', attrs, token.content);
+  const className = language ? ` class="language-${escapeHtml(language)}"` : '';
+  return `<pre${attrs}><code${className}>${escapeHtml(token.content)}</code></pre>\n`;
+};
+
+md.renderer.rules.footnote_block_open = (_tokens, _index, _options, context) =>
+  `<section class="md-footnotes" aria-label="${escapeHtml(env(context).labels.footnotes)}"><ol>\n`;
+md.renderer.rules.footnote_anchor = (tokens, index, _options, context) => {
+  const { id, subId } = tokens[index]?.meta as { id: number; subId: number };
+  const name = `${id + 1}${subId > 0 ? `:${subId}` : ''}`;
+  const label = escapeHtml(`${env(context).labels.footnoteBack} ${name}`);
+  return ` <a href="#fnref${name}" class="md-footnote-back" aria-label="${label}">\u2191</a>`;
+};
+
+/* Bloques */
+
+const VOID_TAGS = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
+
+/** Etiquetas que un bloque HTML deja abiertas (positivo) o cierra (negativo). */
+function openTags(html: string): number {
+  let depth = 0;
+  const tags = html.replace(/<!--[\s\S]*?(?:-->|$)/g, '').matchAll(/<(\/?)([a-z][\w-]*)[^>]*?(\/?)>/gi);
+  for (const [, closing, name = '', selfClosing] of tags) {
+    if (closing) depth--;
+    else if (!selfClosing && !VOID_TAGS.test(name)) depth++;
+  }
+  return depth;
+}
+
+function setLines(tokens: Token[], start: number): void {
+  for (const token of tokens) {
+    if (token.map && token.nesting >= 0 && token.type !== 'inline') {
+      token.attrSet('data-line', String(token.map[0] - start));
+    }
+    if (token.children) setLines(token.children, start);
+  }
+}
+
+/** Divide el documento en bloques independientes. `<details>` y similares no se parten. */
+export function renderMarkdown(markdown: string, labels: RenderLabels): RenderedBlock[] {
+  const context = { labels };
+  const tokens = md.parse(markdown, context);
+  const blocks: RenderedBlock[] = [];
+  let start = 0;
+  let depth = 0;
+  let html = 0;
+  tokens.forEach((token, index) => {
+    depth += token.nesting;
+    if (token.type === 'html_block') html = Math.max(0, html + openTags(token.content));
+    if ((depth > 0 || html > 0) && index < tokens.length - 1) return;
+    const group = tokens.slice(start, index + 1);
+    start = index + 1;
+    const line = group[0]?.map?.[0] ?? 0;
+    setLines(group, line);
+    blocks.push({ unsafeHtml: md.renderer.render(group, md.options, context), line });
+  });
+  return blocks;
+}

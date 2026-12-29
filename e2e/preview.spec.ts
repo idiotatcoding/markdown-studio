@@ -1,0 +1,277 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+const DOCUMENT = `# Título
+
+## Sección
+
+Texto con **negrita**, [enlace](https://example.com), \`código\` y nota[^1].
+
+[^1]: Nota al pie.
+
+- [ ] pendiente
+- [x] hecha
+
+> [!NOTE]
+> uno
+
+> [!TIP]
+> dos
+
+> [!IMPORTANT]
+> tres
+
+> [!WARNING]
+> cuatro
+
+> [!CAUTION]
+> cinco
+
+> cita
+
+| Izquierda | Centro | Derecha |
+| :-------- | :----: | ------: |
+| a         |   b    |       c |
+
+\`\`\`js
+// comentario
+const suma = (a, b) => a + 10 + "texto";
+class Uno extends Dos {}
+\`\`\`
+
+Fórmula $x^2$ y bloque:
+
+$$
+\\int_0^1 \\sqrt{x} \\, dx
+$$
+
+\`\`\`mermaid
+flowchart LR
+  A[Uno] --> B[Dos]
+\`\`\`
+`;
+
+const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor de Markdown' });
+const preview = (page: Page) => page.getByRole('region', { name: 'Vista previa' });
+const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+
+/** En una columna hay que cambiar de vista para ver el resultado. */
+async function showPreview(page: Page) {
+  if (!isWide(page)) {
+    await page.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
+  }
+  await expect(preview(page)).toBeVisible();
+}
+
+let problems: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.goto('/');
+  await expect(editor(page)).toBeVisible();
+});
+
+test.afterEach(() => {
+  // Incluye las infracciones de la CSP del worker, KaTeX y Mermaid.
+  expect(problems).toEqual([]);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`documento completo sin fallos de accesibilidad (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await editor(page).fill(DOCUMENT);
+    await showPreview(page);
+    await expect(page.locator('.katex').first()).toBeVisible();
+    await expect(page.locator('.md-diagram svg')).toBeVisible();
+    await expect(page.locator('.tok-keyword').first()).toBeVisible();
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    expect(violations).toEqual([]);
+    await expect(page.locator('td').nth(1)).toHaveCSS('text-align', 'center');
+    await expect(page.locator('td').nth(2)).toHaveCSS('text-align', 'right');
+  });
+}
+
+test('KaTeX y Mermaid solo se descargan si el documento los usa', async ({ page }) => {
+  const urls: string[] = [];
+  page.on('request', (request) => urls.push(request.url()));
+  await editor(page).fill('# Hola\n\ntexto');
+  await showPreview(page);
+  await expect(preview(page).getByRole('heading', { name: 'Hola' })).toBeVisible();
+  expect(urls.filter((url) => /katex|mermaid/i.test(url))).toEqual([]);
+  if (!isWide(page)) await page.getByRole('radio', { name: 'Editor' }).check({ force: true });
+  await editor(page).fill('$x$');
+  await showPreview(page);
+  await expect(page.locator('.katex')).toBeVisible();
+  expect(urls.some((url) => /katex/i.test(url))).toBe(true);
+});
+
+test('el HTML peligroso no se ejecuta ni deja rastro', async ({ page }) => {
+  await editor(page).fill(
+    '<img src=x onerror="window.pwned=1">\n\n<script>window.pwned=1</script>\n\n' +
+      '<a href="javascript:window.pwned=1">a</a>\n\n<p style="position:fixed">fin</p>',
+  );
+  await showPreview(page);
+  await expect(preview(page).getByText('fin')).toBeVisible();
+  expect(await page.evaluate(() => 'pwned' in window)).toBe(false);
+  await expect(page.locator('.md-content :is(script, [onerror], [style], a[href])')).toHaveCount(0);
+});
+
+test('marcar una tarea con el teclado cambia el texto y conserva el foco', async ({ page }) => {
+  await editor(page).fill('- [ ] uno\n- [ ] dos');
+  await showPreview(page);
+  const box = page.getByRole('checkbox', { name: 'dos' });
+  await box.focus();
+  await page.keyboard.press('Space');
+  await expect(box).toBeChecked();
+  await expect(box).toBeFocused();
+  await expect(page.locator('.cm-content')).toContainText('- [x] dos');
+});
+
+test('el scroll se sincroniza en los dos sentidos', async ({ page }) => {
+  test.skip(!isWide(page), 'Solo hay dos paneles en escritorio');
+  const sections = Array.from({ length: 60 }, (_, n) =>
+    `## Sección ${n}\n\n${n % 7 === 0 ? '```\nuno\ndos\ntres\ncuatro\n```' : 'párrafo '.repeat(40)}`,
+  );
+  await editor(page).fill(sections.join('\n\n'));
+  await expect(page.getByRole('heading', { name: 'Sección 59' })).toBeAttached();
+  const scroller = page.locator('.cm-scroller');
+  const visibleSection = () =>
+    preview(page).evaluate((pane) => {
+      const top = pane.getBoundingClientRect().top;
+      const passed = [...pane.querySelectorAll('h2')].filter(
+        (heading) => heading.getBoundingClientRect().top <= top + 80,
+      );
+      return Number(/\d+/.exec(passed.at(-1)?.textContent ?? '')?.[0] ?? -1);
+    });
+  const editorSection = () =>
+    scroller.evaluate((element) => {
+      const top = element.getBoundingClientRect().top;
+      const lines = [...element.querySelectorAll('.cm-line')].filter(
+        (line) => line.textContent.startsWith('## ') && line.getBoundingClientRect().top <= top + 80,
+      );
+      return Number(/\d+/.exec(lines.at(-1)?.textContent ?? '')?.[0] ?? -1);
+    });
+
+  await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight / 2;
+  });
+  await expect
+    .poll(async () => Math.abs((await visibleSection()) - (await editorSection())))
+    .toBeLessThanOrEqual(1);
+  expect(await visibleSection()).toBeGreaterThan(15);
+
+  // Un salto justo después también cuenta: la supresión solo ignora correcciones pequeñas.
+  await preview(page).evaluate((element) => {
+    element.scrollTop = element.scrollHeight / 4;
+  });
+  await expect
+    .poll(async () => Math.abs((await visibleSection()) - (await editorSection())))
+    .toBeLessThanOrEqual(1);
+  expect(await editorSection()).toBeLessThan(25);
+
+  await scroller.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await expect.poll(() => preview(page).evaluate((element) => element.scrollTop)).toBe(0);
+});
+
+test('barra de herramientas con teclado, ratón e historial', async ({ page }) => {
+  await editor(page).fill('hola');
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.getByRole('button', { name: 'Negrita' }).click();
+  await expect(editor(page)).toHaveText('**hola**');
+  await expect(editor(page)).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+b');
+  await expect(editor(page)).toHaveText('hola');
+
+  const undo = page.getByRole('button', { name: 'Deshacer' });
+  await undo.click();
+  await expect(editor(page)).toHaveText('**hola**');
+
+  await page.getByRole('button', { name: 'Negrita' }).focus();
+  await page.keyboard.press('End');
+  await expect(page.getByRole('button', { name: /Typewriter/ })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'Encabezado 1' })).toBeFocused();
+});
+
+test('comandos con / e inserción de plantillas', async ({ page }) => {
+  await editor(page).click();
+  await page.keyboard.type('/tab');
+  await expect(page.getByRole('option', { name: /\/tabla/ })).toBeVisible();
+  await page.waitForTimeout(100); // CodeMirror ignora Intro justo al abrir la lista.
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cm-content')).toContainText('| Columna 1 | Columna 2 |');
+});
+
+test('los modos Focus y Typewriter actúan y se recuerdan', async ({ page }) => {
+  await editor(page).fill(Array.from({ length: 80 }, (_, n) => `párrafo ${n}`).join('\n\n'));
+  await page.getByRole('button', { name: /Focus/ }).click();
+  await page.getByRole('button', { name: /Typewriter/ }).click();
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+Home');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.cm-activeLine')).toHaveText('párrafo 3');
+  await expect(page.locator('.cm-activeLine')).not.toHaveClass(/cm-dimmed/);
+  await expect(page.locator('.cm-line.cm-dimmed').first()).toBeAttached();
+  const offset = await page.evaluate(() => {
+    const center = (selector: string) => {
+      const box = document.querySelector(selector)?.getBoundingClientRect();
+      return box ? box.top + box.height / 2 : 0;
+    };
+    return Math.abs(center('.cm-activeLine') - center('.cm-scroller'));
+  });
+  expect(offset).toBeLessThan(30);
+  const { violations } = await new AxeBuilder({ page }).include('.pane-editor').analyze();
+  expect(violations).toEqual([]);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /Focus/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('una imagen pegada se guarda y se ve', async ({ page }) => {
+  await editor(page).focus();
+  await editor(page).evaluate(async (element) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 8;
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve);
+    });
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File([blob ?? ''], 'foto.png', { type: 'image/png' }));
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(editor(page)).toContainText('![foto](asset:');
+  await showPreview(page);
+  const image = page.getByAltText('foto');
+  await expect(image).toHaveAttribute('src', /^blob:/);
+  await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(8);
+});
+
+test('un documento ancho no desborda la página', async ({ page }) => {
+  const row = `|${' muy-largo-de-verdad |'.repeat(15)}`;
+  await editor(page).fill(
+    `${row}\n|${' --- |'.repeat(15)}\n${row}\n\n\`\`\`\n${'x'.repeat(400)}\n\`\`\`\n\n${'palabra'.repeat(80)}`,
+  );
+  await showPreview(page);
+  await expect(page.locator('.md-table')).toHaveAttribute('tabindex', '0');
+  for (const width of isWide(page) ? [1024, 1280] : [320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const overflow = await page.evaluate(() => {
+      const pane = document.querySelector('.pane-preview');
+      const root = document.documentElement;
+      return [
+        root.scrollWidth - root.clientWidth,
+        (pane?.scrollWidth ?? 0) - (pane?.clientWidth ?? 0),
+      ];
+    });
+    expect(overflow).toEqual([0, 0]);
+  }
+});

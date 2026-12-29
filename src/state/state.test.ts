@@ -12,6 +12,8 @@ describe('preferencias', () => {
       locale: 'es',
       viewMode: 'split',
       sidebarOpen: true,
+      focusMode: false,
+      typewriterMode: false,
     });
     expect(parsePreferences(null, 'fr-FR').locale).toBe('en');
   });

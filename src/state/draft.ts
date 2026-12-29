@@ -30,11 +30,11 @@ export function setDraftText(next: string): void {
   });
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeDraft(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
 export function useDraftText(): string {
-  return useSyncExternalStore(subscribe, getDraftText);
+  return useSyncExternalStore(subscribeDraft, getDraftText);
 }

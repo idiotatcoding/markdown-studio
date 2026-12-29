@@ -160,6 +160,12 @@ async function sync(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
 
+/** El estado puede decir todavía «Conectado» justo antes de empezar: lo que cuenta es lo que hay en Drive. */
+const uploaded = (drive: DriveServer, text: string) =>
+  expect
+    .poll(() => [...drive.files.values()].map(({ content }) => content.split('\n').at(-1)))
+    .toContain(text);
+
 test.beforeEach(() => {
   contexts = [];
   problems = [];
@@ -204,12 +210,14 @@ test('dos dispositivos quedan iguales y un conflicto se resuelve sin perder nada
 
   await write(two, '# Compartido\n\nsegunda');
   await sync(two);
+  await uploaded(drive, 'segunda');
   await sync(one);
   await expect(editor(one)).toContainText('segunda');
 
   await write(one, '# Compartido\n\nuno');
   await write(two, '# Compartido\n\ndos');
   await sync(one);
+  await uploaded(drive, 'uno');
   await sync(two);
   await two.getByRole('alert').getByRole('button', { name: 'Resolver' }).click();
   const conflict = two.getByRole('dialog', { name: 'Conflicto entre dispositivos' });
@@ -219,8 +227,8 @@ test('dos dispositivos quedan iguales y un conflicto se resuelve sin perder nada
   await conflict.getByRole('button', { name: 'Conservar los dos' }).click();
   await expect(two.getByRole('dialog')).toHaveCount(0);
   await sync(two);
-  const texts = [...drive.files.values()].map(({ content }) => content.split('\n').at(-1));
-  expect(texts).toEqual(expect.arrayContaining(['uno', 'dos']));
+  await uploaded(drive, 'dos');
+  await uploaded(drive, 'uno');
 });
 
 test('al desactivarla se retira el permiso y los documentos siguen', async ({ browser }) => {

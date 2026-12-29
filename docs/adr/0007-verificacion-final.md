@@ -9,6 +9,7 @@
 Se ha repasado cada requisito de la especificación frente al código, a las pruebas y a la aplicación compilada, abierta en Chromium a 1440, 1024, 820, 390 y 320 px, en claro y en oscuro.
 
 - **Corregido:** `Ctrl+Shift+Z` no rehacía en Windows, porque CodeMirror solo lo asocia en macOS y Linux.
+- **Corregido:** si se pedía sincronizar mientras se resolvía un conflicto, la petición podía perderse hasta la siguiente sincronización automática. Ahora espera a que termine la decisión.
 - **Añadido:** pruebas de deshacer y rehacer, de listas continuadas y de SHA-256 con valores conocidos. Antes SHA-256 solo se probaba a través del backup.
 
 ## Criterios de aceptación
@@ -42,7 +43,7 @@ Se ha repasado cada requisito de la especificación frente al código, a las pru
 | Medida | Límite | Fase 7 |
 | --- | --- | --- |
 | Inicial | 250 KB | 247,2 KB |
-| Total | 900 KB | 884,3 KB |
+| Total | 900 KB | 884,4 KB |
 
 ## Sin verificar
 

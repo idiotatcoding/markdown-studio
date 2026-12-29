@@ -20,6 +20,10 @@ export const AUTO_SYNC_EVERY = 5 * 60 * 1000;
 const MAX_PASSES = 3;
 const LOCK = 'markdown-studio:sync';
 
+/** Decisiones sobre conflictos a medio aplicar, y si alguien ha pedido sincronizar entretanto. */
+let deciding = 0;
+let requested = false;
+
 let running: { abort: AbortController; done: Promise<void> } | null = null;
 
 /** Una sola pestaña a la vez. Con `wait: false`, si otra está en ello no se hace nada. */
@@ -113,6 +117,10 @@ function reportFailure(error: unknown, settings: DriveSettings): void {
 
 /** Sincroniza ya. Si ya hay una en marcha, espera a que termine. */
 export function syncNow(): Promise<void> {
+  if (deciding > 0) {
+    requested = true;
+    return Promise.resolve();
+  }
   if (running) return running.done;
   const settings = driveSettings.get();
   if (!settings?.enabled || !settings.clientId) return Promise.resolve();
@@ -145,15 +153,23 @@ async function stop(): Promise<void> {
  * trabajando con los datos de antes. Después se vuelve a sincronizar.
  */
 export async function withoutSyncing<T>(work: () => Promise<T>): Promise<T> {
-  await stop();
   let result: { value: T } | undefined;
-  await withSyncLock(async () => {
-    result = { value: await work() };
-  }, true);
-  await loadSyncState();
-  announceSync();
-  const { kind } = syncStatus.get();
-  if (kind === 'idle' || kind === 'error') void syncNow();
+  deciding++;
+  try {
+    await stop();
+    await withSyncLock(async () => {
+      result = { value: await work() };
+    }, true);
+    await loadSyncState();
+    announceSync();
+  } finally {
+    deciding--;
+    const { kind } = syncStatus.get();
+    if (requested || kind === 'idle' || kind === 'error') {
+      requested = false;
+      void syncNow();
+    }
+  }
   return (result as { value: T }).value;
 }
 

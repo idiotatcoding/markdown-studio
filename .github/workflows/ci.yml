@@ -33,7 +33,24 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: chromium
+            navegador: chromium
+            proyectos: --project=escritorio --project=tablet --project=movil
+          - nombre: firefox
+            navegador: firefox
+            proyectos: --project=firefox
+          - nombre: webkit
+            navegador: webkit
+            proyectos: --project=webkit
+          - nombre: iphone
+            navegador: webkit
+            proyectos: --project=iphone
+    name: e2e (${{ matrix.nombre }})
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -41,13 +58,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.navegador }}
       - run: npm run build
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- ${{ matrix.proyectos }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.nombre }}
           path: playwright-report
           retention-days: 7
 

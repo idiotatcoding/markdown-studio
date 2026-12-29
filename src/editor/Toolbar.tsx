@@ -10,6 +10,7 @@ import {
   Heading5,
   Heading6,
   Image,
+  ImagePlus,
   Italic,
   Link,
   List,
@@ -40,6 +41,7 @@ import {
   toggleList,
   toggleQuote,
 } from './commands';
+import { pickImages } from './insertImages';
 import { tableText } from './slashCommands';
 
 interface Action {
@@ -86,6 +88,7 @@ function formatGroups(t: Dictionary, table: string): Action[][] {
     ],
     [
       { label: t.toolbar.link, icon: Link, run: insertLink },
+      { label: t.toolbar.imageFile, icon: ImagePlus, run: pickImages },
       {
         label: t.toolbar.image,
         icon: Image,
@@ -182,7 +185,14 @@ export function Toolbar() {
 
   let index = 0;
   return (
-    <div className="toolbar" role="toolbar" aria-label={t.toolbar.label} onKeyDown={moveFocus}>
+    // Firefox pararía también en la barra, por tener scroll, antes de llegar a los botones.
+    <div
+      className="toolbar"
+      role="toolbar"
+      tabIndex={-1}
+      aria-label={t.toolbar.label}
+      onKeyDown={moveFocus}
+    >
       {[...groups, history, modes].map((group, position) => (
         <div key={position} className="toolbar-group">
           {group.map(({ label, icon: Icon, props }) => {

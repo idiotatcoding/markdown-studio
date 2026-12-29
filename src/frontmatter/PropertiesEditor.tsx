@@ -2,7 +2,7 @@ import { type SyntheticEvent, useId, useState } from 'react';
 import { editDraft } from '../editor/editDraft';
 import { useNavigationI18n } from '../i18n/navigation';
 import { getDraftText } from '../state/draft';
-import { findFrontmatter } from './block';
+import { findFrontmatter, PROPERTY_NAME } from './block';
 import {
   addProperty,
   parseProperties,
@@ -24,7 +24,8 @@ function writeYaml(yaml: string): boolean {
   }
   // Con un `---` dentro, o sin una propiedad al principio, dejaría de ser frontmatter.
   if (findFrontmatter(`---\n${yaml}\n---\n`)?.yaml !== yaml) return false;
-  editDraft(block.from, block.to, yaml);
+  // Vacío no tiene ninguna línea entre los guiones.
+  editDraft(block.from, block.to, block.yaml === '' ? `${yaml}\n` : yaml);
   return true;
 }
 
@@ -132,7 +133,7 @@ function AddProperty({ taken, onAdd }: { taken: string[]; onAdd: (key: string, t
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     const name = key.trim();
-    if (!/^[\w-]+$/.test(name)) setError(n.invalidName);
+    if (!PROPERTY_NAME.test(name)) setError(n.invalidName);
     else if (taken.includes(name)) setError(n.repeatedName);
     else if (!onAdd(name, text.trim())) setError(n.cannotEdit);
     else {

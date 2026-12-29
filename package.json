@@ -73,5 +73,10 @@
     "measure:typing": "node scripts/measure-typing.mjs",
     "lhci": "lhci autorun",
     "lhci:desktop": "lhci autorun --config=lighthouserc.desktop.json"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.19"
+    }
   }
 }

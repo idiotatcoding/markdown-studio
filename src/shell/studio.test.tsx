@@ -129,7 +129,7 @@ describe('exportar', () => {
     const name = await within(dialog).findByLabelText('Nombre del archivo');
     await userEvent.clear(name);
     await userEvent.type(name, 'a/b.md');
-    await userEvent.click(within(dialog).getByRole('radio', { name: /Markdown/ }));
+    await userEvent.click(within(dialog).getByRole('radio', { name: /Markdown \(\.md\)/ }));
     expect(within(dialog).getByText('Se guardará como a-b.md')).toBeVisible();
     await expectAccessible(container);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Exportar' }));

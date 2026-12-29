@@ -12,7 +12,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
   "img-src 'self' https: http: data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com",
+  "connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://oauth2.googleapis.com/revoke",
   'frame-src https://accounts.google.com/gsi/',
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -53,7 +53,7 @@ function lazyHtmlGrammar(): Plugin {
 }
 
 const SHARED =
-  /[\\/]src[\\/](state[\\/]|storage[\\/](database|hash)|i18n[\\/](index|es|en)\.|documents[\\/](actions|changes|filters|library|model|repository|session)\.|navigation[\\/]shortcuts|sync[\\/]state|themes[\\/]library|ui[\\/](Dialog|IconButton|download|icon|lazy)\.)/;
+  /[\\/]src[\\/](state[\\/]|storage[\\/](database|hash)|i18n[\\/](index|es)\.|documents[\\/](actions|changes|filters|library|model|repository|session)\.|navigation[\\/]shortcuts|sync[\\/]state|themes[\\/]library|ui[\\/](Dialog|IconButton|download|icon|lazy)\.)/;
 
 const RARE_LANGUAGES =
   /legacy-modes[\\/]mode[\\/](?!(clike|clojure|cmake|css|diff|dockerfile|erlang|fortran|groovy|haskell|http|javascript|jinja2|julia|lua|mathematica|nginx|octave|pascal|perl|powershell|properties|protobuf|python|r|ruby|sas|sass|scheme|shell|simple-mode|sql|stex|swift|tcl|toml|verilog|vb|vhdl|xml|yaml)\.)/;

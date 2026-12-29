@@ -4,10 +4,12 @@ import { RenderClient } from '../renderer/renderClient';
 import { draftLength, getDraftText, subscribeDraft } from '../state/draft';
 import { onPause } from '../state/onPause';
 import type { RenderLabels } from '../types';
-import { type KeyedBlock, keyBlocks } from './blocks';
+import { type KeyedBlock, keyBlocks, nextToMount } from './blocks';
 
 export interface Rendered {
+  /** Los que ya se pueden mostrar. Un documento largo llega por partes. */
   blocks: KeyedBlock[];
+  all: KeyedBlock[];
   /** Texto del que salen los bloques: puede ir por detrás del editor. */
   markdown: string;
 }
@@ -30,7 +32,10 @@ export function useRenderedBlocks(active: boolean): Rendered | null {
       (blocks, markdown) => {
         // Transición: si se pulsa una tecla mientras se aplica, la tecla va primero.
         startTransition(() => {
-          setRendered((previous) => ({ blocks: keyBlocks(previous?.blocks ?? [], blocks), markdown }));
+          setRendered((previous) => {
+            const all = keyBlocks(previous?.all ?? [], blocks);
+            return { all, blocks: nextToMount(all, previous?.blocks ?? []), markdown };
+          });
         });
       },
       () => {
@@ -43,6 +48,19 @@ export function useRenderedBlocks(active: boolean): Rendered | null {
       client.current = null;
     };
   }, []);
+
+  // Cada parte espera a que se haya pintado la anterior: entre una y otra se atienden las teclas.
+  useEffect(() => {
+    if (!rendered || rendered.blocks.length === rendered.all.length) return;
+    const timer = setTimeout(() => {
+      startTransition(() => {
+        setRendered((latest) => latest && { ...latest, blocks: nextToMount(latest.all, latest.blocks) });
+      });
+    });
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [rendered]);
 
   useEffect(() => {
     if (!active) return;

@@ -5,8 +5,8 @@ import { ID_PREFIX } from '../renderer/sanitize';
  * llegar, y el destino se mueve. Se vuelve a alinear en los fotogramas siguientes.
  */
 const ALIGN_FRAMES = 5;
-/** Al abrir la vista previa, el documento puede tardar en dibujarse. */
-const MAX_WAIT = 2000;
+/** Al abrir la vista previa, un documento largo tarda en estar entero. */
+const MAX_WAIT = 5000;
 
 /** Lleva a un encabezado o a una nota sin cambiar la URL de la aplicación. */
 export function goToAnchor(root: Element, id: string): void {

@@ -21,6 +21,7 @@ export function Dialog({ title, onClose, children, variant = 'modal', alert = fa
   const titleId = useId();
   const contentId = useId();
   const ref = useRef<HTMLDialogElement>(null);
+  const pressedOutside = useRef(false);
 
   // Layout effect: al desmontar, close() debe correr con el diálogo aún en el DOM para devolver el foco.
   useLayoutEffect(() => {
@@ -42,8 +43,12 @@ export function Dialog({ title, onClose, children, variant = 'modal', alert = fa
         event.preventDefault();
         onClose();
       }}
+      onPointerDown={(event) => {
+        pressedOutside.current = event.target === event.currentTarget;
+      }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        // Al seleccionar texto y soltar fuera también llega aquí, pero la pulsación empezó dentro.
+        if (event.target === event.currentTarget && pressedOutside.current) onClose();
       }}
     >
       <div className="dialog-panel">

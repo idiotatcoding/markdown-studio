@@ -6,12 +6,13 @@ Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede inst
 
 - **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente y modos Focus y Typewriter.
 - **Vista previa** sincronizada con el editor: GFM, tareas, notas al pie, avisos, código, fórmulas con KaTeX y diagramas con Mermaid.
-- **Documentos** con carpetas, etiquetas, favoritos, papelera, plantillas, historial de versiones e importación de archivos `.md`.
+- **Documentos** con carpetas, etiquetas, favoritos, papelera, plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
 - **Enlaces entre documentos** con `[[Documento]]`, enlaces entrantes, índice y propiedades YAML.
 - **Búsqueda** en todos los documentos, con expresiones regulares y reemplazo.
 - **Nueve temas** de documento, editor de temas propios y tema claro u oscuro de la aplicación.
-- **Exportación** a `.md`, `.html` autocontenido y PDF.
-- **Backup** de todo en un archivo, con recordatorio.
+- **Imágenes** pegadas, soltadas o elegidas de un archivo, guardadas en el dispositivo.
+- **Exportación** a `.md`, `.html` autocontenido, PDF y `.zip` con las imágenes.
+- **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.
 - **Sincronización opcional con Google Drive.**
 - Interfaz en español e inglés.
 
@@ -41,6 +42,18 @@ npm run preview
 
 La política de seguridad va en el HTML. La cabecera `Content-Security-Policy: frame-ancestors 'none'`, que impide mostrar la aplicación dentro de otra página, solo se puede enviar desde el servidor.
 
+#### En Cloudflare Workers
+
+`wrangler.jsonc` y `public/_headers` ya lo dejan preparado: raíz del dominio, cabeceras y caché. No hay código en el servidor.
+
+1. En el [panel de Cloudflare](https://dash.cloudflare.com/), abre `Workers & Pages`, pulsa `Create application`, elige `GitHub` y después este repositorio.
+2. Deja el nombre `markdown-studio`, el mismo de `wrangler.jsonc`. Compila con `npm run build` y publica con `npx wrangler deploy`.
+3. Pulsa `Save and Deploy`. La aplicación queda en `https://markdown-studio.<tu-subdominio>.workers.dev`, y cada cambio en `main` se publica solo.
+
+Si la compilación no encuentra Node 26, que pide `.nvmrc`, añade la variable de compilación `NODE_VERSION` con el valor `24`.
+
+Elige el dominio antes de empezar a escribir en ella: los documentos no pasan de uno a otro.
+
 Los datos pertenecen al dominio: si lo cambias, exporta antes un backup e impórtalo en el nuevo.
 
 ## Atajos
@@ -68,7 +81,8 @@ En macOS, `Cmd` sustituye a `Ctrl`. Si el navegador se queda un atajo, como suel
 
 Los documentos, las imágenes y los temas propios se guardan en IndexedDB, y las preferencias en `localStorage`, en el navegador donde escribes. Si borras los datos del sitio, se pierden: haz backups o activa la sincronización.
 
-- **El backup** incluye documentos, imágenes, temas propios, ajustes y registro de borrados. No incluye el historial de versiones ni va cifrado. Al importarlo no se sobrescribe ni se elimina nada.
+- **El backup** incluye documentos, imágenes, temas propios, ajustes y registro de borrados. El historial de versiones y la contraseña son opcionales. Con contraseña va cifrado, y sin ella no se puede abrir: la aplicación no la guarda. Al importarlo no se sobrescribe ni se elimina nada.
+- **Safari borra lo que guarda una página** tras [siete días de uso sin abrirla](https://webkit.org/?p=10218). La aplicación avisa una vez. Protegen de ello un backup, la sincronización o añadirla a la pantalla de inicio, donde empieza vacía: hay que importar en ella un backup.
 - **Borrar un documento de la papelera** es definitivo. Queda una marca sin nombre ni contenido, que evita que otro dispositivo o un backup antiguo lo devuelva sin avisar.
 - **La aplicación no envía datos a nadie**, salvo a tu Google Drive si lo activas. Si un documento contiene imágenes de internet, el navegador las pide a su servidor al mostrarlas.
 - **Diagnóstico** muestra el espacio usado y los fallos. Su archivo no contiene textos ni nombres de documentos.
@@ -100,11 +114,11 @@ Ten en cuenta que:
 | `npm run build` | Genera `dist/` |
 | `npm run check:size` | Límites de tamaño: 250 KB iniciales y 900 KB en total, con gzip |
 | `npm run check:emojis` | Comprueba que no haya emojis |
-| `npm run test:e2e` | Playwright en escritorio, tablet y móvil |
+| `npm run test:e2e` | Playwright en Chromium (escritorio, tablet y móvil), Firefox y WebKit (escritorio y iPhone) |
 | `npm run lhci`, `npm run lhci:desktop` | Umbrales de Lighthouse en móvil y escritorio |
 | `npm run measure:typing` | Latencia al escribir con 100 KB y CPU 4x |
 
-`check:size`, `test:e2e`, `lhci` y `measure:typing` necesitan el build. Playwright y la medición de latencia necesitan `npx playwright install chromium`, y Lighthouse, Chrome.
+`check:size`, `test:e2e`, `lhci` y `measure:typing` necesitan el build. Playwright y la medición de latencia necesitan `npx playwright install`, y Lighthouse, Chrome. Para probar solo en uno: `npm run test:e2e -- --project=escritorio`.
 
 ### Estructura
 

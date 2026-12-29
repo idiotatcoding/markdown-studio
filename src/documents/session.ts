@@ -62,6 +62,8 @@ export function useReadOnly(): boolean {
 /** Hash del texto guardado del que parte el borrador. */
 let base: Sha256 = 'sha256:';
 let saving: Promise<boolean> | null = null;
+/** Hash del texto que se está guardando. */
+let inFlight: Sha256 | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let dirtySince: number | null = null;
 
@@ -115,6 +117,9 @@ async function save(): Promise<boolean> {
   const start = performance.now();
   try {
     const hash = await sha256(text);
+    inFlight = hash;
+    // Si se está cerrando, lo que se escribió después debe saber de qué texto parte.
+    if (document.visibilityState === 'hidden') keepInJournal();
     const copyName = t().conflictCopy(doc.nombre);
     const result = await saveText({ doc, text, hash, base, copyName });
     logMetric('save', performance.now() - start);
@@ -140,6 +145,8 @@ async function save(): Promise<boolean> {
   } catch (error) {
     reportWriteError(error);
     return false;
+  } finally {
+    inFlight = undefined;
   }
 }
 
@@ -291,20 +298,21 @@ async function firstDocument(): Promise<MarkdownDocument | undefined> {
   return getLatestDocument();
 }
 
-function onLeave(): void {
+function keepInJournal(): boolean {
   const { doc } = session.get();
-  if (!doc || !isDraftDirty()) return;
-  writeJournal({ doc, text: getDraftText(), base });
+  if (!doc || !isDraftDirty()) return false;
+  return writeJournal({ doc, text: getDraftText(), base, ...(inFlight && { saving: inFlight }) });
+}
+
+function onLeave(): void {
+  if (!session.get().doc || !isDraftDirty()) return;
+  keepInJournal();
   if (saveState.get().kind !== 'read-only') void saveOnce();
 }
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
   if (!isDraftDirty()) return;
-  const { doc } = session.get();
-  const safe =
-    doc !== null &&
-    saveState.get().kind === 'saved' &&
-    writeJournal({ doc, text: getDraftText(), base });
+  const safe = saveState.get().kind === 'saved' && keepInJournal();
   if (!safe) event.preventDefault();
 }
 

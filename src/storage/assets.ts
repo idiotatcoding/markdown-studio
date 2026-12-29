@@ -1,4 +1,4 @@
-import type { Asset } from '../types';
+import type { Asset, StoredAsset } from '../types';
 import { markPending, openDatabase, write } from './database';
 import { sha256 } from './hash';
 
@@ -8,8 +8,39 @@ export const MAX_ASSET_BYTES = 5 * 1024 * 1024;
 export const isSupportedImage = (type: string): boolean =>
   /^image\/(png|jpeg|gif|webp|avif)$/.test(type);
 
+let blobsAllowed: Promise<boolean> | null = null;
+
+/** Lo prueba una sola vez, con una escritura que se cancela. */
+async function tryBlob(): Promise<boolean> {
+  const tx = (await openDatabase()).transaction('meta', 'readwrite');
+  tx.done.catch(() => undefined);
+  try {
+    await tx.store.put({ key: 'blob-test', value: new Blob(['x']) });
+  } catch {
+    return false;
+  }
+  tx.abort();
+  return true;
+}
+
+/** La imagen como la admite este navegador. Hay que llamarla antes de abrir la transacción. */
+export async function toStored(asset: Asset): Promise<StoredAsset> {
+  blobsAllowed ??= tryBlob();
+  return (await blobsAllowed) ? asset : { ...asset, data: await asset.data.arrayBuffer() };
+}
+
+export const fromStored = ({ data, ...asset }: StoredAsset): Asset => ({
+  ...asset,
+  data: data instanceof ArrayBuffer ? new Blob([data], { type: asset.mimeType }) : data,
+});
+
+export async function getAsset(id: string): Promise<Asset | null> {
+  const asset = await (await openDatabase()).get('assets', id);
+  return asset ? fromStored(asset) : null;
+}
+
 export async function saveAsset(data: Blob, nombre: string): Promise<string> {
-  const asset: Asset = {
+  const asset = await toStored({
     id: crypto.randomUUID(),
     nombre,
     mimeType: data.type,
@@ -17,7 +48,7 @@ export async function saveAsset(data: Blob, nombre: string): Promise<string> {
     hash: await sha256(await data.arrayBuffer()),
     data,
     creado: Date.now(),
-  };
+  });
   await write(async (tx) => {
     await tx.objectStore('assets').add(asset);
     await markPending(tx, `asset:${asset.id}`);
@@ -31,7 +62,7 @@ const urls = new Map<string, string>();
 export async function assetUrl(id: string): Promise<string | null> {
   const known = urls.get(id);
   if (known) return known;
-  const asset = await (await openDatabase()).get('assets', id);
+  const asset = await getAsset(id);
   if (!asset) return null;
   const url = urls.get(id) ?? URL.createObjectURL(asset.data);
   urls.set(id, url);

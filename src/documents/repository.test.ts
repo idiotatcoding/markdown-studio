@@ -53,6 +53,17 @@ it('migra la base de datos de la Fase 2 sin perder las imágenes', async () => {
 describe('almacén', () => {
   beforeEach(clearDatabase);
 
+  it('lo que se escribió mientras se guardaba al cerrar no parece un conflicto', async () => {
+    const doc = await seed();
+    await save(doc, 'uno');
+    // La base es la anterior: la pestaña se cerró sin saber que ese guardado había terminado.
+    const saving = await sha256('uno');
+    const request = { doc: summarize(doc), text: 'uno dos', hash: await sha256('uno dos') };
+    const result = await saveText({ ...request, base: doc.contentHash, saving, copyName: 'copia' });
+    expect(result.kind).toBe('saved');
+    expect((await getAllDocuments()).map(({ contenido }) => contenido)).toEqual(['uno dos']);
+  });
+
   it('una escritura que falla no deja nada a medias', async () => {
     const doc = await seed();
     await expect(

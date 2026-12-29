@@ -39,7 +39,7 @@ export const es = {
   newDocument: 'Nuevo',
   blank: 'En blanco',
   templates: { guide: 'Guía de sintaxis', blog: 'Artículo para Astro', readme: 'README' },
-  importFiles: 'Importar archivos .md',
+  importFiles: 'Importar archivos .md o .zip',
   importFolder: 'Importar carpeta',
   imported: (n: number) => (n === 1 ? '1 documento importado.' : `${n} documentos importados.`),
   importReport: 'Resultado de la importación',
@@ -111,6 +111,8 @@ export const es = {
   openFailed: 'No se ha podido abrir el documento.',
   quotaExceeded: 'No queda espacio en el dispositivo. No se ha cambiado nada.',
   actionFailed: 'No se ha podido completar la acción. No se ha cambiado nada.',
+  nameTaken: (name: string, used: string) =>
+    `Ya hay un documento «${name}» en esa carpeta. Este se llama «${used}».`,
   notPurged: (n: number) =>
     n === 1
       ? '1 documento no se ha borrado porque ya no estaba en la papelera.'
@@ -148,7 +150,8 @@ export const es = {
     orderedList: 'Lista numerada',
     taskList: 'Lista de tareas',
     link: 'Enlace',
-    image: 'Imagen',
+    imageFile: 'Imagen del dispositivo',
+    image: 'Imagen de internet',
     quote: 'Cita',
     code: 'Código',
     table: 'Tabla',
@@ -163,6 +166,7 @@ export const es = {
     code: { label: '/código', detail: 'Bloque de código' },
     task: { label: '/tarea', detail: 'Lista de tareas' },
     rule: { label: '/separador', detail: 'Línea horizontal' },
+    image: { label: '/imagen', detail: 'Imagen del dispositivo' },
     note: { label: '/nota', detail: 'Aviso: nota' },
     tip: { label: '/consejo', detail: 'Aviso: consejo' },
     important: { label: '/importante', detail: 'Aviso: importante' },

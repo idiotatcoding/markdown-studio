@@ -86,16 +86,18 @@ const es = {
   format: 'Formato',
   formats: {
     md: 'Markdown (.md)',
+    zip: 'Markdown con sus imágenes (.zip)',
     html: 'Página web (.html)',
     pdf: 'PDF',
   },
   formatHints: {
     md: 'El texto original, sin cambios.',
+    zip: 'Para abrirlo en otro editor. Las imágenes van en una carpeta aparte.',
     html: 'Un solo archivo con el tema del documento, que se abre sin conexión.',
     pdf: 'Se abre la impresión del navegador: elige «Guardar como PDF».',
   },
   assetsNotInMarkdown:
-    'Las imágenes guardadas en este dispositivo no van dentro del .md. Para incluirlas, exporta a .html o PDF.',
+    'Las imágenes guardadas en este dispositivo no van dentro del .md. Para incluirlas, exporta a .zip, .html o PDF.',
   exporting: 'Exportando',
   steps: {
     render: 'Preparando el texto',
@@ -195,14 +197,15 @@ const en: StudioDictionary = {
   fileName: 'File name',
   savedAs: (name) => `It will be saved as ${name}`,
   format: 'Format',
-  formats: { md: 'Markdown (.md)', html: 'Web page (.html)', pdf: 'PDF' },
+  formats: { md: 'Markdown (.md)', zip: 'Markdown with its images (.zip)', html: 'Web page (.html)', pdf: 'PDF' },
   formatHints: {
     md: 'The original text, unchanged.',
+    zip: 'To open it in another editor. The images go in a separate folder.',
     html: 'A single file with the document theme that opens offline.',
     pdf: 'Opens the browser print window: choose “Save as PDF”.',
   },
   assetsNotInMarkdown:
-    'Images saved on this device are not inside the .md file. To include them, export to .html or PDF.',
+    'Images saved on this device are not inside the .md file. To include them, export to .zip, .html or PDF.',
   exporting: 'Exporting',
   steps: {
     render: 'Preparing the text',

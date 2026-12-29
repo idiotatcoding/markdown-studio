@@ -50,7 +50,8 @@ export function App() {
     document.title = title ? `${title} - ${t.appName}` : t.appName;
   }, [title, t]);
 
-  useEffect(() => {
+  // Antes de pintar: un atajo pulsado nada más verse la página no se puede perder.
+  useLayoutEffect(() => {
     const stops = [listenToPage(), listenToDrops()];
     window.addEventListener('keydown', onShortcut);
     return () => {

@@ -1,6 +1,7 @@
 import createMarkdownIt, { type StateCore, type Token } from 'markdown-it';
 import footnote from 'markdown-it-footnote';
 import type { CalloutKind, Heading, RenderedBlock, RenderLabels, WikiLink } from '../types';
+import { findFrontmatter } from '../frontmatter/block';
 import { math } from './math';
 import { wikiLinks, type WikiToken } from './wikiLinks';
 
@@ -32,16 +33,13 @@ const plainText = (inline: Token): string =>
     .trim();
 
 /** Frontmatter al principio del documento: no se muestra. Se edita en su panel. */
-md.block.ruler.before('hr', 'frontmatter', (state, startLine, endLine, silent) => {
-  const text = (line: number) => state.src.slice(state.bMarks[line], state.eMarks[line]).trimEnd();
-  if (startLine !== 0 || state.blkIndent !== 0 || text(0) !== '---') return false;
-  if (!/^[\w-]+\s*:/.test(text(1))) return false;
-  for (let line = 1; line < endLine; line++) {
-    if (text(line) !== '---') continue;
-    if (!silent) state.line = line + 1;
-    return true;
-  }
-  return false;
+md.block.ruler.before('hr', 'frontmatter', (state, startLine, _endLine, silent) => {
+  if (startLine !== 0 || state.blkIndent !== 0) return false;
+  const block = findFrontmatter(state.src);
+  if (!block) return false;
+  // Hasta la línea de cierre, incluida.
+  if (!silent) state.line = state.src.slice(0, block.end).trimEnd().split('\n').length;
+  return true;
 });
 
 /** La alineación pasa de `style` a clases: el saneado elimina todos los `style`. */
@@ -169,15 +167,32 @@ md.renderer.rules.footnote_anchor = (tokens, index, _options, context) => {
 
 const VOID_TAGS = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
 
-/** Etiquetas que un bloque HTML deja abiertas (positivo) o cierra (negativo). */
-function openTags(html: string): number {
-  let depth = 0;
-  const tags = html.replace(/<!--[\s\S]*?(?:-->|$)/g, '').matchAll(/<(\/?)([a-z][\w-]*)[^>]*?(\/?)>/gi);
-  for (const [, closing, name = '', selfClosing] of tags) {
-    if (closing) depth--;
-    else if (!selfClosing && !VOID_TAGS.test(name)) depth++;
-  }
-  return depth;
+/**
+ * Para cada bloque HTML que abre una etiqueta, el bloque que la cierra. Una sin cerrar no cuenta: si
+ * no, el resto del documento sería un solo bloque y habría que rehacerlo entero en cada tecla.
+ */
+function htmlRanges(tokens: Token[]): Map<number, number> {
+  const ranges = new Map<number, number>();
+  const open: { name: string; index: number }[] = [];
+  tokens.forEach((token, index) => {
+    if (token.type !== 'html_block') return;
+    const tags = token.content
+      .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+      .matchAll(/<(\/?)([a-z][\w-]*)[^>]*?(\/?)>/gi);
+    for (const [, closing, tag = '', selfClosing] of tags) {
+      const name = tag.toLowerCase();
+      if (!closing) {
+        if (!selfClosing && !VOID_TAGS.test(name)) open.push({ name, index });
+        continue;
+      }
+      const at = open.findLastIndex((other) => other.name === name);
+      const start = open[at]?.index;
+      if (start === undefined) continue;
+      open.length = at;
+      if (start < index) ranges.set(start, index);
+    }
+  });
+  return ranges;
 }
 
 function setLines(tokens: Token[], start: number): void {
@@ -196,11 +211,12 @@ export function renderMarkdown(markdown: string, labels: RenderLabels): Rendered
   const blocks: RenderedBlock[] = [];
   let start = 0;
   let depth = 0;
-  let html = 0;
+  const ranges = htmlRanges(tokens);
+  let htmlEnd = 0;
   tokens.forEach((token, index) => {
     depth += token.nesting;
-    if (token.type === 'html_block') html = Math.max(0, html + openTags(token.content));
-    if ((depth > 0 || html > 0) && index < tokens.length - 1) return;
+    htmlEnd = Math.max(htmlEnd, ranges.get(index) ?? 0);
+    if ((depth > 0 || index < htmlEnd) && index < tokens.length - 1) return;
     const group = tokens.slice(start, index + 1);
     start = index + 1;
     const line = group[0]?.map?.[0] ?? 0;

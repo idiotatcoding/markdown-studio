@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { pasteImage, preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -11,7 +12,7 @@ const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 /** En el modo Android, CodeMirror tarda un momento en leer la selección que hace `fill`. */
 async function write(page: Page, text: string) {
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.waitForTimeout(100);
   await page.keyboard.insertText(text);
   await page.waitForTimeout(100);
@@ -26,7 +27,7 @@ async function closeMenu(page: Page) {
 }
 
 async function saved(page: Page) {
-  await page.keyboard.press('ControlOrMeta+s');
+  await pressMod(page, 's');
   await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
 }
 
@@ -67,11 +68,7 @@ async function expectInside(page: Page, locator: Locator) {
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems = [];
-  page.on('console', (message) => {
-    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
-  });
-  page.on('pageerror', (error) => problems.push(error.message));
+  problems = await preparePage(page);
   await page.goto('/');
   await expect(editor(page)).toContainText('Te damos la bienvenida');
 });
@@ -86,7 +83,7 @@ test('lo escrito sigue ahí aunque se recargue al instante', async ({ page }) =>
   await page.reload();
   await expect(editor(page)).toHaveText('primera y segunda');
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+End');
+  await pressMod(page, 'End');
   await page.keyboard.type(' y tercera');
   await page.goto('about:blank');
   await page.goto('/');
@@ -148,7 +145,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectNoViolations(page);
     await page.keyboard.press('Escape');
 
-    await page.keyboard.press('ControlOrMeta+Shift+F');
+    await pressMod(page, 'Shift+F');
     await expect(page.getByRole('searchbox')).toBeFocused();
     await page.keyboard.type('tres');
     await page.getByRole('checkbox', { name: 'Reemplazar' }).check();
@@ -203,17 +200,23 @@ test('importa archivos y carpetas, también al soltarlos', async ({ page }) => {
   await expect(page.getByRole('option', { name: 'Todos (4)' })).toBeAttached();
 });
 
-test('la búsqueda global abre el resultado seleccionado y no se bloquea', async ({ page }) => {
+test('la búsqueda global abre el resultado seleccionado y no se bloquea', async ({
+  page,
+  browserName,
+}) => {
   await create(page, 'Largo', `${'relleno\n'.repeat(300)}aguja ${'a'.repeat(40)}!\n`);
-  await page.keyboard.press('ControlOrMeta+Shift+F');
+  await pressMod(page, 'Shift+F');
   await page.getByRole('searchbox').fill('(a+)+$');
   await page.getByRole('checkbox', { name: 'Expresión regular' }).check();
   await page.getByRole('checkbox', { name: 'Distinguir mayúsculas' }).check();
-  await expect(page.getByText('La búsqueda tarda demasiado')).toBeVisible({ timeout: 8000 });
+  // WebKit abandona por su cuenta una expresión tan costosa y da el resto de coincidencias.
+  const end =
+    browserName === 'webkit' ? /coincidencias? en|Sin resultados/ : 'La búsqueda tarda demasiado';
+  await expect(page.getByText(end)).toBeVisible({ timeout: 8000 });
 
   await page.getByRole('checkbox', { name: 'Expresión regular' }).uncheck();
   await page.getByRole('searchbox').fill('aguja');
-  await page.locator('.fragment').click();
+  await page.locator('.fragment', { hasText: 'aguja' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.cm-activeLine')).toContainText('aguja');
   await expect(page.locator('.cm-activeLine')).toBeInViewport();
@@ -221,20 +224,49 @@ test('la búsqueda global abre el resultado seleccionado y no se bloquea', async
   await expect(page.locator('.cm-activeLine')).toContainText('hilo ');
 });
 
+test('seleccionar texto y soltar fuera no cierra la ventana; pulsar fuera sí', async ({ page }) => {
+  await openMenu(page);
+  await action(page, 'Bienvenida', 'Renombrar');
+  const dialog = page.getByRole('dialog', { name: 'Renombrar' });
+  const field = dialog.getByRole('textbox');
+  await field.fill('Nombre nuevo');
+  const box = await field.boundingBox();
+  if (!box) throw new Error('Sin campo');
+  await page.mouse.move(box.x + 60, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(2, 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(field).toHaveValue('Nombre nuevo');
+  await page.mouse.click(2, 2);
+  await expect(dialog).toHaveCount(0);
+});
+
+test('avisa en Safari de que puede borrar los documentos', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Firefox falla si se hace pasar por Safari');
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'vendor', { value: 'Apple Computer, Inc.' });
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15',
+    });
+  });
+  await page.reload();
+  const notice = page.getByText(/Safari puede borrar tus documentos/);
+  await expect(editor(page)).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await write(page, 'algo que perder');
+  await expect(notice).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(violations).toEqual([]);
+  await page.getByRole('button', { name: 'Entendido' }).click();
+  await expect(notice).toHaveCount(0);
+  await page.reload();
+  await expect(editor(page)).toContainText('algo que perder');
+  await expect(notice).toHaveCount(0);
+});
+
 test('el backup recupera documentos e imágenes en otro dispositivo', async ({ page, browser }) => {
   await write(page, 'foto: ');
-  await editor(page).evaluate(async (element) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 8;
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve);
-    });
-    const clipboardData = new DataTransfer();
-    clipboardData.items.add(new File([blob ?? ''], 'foto.png', { type: 'image/png' }));
-    element.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-    );
-  });
+  await pasteImage(editor(page));
   await expect(editor(page)).toContainText('asset:');
   await openMenu(page);
   await page.getByRole('button', { name: 'Backup de bóveda' }).click();
@@ -268,6 +300,126 @@ test('el backup recupera documentos e imágenes en otro dispositivo', async ({ p
   }
   await expect(other.getByRole('img', { name: 'foto' })).toHaveAttribute('src', /^blob:/);
   await context.close();
+});
+
+/** Un PNG de 1 x 1. */
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test('inserta imágenes con el botón, con /imagen y al soltarlas', async ({ page }) => {
+  await write(page, 'uno');
+  const file = { name: 'mi foto.png', mimeType: 'image/png', buffer: PNG };
+  const images = editor(page).getByText(/!\[mi foto\]\(asset:/);
+
+  page.on('filechooser', (chooser) => void chooser.setFiles(file));
+  await page.getByRole('button', { name: 'Imagen del dispositivo' }).click();
+  await expect(images).toHaveCount(1);
+
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(100);
+  await page.keyboard.type('/imagen');
+  const option = page.getByRole('option', { name: /imagen/ });
+  await expect(option).toBeVisible();
+  // CodeMirror ignora Intro justo al aparecer la lista.
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Enter');
+  await expect(images).toHaveCount(2);
+
+  await editor(page).evaluate((element, base64) => {
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([bytes], 'mi foto.png', { type: 'image/png' }));
+    const line = element.querySelector('.cm-line')?.getBoundingClientRect();
+    element.dispatchEvent(
+      new DragEvent('drop', {
+        dataTransfer,
+        bubbles: true,
+        cancelable: true,
+        clientX: (line?.left ?? 0) + 7,
+        clientY: (line?.top ?? 0) + 10,
+      }),
+    );
+  }, PNG.toString('base64'));
+  await expect(editor(page).locator('.cm-line').first()).toContainText(/!\[.*!\[/);
+});
+
+test('un .zip con imágenes sale y vuelve a entrar igual', async ({ page, browser }) => {
+  await openMenu(page);
+  await page.locator('input[type=file]').first().setInputFiles({
+    name: 'Nota.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('# Con foto\n\n'),
+  });
+  await expect(editor(page)).toContainText('Con foto');
+  await closeMenu(page);
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Imagen del dispositivo' }).click();
+  await (await chooser).setFiles({ name: 'mi (foto).png', mimeType: 'image/png', buffer: PNG });
+  await expect(editor(page)).toContainText('asset:');
+
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Backup de bóveda' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar .zip' }).click();
+  const zip = await download;
+  expect(zip.suggestedFilename()).toMatch(/\.zip$/);
+  const buffer = await readFile(await zip.path());
+
+  const context = await browser.newContext({ locale: 'es-ES' });
+  const other = await context.newPage();
+  await other.goto('/');
+  await openMenu(other);
+  await other
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ name: 'todo.zip', mimeType: 'application/zip', buffer });
+  // La bienvenida ya existe: el resultado lo cuenta.
+  await expect(other.getByRole('dialog', { name: 'Resultado de la importación' })).toBeVisible();
+  await other.keyboard.press('Escape');
+  await openMenu(other);
+  await list(other).getByRole('button', { name: 'Nota', exact: true }).click();
+  await expect(editor(other)).toContainText(/!\[.*\]\(asset:/);
+  if (!isWide(other)) {
+    await expect(other.getByRole('dialog')).toHaveCount(0);
+    await other.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
+  }
+  const image = other.locator('.md-content img');
+  await expect(image).toHaveAttribute('src', /^blob:/);
+  await expect(image).toHaveJSProperty('naturalWidth', 1);
+  await context.close();
+});
+
+test('un backup con contraseña solo se abre con ella', async ({ page }) => {
+  await write(page, 'muy secreto');
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Backup de bóveda' }).click();
+  await page.getByLabel('Incluir el historial de versiones').check();
+  await page.getByLabel('Proteger con contraseña').check();
+  await page.getByLabel('Contraseña', { exact: true }).fill('una clave larga');
+  await page.getByLabel('Repite la contraseña').fill('otra');
+  await page.getByRole('button', { name: 'Descargar backup' }).click();
+  await expect(page.getByText('Las contraseñas no coinciden.')).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByLabel('Repite la contraseña').fill('una clave larga');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar backup' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.backup$/);
+  const buffer = await readFile(await file.path());
+  expect(buffer.includes('secreto')).toBe(false);
+
+  await page
+    .getByLabel('Archivo de backup')
+    .setInputFiles({ name: 'x.backup', mimeType: '', buffer });
+  await page.getByLabel('Contraseña de este backup').fill('mala');
+  await page.getByRole('button', { name: 'Abrir', exact: true }).click();
+  await expect(page.getByText(/La contraseña no es correcta/)).toBeVisible();
+  await page.getByLabel('Contraseña de este backup').fill('una clave larga');
+  await page.getByRole('button', { name: 'Abrir', exact: true }).click();
+  await expect(page.getByText('La suma SHA-256 es correcta.')).toBeVisible();
+  await expectNoViolations(page);
 });
 
 test('la lista larga se recorre con el teclado y el ratón', async ({ page }) => {
@@ -316,6 +468,6 @@ test('Ctrl+S guarda y Ctrl+F busca en el documento desde el primer momento', asy
   await write(page, 'hola');
   await saved(page);
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+f');
+  await pressMod(page, 'f');
   await expect(page.getByRole('textbox', { name: 'Buscar' })).toBeFocused();
 });

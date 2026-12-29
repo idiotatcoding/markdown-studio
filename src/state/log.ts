@@ -52,7 +52,9 @@ export function listenToFailures(): void {
   addEventListener('vite:preloadError', ({ payload }) => {
     logFailure('network', payload);
   });
-  addEventListener('error', ({ error }) => {
+  addEventListener('error', ({ error, message }) => {
+    // No es un fallo: el navegador entrega el resto de medidas en el fotograma siguiente.
+    if (message.startsWith('ResizeObserver loop')) return;
     logFailure('unexpected', error);
   });
   addEventListener('unhandledrejection', ({ reason }) => {

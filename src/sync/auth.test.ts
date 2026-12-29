@@ -11,6 +11,7 @@ interface Reply {
 
 let reply: Reply | { type: string };
 let granted = true;
+let successful = true;
 let scope = '';
 const revoked: string[] = [];
 const prompts: string[] = [];
@@ -32,6 +33,7 @@ const initTokenClient = (config: {
 beforeEach(() => {
   reply = { access_token: 'abc', expires_in: 3600 };
   granted = true;
+  successful = true;
   revoked.length = 0;
   prompts.length = 0;
   vi.stubGlobal('google', {
@@ -39,9 +41,9 @@ beforeEach(() => {
       oauth2: {
         initTokenClient,
         hasGrantedAllScopes: () => granted,
-        revoke: (token: string, done: () => void) => {
+        revoke: (token: string, done: (response: { successful: boolean }) => void) => {
           revoked.push(token);
-          done();
+          done({ successful });
         },
       },
     },
@@ -93,8 +95,15 @@ describe('acceso a Google', () => {
     expect(await revoke(CLIENT)).toBe(true);
     expect(revoked).toEqual(['abc']);
     expect(readToken(CLIENT)).toBeNull();
+  });
+
+  it('no da por retirado el permiso si Google lo rechaza o ya no hay token', async () => {
+    await connect(CLIENT, true);
+    successful = false;
+    expect(await revoke(CLIENT)).toBe(false);
+    expect(readToken(CLIENT)).toBeNull();
     forgetToken();
-    expect(await revoke(CLIENT)).toBe(true);
+    expect(await revoke(CLIENT)).toBe(false);
     expect(revoked).toHaveLength(1);
   });
 });

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { pasteImage, preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 const PRESETS = [
@@ -54,7 +55,7 @@ const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 
 async function write(page: Page, text: string) {
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.waitForTimeout(100);
   await page.keyboard.insertText(text);
   await page.waitForTimeout(100);
@@ -89,11 +90,7 @@ async function expectNoViolations(page: Page, include?: string) {
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems = [];
-  page.on('console', (message) => {
-    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
-  });
-  page.on('pageerror', (error) => problems.push(error.message));
+  problems = await preparePage(page);
   await page.goto('/');
   await expect(editor(page)).toContainText('Te damos la bienvenida');
 });
@@ -117,7 +114,7 @@ test('los nueve temas se leen bien y son independientes del tema de la aplicaci�
     await expectNoViolations(page, '.pane-preview');
   }
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.keyboard.press('ControlOrMeta+s');
+  await pressMod(page, 's');
   await page.reload();
   await expect(select).toHaveValue('dark');
 });
@@ -149,7 +146,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(overflow).toBe(0);
     await page.keyboard.press('Escape');
 
-    await openExport(page, 'Markdown');
+    await openExport(page, 'Markdown (.md)');
     await expectNoViolations(page);
   });
 }
@@ -203,19 +200,8 @@ async function openThemesIfClosed(page: Page) {
 
 test('el .html se abre solo, sin conexión ni scripts', async ({ page, browser }) => {
   await write(page, `${DOCUMENT}\n<script>window.pwned=1</script>\n\nfoto: `);
-  await page.keyboard.press('ControlOrMeta+End');
-  await editor(page).evaluate(async (element) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 8;
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve);
-    });
-    const clipboardData = new DataTransfer();
-    clipboardData.items.add(new File([blob ?? ''], 'foto.png', { type: 'image/png' }));
-    element.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-    );
-  });
+  await pressMod(page, 'End');
+  await pasteImage(editor(page));
   await expect(page.getByText('foto.png').or(page.getByText('asset:')).first()).toBeAttached();
   await openExport(page, 'Página web');
   await page.getByLabel('Nombre del archivo').fill('mi/informe.md');
@@ -249,7 +235,10 @@ test('el .html se abre solo, sin conexión ni scripts', async ({ page, browser }
   await context.close();
 });
 
-test('el PDF solo lleva el documento, en A4 y con texto seleccionable', async ({ page }) => {
+test('el PDF solo lleva el documento, en A4 y con texto seleccionable', async ({
+  page,
+  browserName,
+}) => {
   await write(page, `${DOCUMENT}\n${'Párrafo de relleno.\n\n'.repeat(60)}`);
   await page.evaluate(() => {
     window.print = () => {
@@ -268,15 +257,18 @@ test('el PDF solo lleva el documento, en A4 y con texto seleccionable', async ({
   // La raíz de KaTeX es un SVG con medidas propias: otra hoja de estilos podría anularlas.
   const root = await printed.locator('.katex svg').first().boundingBox();
   expect(root?.height).toBeGreaterThan(10);
-  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
-  const pages = [...pdf.matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
-  expect(pages.length).toBeGreaterThan(1);
-  for (const [, width, height] of pages) {
-    expect(Number(width)).toBeCloseTo(595, -1);
-    expect(Number(height)).toBeCloseTo(842, -1);
+  // Solo Chromium genera el PDF desde una prueba.
+  if (browserName === 'chromium') {
+    const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+    const pages = [...pdf.matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
+    expect(pages.length).toBeGreaterThan(1);
+    for (const [, width, height] of pages) {
+      expect(Number(width)).toBeCloseTo(595, -1);
+      expect(Number(height)).toBeCloseTo(842, -1);
+    }
+    expect(pdf).toContain('/URI (https://example.com/)');
+    expect(pdf).toContain('/Font');
   }
-  expect(pdf).toContain('/URI (https://example.com/)');
-  expect(pdf).toContain('/Font');
 
   await page.emulateMedia({ media: 'screen' });
   await page.keyboard.press('Escape');

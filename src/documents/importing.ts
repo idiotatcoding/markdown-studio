@@ -1,3 +1,5 @@
+import { getEditor } from '../editor/activeEditor';
+import { insertImages } from '../editor/insertImages';
 import { dictionaries } from '../i18n';
 import { openDialog } from '../state/dialog';
 import { notify } from '../state/notice';
@@ -27,7 +29,10 @@ export async function importFromPicker(files: File[]): Promise<void> {
   if (files.length > 0) await run((module) => module.fromPicker(files));
 }
 
-/** Soltar archivos en cualquier parte los importa: el editor insertaría su contenido como texto. */
+/**
+ * Soltar archivos en cualquier parte los importa: el editor insertaría su contenido como texto. Si
+ * solo son imágenes, van al documento abierto.
+ */
 export function listenToDrops(): () => void {
   const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
   const onDragOver = (event: DragEvent) => {
@@ -39,11 +44,25 @@ export function listenToDrops(): () => void {
     event.stopPropagation();
     // Los elementos dejan de ser válidos al terminar el evento: se leen antes de esperar a nada.
     const items = [...event.dataTransfer.items].filter((item) => item.kind === 'file');
-    const entries = items.map((item) => item.webkitGetAsEntry()).filter((entry) => entry !== null);
-    // Algunos programas sueltan archivos que no están en el disco y no tienen entrada.
-    const files = entries.length === 0 ? [...event.dataTransfer.files] : [];
+    const folders = items
+      .map((item) => item.webkitGetAsEntry())
+      .filter((entry) => entry !== null)
+      .filter((entry) => entry.isDirectory);
+    // La entrada de un archivo que no está en el disco no existe o, en Safari, no se puede leer.
+    const files = items
+      .filter((item) => !item.webkitGetAsEntry()?.isDirectory)
+      .map((item) => item.getAsFile())
+      .filter((file) => file !== null);
+    const { view } = getEditor();
+    const dropped = [...event.dataTransfer.files];
+    if (view && dropped.length > 0 && dropped.every(({ type }) => type.startsWith('image/'))) {
+      const inside = event.target instanceof Node && view.dom.contains(event.target);
+      const at = inside ? view.posAtCoords({ x: event.clientX, y: event.clientY }) : null;
+      insertImages(view, dropped, at);
+      return;
+    }
     void run(async (module) => [
-      ...(await module.fromDrop(entries)),
+      ...(await module.fromDrop(folders)),
       ...module.fromPicker(files),
     ]);
   };

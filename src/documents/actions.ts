@@ -96,13 +96,25 @@ async function patch(id: DocumentId, change: Parameters<typeof patchDocument>[1]
   });
 }
 
+/** Como `patch`, pero sin repetir un nombre en la carpeta: un enlace `[[...]]` solo llegaría a uno. */
+async function place(id: DocumentId, change: Parameters<typeof patchDocument>[1]): Promise<void> {
+  const { docs } = library.get();
+  const doc = docs.find((other) => other.id === id);
+  if (!doc) return patch(id, change);
+  const { nombre, carpeta } = { ...doc, ...change };
+  const others = docs.filter((other) => other.id !== id);
+  const name = uniqueName(nombre, namesIn(others, carpeta));
+  await patch(id, name === doc.nombre ? change : { ...change, nombre: name });
+  if (name !== nombre) notify(t().nameTaken(nombre, name));
+}
+
 export async function renameDocument(id: DocumentId, name: string): Promise<void> {
   const nombre = cleanName(name);
-  if (nombre) await patch(id, { nombre });
+  if (nombre) await place(id, { nombre });
 }
 
 export const moveDocument = (id: DocumentId, folder: string) =>
-  patch(id, { carpeta: cleanFolder(folder) });
+  place(id, { carpeta: cleanFolder(folder) });
 
 export const setDocumentTags = (id: DocumentId, tags: string[]) =>
   patch(id, { etiquetas: cleanTags(tags) });
@@ -112,11 +124,14 @@ export const setFavorite = (id: DocumentId, favorito: boolean) => patch(id, { fa
 export const setDocumentTheme = (id: DocumentId, temaId: string) => patch(id, { temaId });
 
 export async function trashDocument(id: DocumentId): Promise<void> {
-  if (isOpen(id) && !(await flush())) return;
+  if (isOpen(id) && !(await flush())) {
+    notify(t().actionFailed);
+    return;
+  }
   await patch(id, { enPapelera: true });
 }
 
-export const restoreDocument = (id: DocumentId) => patch(id, { enPapelera: false });
+export const restoreDocument = (id: DocumentId) => place(id, { enPapelera: false });
 
 /** Borrado definitivo. La confirmación es cosa de la interfaz. */
 export async function purge(

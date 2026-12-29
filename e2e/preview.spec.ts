@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { pasteImage, preparePage, pressMod } from './browser';
 
 const DOCUMENT = `# Título
 
@@ -69,7 +70,7 @@ async function showPreview(page: Page) {
  */
 async function clear(page: Page) {
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.keyboard.press('Delete');
   await expect(editor(page)).toHaveText('Escribe en Markdown');
 }
@@ -77,11 +78,7 @@ async function clear(page: Page) {
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems = [];
-  page.on('console', (message) => {
-    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
-  });
-  page.on('pageerror', (error) => problems.push(error.message));
+  problems = await preparePage(page);
   await page.goto('/');
   // El documento de bienvenida tiene sus propias pruebas en vault.spec.ts.
   await clear(page);
@@ -101,6 +98,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.locator('.katex').first()).toBeVisible();
     await expect(page.locator('.md-diagram svg')).toBeVisible();
     await expect(page.locator('.tok-keyword').first()).toBeVisible();
+    // Los bloques lejanos no se miden hasta acercarse a ellos.
+    for (const block of await page.locator('.md-block:has(.md-code, .md-table)').all()) {
+      await block.evaluate((element) => {
+        element.scrollIntoView();
+      });
+      await page.waitForTimeout(300);
+    }
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
       .analyze();
@@ -171,6 +175,8 @@ test('el scroll se sincroniza en los dos sentidos', async ({ page }) => {
       return Number(/\d+/.exec(lines.at(-1)?.textContent ?? '')?.[0] ?? -1);
     });
 
+  // Al dejar de escribir, la vista previa alcanza al editor: el salto llega después.
+  await page.waitForTimeout(500);
   await scroller.evaluate((element) => {
     element.scrollTop = element.scrollHeight / 2;
   });
@@ -234,16 +240,23 @@ for (const [name, first, second] of [
 
 // Al calcular las alturas reales, la vista previa se mueve sola: no debe arrastrar al editor.
 for (const pause of [310, 340, 370]) {
-  test(`ir al principio ${pause} ms después de escribir no se deshace`, async ({ page, context }) => {
+  test(`ir al principio ${pause} ms después de escribir no se deshace`, async ({
+    page,
+    context,
+    browserName,
+  }) => {
     test.skip(!isWide(page), 'Solo hay dos paneles en escritorio');
-    const client = await context.newCDPSession(page);
-    await client.send('Emulation.setCPUThrottlingRate', { rate: 3 });
+    // Solo Chromium permite frenar la CPU.
+    if (browserName === 'chromium') {
+      const client = await context.newCDPSession(page);
+      await client.send('Emulation.setCPUThrottlingRate', { rate: 3 });
+    }
     await editor(page).focus();
     await page.keyboard.insertText(
       Array.from({ length: 80 }, (_, n) => `párrafo ${n}`).join('\n\n'),
     );
     await page.waitForTimeout(pause);
-    await page.keyboard.press('ControlOrMeta+Home');
+    await pressMod(page, 'Home');
     for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(500);
     await expect(page.locator('.cm-activeLine')).toHaveText('párrafo 3');
@@ -286,11 +299,11 @@ test('en un documento largo, la vista previa se alinea aunque sus alturas sean e
 
 test('barra de herramientas con teclado, ratón e historial', async ({ page }) => {
   await editor(page).fill('hola');
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.getByRole('button', { name: 'Negrita' }).click();
   await expect(editor(page)).toHaveText('**hola**');
   await expect(editor(page)).toBeFocused();
-  await page.keyboard.press('ControlOrMeta+b');
+  await pressMod(page, 'b');
   await expect(editor(page)).toHaveText('hola');
 
   const undo = page.getByRole('button', { name: 'Deshacer' });
@@ -321,7 +334,7 @@ test('los modos Focus y Typewriter actúan y se recuerdan', async ({ page }) => 
   await page.getByRole('button', { name: /Focus/ }).click();
   await page.getByRole('button', { name: /Typewriter/ }).click();
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+Home');
+  await pressMod(page, 'Home');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
   await expect(page.locator('.cm-activeLine')).toHaveText('párrafo 3');
   await expect(page.locator('.cm-activeLine')).not.toHaveClass(/cm-dimmed/);
@@ -340,20 +353,42 @@ test('los modos Focus y Typewriter actúan y se recuerdan', async ({ page }) => 
   await expect(page.getByRole('button', { name: /Focus/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('una captura del portapapeles se pega con el teclado', async ({ page, context, browserName }) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // El navegador solo deja copiar al pulsar algo.
+  await page.evaluate(() => {
+    const button = document.createElement('button');
+    button.textContent = 'copiar';
+    button.style.cssText = 'position:fixed;inset:0 auto auto 0;z-index:99';
+    button.onclick = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 8;
+      const image = new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('Sin imagen'));
+        });
+      });
+      void navigator.clipboard.write([new ClipboardItem({ 'image/png': image })]).then(() => {
+        button.textContent = 'copiada';
+      });
+    };
+    document.body.append(button);
+  });
+  await page.getByRole('button', { name: 'copiar' }).click();
+  const done = page.getByRole('button', { name: 'copiada' });
+  await expect(done).toBeVisible();
+  await done.evaluate((element) => {
+    element.remove();
+  });
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(editor(page)).toContainText(/!\[.*\]\(asset:/);
+});
+
 test('una imagen pegada se guarda y se ve', async ({ page }) => {
   await editor(page).focus();
-  await editor(page).evaluate(async (element) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 8;
-    const blob = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve);
-    });
-    const clipboardData = new DataTransfer();
-    clipboardData.items.add(new File([blob ?? ''], 'foto.png', { type: 'image/png' }));
-    element.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-    );
-  });
+  await pasteImage(editor(page));
   await expect(editor(page)).toContainText('![foto](asset:');
   await showPreview(page);
   const image = page.getByAltText('foto');

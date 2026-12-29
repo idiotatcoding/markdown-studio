@@ -198,8 +198,10 @@ export async function connectDrive(): Promise<ConnectError | null> {
 /** Los documentos se quedan en los dos sitios. Devuelve false si Google no ha retirado el permiso. */
 export async function disconnectDrive(): Promise<boolean> {
   await stop();
-  const { clientId = '' } = driveSettings.get() ?? {};
-  const revoked = await revoke(clientId);
+  const { clientId = '', lastSyncAt } = driveSettings.get() ?? {};
+  // Si nunca se llegó a conectar, no hay permiso que retirar.
+  const connected = lastSyncAt !== undefined || readToken(clientId) !== null;
+  const revoked = !connected || (await revoke(clientId));
   driveSettings.set(await updateSettings({ enabled: false }));
   syncStatus.set({ kind: 'disconnected' });
   announceSync();

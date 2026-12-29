@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { openDatabase } from '../storage/database';
+import { createZip } from '../storage/zip';
 import { clearDatabase, seed } from '../test/database';
 import { decodeText, fromDrop, fromPicker, importMarkdown, MAX_IMPORT_BYTES } from './importFiles';
 import { library, loadLibrary } from './library';
@@ -39,7 +41,7 @@ describe('importación de archivos', () => {
         ['nota', 'nota (2)'],
         ['NOTA', 'NOTA (3)'],
       ],
-      skipped: [{ name: 'foto.png', reason: 'type' }],
+      skipped: [{ name: 'foto.png', reason: 'unused' }],
     });
     expect(await stored()).toEqual([
       'proyecto/NOTA (3)',
@@ -50,6 +52,49 @@ describe('importación de archivos', () => {
     expect((await getAllDocuments()).find(({ id }) => id === existing.id)?.contenido).toBe('texto');
     expect(session.get().doc?.nombre).toBe('nota (2)');
     expect(library.get().docs).toHaveLength(4);
+  });
+
+  it('trae las imágenes que usan los documentos, una sola vez cada una', async () => {
+    const report = await importMarkdown(
+      fromPicker([
+        file('a.md', '![x](img/mi%20foto.png) ![[mi foto.png]] ![no](img/dibujo.svg)', 'n/a.md'),
+        file('b.md', '![x](../img/mi%20foto.png)', 'n/sub/b.md'),
+        file('mi foto.png', 'bytes', 'n/img/mi foto.png'),
+        file('dibujo.svg', '<svg/>', 'n/img/dibujo.svg'),
+      ]),
+      '',
+    );
+    expect(report?.skipped).toEqual([{ name: 'dibujo.svg', reason: 'image' }]);
+    const assets = await (await openDatabase()).getAll('assets');
+    expect(assets.map(({ nombre, mimeType }) => [nombre, mimeType])).toEqual([
+      ['mi foto.png', 'image/png'],
+    ]);
+    const url = `asset:${assets[0]?.id ?? ''}`;
+    expect((await getAllDocuments()).map(({ contenido }) => contenido).sort()).toEqual([
+      `![x](${url})`,
+      `![x](${url}) ![mi foto](${url}) ![no](img/dibujo.svg)`,
+    ]);
+  });
+
+  it('abre un .zip con sus carpetas y sus imágenes', async () => {
+    const zip = await createZip([
+      { name: 'uno/dos/A.md', modified: 0, content: '![x](../../assets/f%28o%29.jpg)' },
+      { name: 'assets/f(o).jpg', modified: 0, content: new Blob(['bytes']) },
+      { name: 'datos.csv', modified: 0, content: 'a' },
+      { name: '__MACOSX/uno/._A.md', modified: 0, content: 'a' },
+    ]);
+    const report = await importMarkdown(fromPicker([file('todo.zip', zip)]), '');
+    expect(report).toEqual({
+      imported: 1,
+      renamed: [],
+      skipped: [{ name: 'datos.csv', reason: 'type' }],
+    });
+    expect(await stored()).toEqual(['uno/dos/A']);
+    const [asset] = await (await openDatabase()).getAll('assets');
+    expect(asset).toMatchObject({ nombre: 'f(o).jpg', mimeType: 'image/jpeg', size: 5 });
+    expect((await getAllDocuments())[0]?.contenido).toBe(`![x](asset:${asset?.id ?? ''})`);
+    const broken = await importMarkdown(fromPicker([file('roto.zip', 'no')]), '');
+    expect(broken?.skipped).toEqual([{ name: 'roto.zip', reason: 'read' }]);
   });
 
   it('entra en la carpeta que se está viendo y rechaza archivos enormes', async () => {

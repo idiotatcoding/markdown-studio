@@ -16,6 +16,12 @@ describe('bloque de frontmatter', () => {
     ['---\ntexto\n---\n', false],
     ['\n---\ntitle: a\n---\n', false],
     ['# Hola\n\n---\na: b\n---\n', false],
+    ['---\ntítulo: title\n---\n# Hola', true],
+    ['---\n# title\n# otro\ntags: [a]\n---\n# Hola', true],
+    ['---\n"mi title": a\n---\n', true],
+    ['---\n---\n# Hola', true],
+    ['---\n# title\n---\n', false],
+    ['---\n\n---\ntitle', false],
     ['', false],
   ])('%j coincide con lo que oculta la vista previa', (text, expected) => {
     const block = findFrontmatter(text);
@@ -90,6 +96,7 @@ describe('propiedades', () => {
     expect(addProperty('a: 1', 'b', 'true')).toBe('a: 1\nb: true');
     expect(addProperty('a: 1', 'b', 'hola: mundo')).toBe('a: 1\nb: "hola: mundo"');
     expect(addProperty('a: 1', 'b', '')).toBe('a: 1\nb:');
+    expect(addProperty('', 'año', '2026')).toBe('año: 2026');
   });
 
   it('dice en qué línea está el error y no cambia un YAML dañado', () => {

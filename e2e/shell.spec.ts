@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { preparePage, pressMod } from './browser';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 
@@ -22,7 +23,7 @@ async function openFromSidebar(page: Page, name: string) {
  */
 async function clear(page: Page) {
   await editor(page).focus();
-  await page.keyboard.press('ControlOrMeta+a');
+  await pressMod(page, 'a');
   await page.keyboard.press('Delete');
   await expect(editor(page)).toHaveText('Escribe en Markdown');
 }
@@ -30,11 +31,7 @@ async function clear(page: Page) {
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  problems = [];
-  page.on('console', (message) => {
-    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
-  });
-  page.on('pageerror', (error) => problems.push(error.message));
+  problems = await preparePage(page);
   await page.goto('/');
   // El documento de bienvenida tiene sus propias pruebas en vault.spec.ts.
   await clear(page);
@@ -120,7 +117,7 @@ test('el selector de vista funciona con flechas y muestra el foco', async ({ pag
   await start.focus();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowRight');
-  const label = page.locator('.segmented label:has(:focus-visible)');
+  const label = page.locator('.segmented label:has(:focus)');
   await expect(label).toHaveCSS('outline-width', '2px');
 });
 

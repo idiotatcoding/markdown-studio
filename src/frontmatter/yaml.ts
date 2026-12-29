@@ -27,6 +27,7 @@ type Values = Record<string, unknown>;
 const isScalar = (value: unknown): value is Scalar => value === null || typeof value !== 'object';
 
 function read(yaml: string): Values {
+  if (yaml.trim() === '') return {};
   const value = load(yaml, OPTIONS);
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new TypeError('No es una lista de propiedades');
@@ -71,6 +72,7 @@ function pairs(events: readonly Event[]): Event[][] {
 export function parseProperties(yaml: string): Parsed {
   let values: Values;
   let events: Event[];
+  if (yaml.trim() === '') return { ok: true, properties: [] };
   try {
     values = read(yaml);
     events = parseEvents(yaml, {});
@@ -202,5 +204,6 @@ export function readValue(text: string): Scalar | Scalar[] {
 export function addProperty(yaml: string, key: string, text: string): string | null {
   const value = readValue(text);
   const written = Array.isArray(value) ? `[${value.map(writeItem).join(', ')}]` : writeScalar(value);
-  return checked(yaml, `${yaml.replace(/\n+$/, '')}\n${key}: ${written}`.trimEnd(), key, value);
+  const before = yaml.replace(/\n+$/, '');
+  return checked(yaml, `${before && `${before}\n`}${key}: ${written}`.trimEnd(), key, value);
 }

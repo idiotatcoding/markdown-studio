@@ -256,6 +256,26 @@ describe('varias pestañas', () => {
     });
   });
 
+  it('no repite nombres en una carpeta al renombrar, mover ni restaurar', async () => {
+    const other = await seed({ nombre: 'Dos' });
+    const away = await seed({ nombre: 'uno', carpeta: 'casa' });
+    const trashed = await seed({ nombre: 'Uno', enPapelera: true });
+    const tab = await openTab();
+    await vi.waitFor(() => {
+      expect(tab.library.get().docs).toHaveLength(4);
+    });
+    await tab.renameDocument(other.id, 'Uno');
+    await tab.moveDocument(away.id, '');
+    await tab.restoreDocument(trashed.id);
+    const names = async (id: string) => (await getDocument(id))?.nombre;
+    expect(await names(other.id)).toBe('Uno (2)');
+    expect(await names(away.id)).toBe('uno (3)');
+    expect(await names(trashed.id)).toBe('Uno (4)');
+    expect(tab.notice()).toContain('Uno (4)');
+    await tab.renameDocument(doc.id, 'UNO');
+    expect(await names(doc.id)).toBe('UNO');
+  });
+
   it('si las dos escriben a la vez, no se pierde ningún texto', async () => {
     a.setDraftText('versión de a');
     b.setDraftText('versión de b');

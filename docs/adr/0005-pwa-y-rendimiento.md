@@ -52,7 +52,7 @@ El total incluye ahora `sw.js` (10,9 KB). Quedan 5,2 KB iniciales para la Fase 6
 
 ## Dependencias
 
-- **`vite-plugin-pwa` 2.0.0**, compatible con Vite 8. `npm audit` da cuatro avisos moderados en `glob` y `minimatch`, que usa `workbox-build` al compilar. No llegan a la aplicación: `npm audit --omit=dev` sale limpio.
+- **`vite-plugin-pwa` 2.0.0**, compatible con Vite 8. `npm audit` da cuatro avisos moderados en `glob` y `minimatch`, que usa `workbox-build` al compilar. No llegan a la aplicación: `npm audit --omit=dev` sale limpio. Resuelto en el [ADR 0008](0008-correcciones-tras-la-revision.md).
 
 ## Sin verificar
 

@@ -41,7 +41,7 @@ export const en: Dictionary = {
   newDocument: 'New',
   blank: 'Blank',
   templates: { guide: 'Syntax guide', blog: 'Astro post', readme: 'README' },
-  importFiles: 'Import .md files',
+  importFiles: 'Import .md or .zip files',
   importFolder: 'Import folder',
   imported: (n) => (n === 1 ? '1 document imported.' : `${n} documents imported.`),
   importReport: 'Import result',
@@ -113,6 +113,8 @@ export const en: Dictionary = {
   openFailed: 'The document could not be opened.',
   quotaExceeded: 'There is no space left on the device. Nothing was changed.',
   actionFailed: 'The action could not be completed. Nothing was changed.',
+  nameTaken: (name, used) =>
+    `There is already a document “${name}” in that folder. This one is called “${used}”.`,
   notPurged: (n) =>
     n === 1
       ? '1 document was not deleted because it was no longer in the trash.'
@@ -150,7 +152,8 @@ export const en: Dictionary = {
     orderedList: 'Numbered list',
     taskList: 'Task list',
     link: 'Link',
-    image: 'Image',
+    imageFile: 'Image from this device',
+    image: 'Image from the internet',
     quote: 'Quote',
     code: 'Code',
     table: 'Table',
@@ -165,6 +168,7 @@ export const en: Dictionary = {
     code: { label: '/code', detail: 'Code block' },
     task: { label: '/task', detail: 'Task list' },
     rule: { label: '/divider', detail: 'Horizontal line' },
+    image: { label: '/image', detail: 'Image from this device' },
     note: { label: '/note', detail: 'Callout: note' },
     tip: { label: '/tip', detail: 'Callout: tip' },
     important: { label: '/important', detail: 'Callout: important' },

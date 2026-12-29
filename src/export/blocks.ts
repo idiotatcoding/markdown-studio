@@ -1,12 +1,12 @@
 import { type Dictionary, dictionaries } from '../i18n';
+import { SCROLLABLE } from '../preview/blocks';
 import { showBrokenImage } from '../preview/brokenImage';
 import { renderDiagram, renderFormula } from '../preview/generated';
 import { highlightNow } from '../preview/highlightCode';
 import { RenderClient } from '../renderer/renderClient';
 import { ID_PREFIX, nodeSanitizers, type SafeProfile } from '../renderer/sanitize';
-import { assetUrl } from '../storage/assets';
+import { assetUrl, getAsset } from '../storage/assets';
 import { toBase64 } from '../storage/base64';
-import { openDatabase } from '../storage/database';
 import { isDark } from '../themes/color';
 import type { DocumentTheme, Locale, RenderedBlock } from '../types';
 
@@ -127,12 +127,14 @@ async function prepare(html: string, { theme, target }: ExportJob, t: Dictionary
   for (const box of root.querySelectorAll('input')) box.setAttribute('disabled', '');
   // En papel no se pueden abrir.
   if (print) for (const details of root.querySelectorAll('details')) details.open = true;
+  // Safari solo desplaza con el teclado lo que recibe el foco, y el archivo no tiene scripts para medir.
+  else for (const block of root.querySelectorAll(SCROLLABLE)) block.setAttribute('tabindex', '0');
   for (const node of root.querySelectorAll('[data-line]')) node.removeAttribute('data-line');
   return root;
 }
 
 async function embedded(id: string): Promise<string | null> {
-  const asset = await (await openDatabase()).get('assets', id);
+  const asset = await getAsset(id);
   return asset ? `data:${asset.mimeType};base64,${await toBase64(asset.data)}` : null;
 }
 

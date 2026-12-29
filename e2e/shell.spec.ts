@@ -117,7 +117,7 @@ test('el selector de vista funciona con flechas y muestra el foco', async ({ pag
   await start.focus();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowRight');
-  const label = page.locator('.segmented label:has(:focus-visible)');
+  const label = page.locator('.segmented label:has(:focus)');
   await expect(label).toHaveCSS('outline-width', '2px');
 });
 

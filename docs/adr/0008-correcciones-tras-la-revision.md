@@ -55,6 +55,7 @@
 22. **La CI prueba también en Firefox, WebKit y un iPhone simulado.** Quedan en Chromium el service worker y Google Drive.
 23. **En una ventana privada de Safari, las imágenes se guardan como bytes.** WebKit no admite allí un `Blob` en IndexedDB y antes fallaban todas. Se prueba una vez por sesión; en los demás casos sigue siendo un `Blob`, que no ocupa memoria al leerlo.
 24. **El foco se ve también en Safari al elegir una opción con las flechas**, donde WebKit no aplica `:focus-visible`.
+    El archivo `.html` exportado deja además llegar con el teclado al código, las tablas y las fórmulas anchas, que Safari no desplazaría.
 
 ## Publicación
 

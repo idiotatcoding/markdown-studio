@@ -1,4 +1,5 @@
 import { type Dictionary, dictionaries } from '../i18n';
+import { SCROLLABLE } from '../preview/blocks';
 import { showBrokenImage } from '../preview/brokenImage';
 import { renderDiagram, renderFormula } from '../preview/generated';
 import { highlightNow } from '../preview/highlightCode';
@@ -126,6 +127,8 @@ async function prepare(html: string, { theme, target }: ExportJob, t: Dictionary
   for (const box of root.querySelectorAll('input')) box.setAttribute('disabled', '');
   // En papel no se pueden abrir.
   if (print) for (const details of root.querySelectorAll('details')) details.open = true;
+  // Safari solo desplaza con el teclado lo que recibe el foco, y el archivo no tiene scripts para medir.
+  else for (const block of root.querySelectorAll(SCROLLABLE)) block.setAttribute('tabindex', '0');
   for (const node of root.querySelectorAll('[data-line]')) node.removeAttribute('data-line');
   return root;
 }

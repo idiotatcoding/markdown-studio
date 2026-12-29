@@ -200,13 +200,18 @@ test('importa archivos y carpetas, también al soltarlos', async ({ page }) => {
   await expect(page.getByRole('option', { name: 'Todos (4)' })).toBeAttached();
 });
 
-test('la búsqueda global abre el resultado seleccionado y no se bloquea', async ({ page }) => {
+test('la búsqueda global abre el resultado seleccionado y no se bloquea', async ({
+  page,
+  browserName,
+}) => {
   await create(page, 'Largo', `${'relleno\n'.repeat(300)}aguja ${'a'.repeat(40)}!\n`);
   await pressMod(page, 'Shift+F');
   await page.getByRole('searchbox').fill('(a+)+$');
   await page.getByRole('checkbox', { name: 'Expresión regular' }).check();
   await page.getByRole('checkbox', { name: 'Distinguir mayúsculas' }).check();
-  await expect(page.getByText('La búsqueda tarda demasiado')).toBeVisible({ timeout: 8000 });
+  // WebKit abandona por su cuenta una expresión tan costosa y no encuentra nada.
+  const end = browserName === 'webkit' ? 'Sin resultados' : 'La búsqueda tarda demasiado';
+  await expect(page.getByText(end)).toBeVisible({ timeout: 8000 });
 
   await page.getByRole('checkbox', { name: 'Expresión regular' }).uncheck();
   await page.getByRole('searchbox').fill('aguja');

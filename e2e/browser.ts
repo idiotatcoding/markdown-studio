@@ -2,10 +2,14 @@ import type { Locator, Page } from '@playwright/test';
 
 /** Avisos que el navegador escribe por su cuenta. No son fallos de la aplicación. */
 const BROWSER_NOTES = [
+  // Playwright, donde se prueba sin él.
+  'Service Worker registration blocked by Playwright',
   // Firefox.
   'This site appears to use a scroll-linked positioning effect',
   'The execution of microtasks on this page was reordered',
-  // WebKit: el resto de medidas se entregan en el fotograma siguiente.
+  // WebKit.
+  'was preloaded using link preload but not used',
+  // Las medidas que faltan se entregan en el fotograma siguiente.
   'ResizeObserver loop completed with undelivered notifications',
 ];
 

@@ -44,9 +44,15 @@ export function listenToDrops(): () => void {
     event.stopPropagation();
     // Los elementos dejan de ser válidos al terminar el evento: se leen antes de esperar a nada.
     const items = [...event.dataTransfer.items].filter((item) => item.kind === 'file');
-    const entries = items.map((item) => item.webkitGetAsEntry()).filter((entry) => entry !== null);
-    // Algunos programas sueltan archivos que no están en el disco y no tienen entrada.
-    const files = entries.length === 0 ? [...event.dataTransfer.files] : [];
+    const folders = items
+      .map((item) => item.webkitGetAsEntry())
+      .filter((entry) => entry !== null)
+      .filter((entry) => entry.isDirectory);
+    // La entrada de un archivo que no está en el disco no existe o, en Safari, no se puede leer.
+    const files = items
+      .filter((item) => !item.webkitGetAsEntry()?.isDirectory)
+      .map((item) => item.getAsFile())
+      .filter((file) => file !== null);
     const { view } = getEditor();
     const dropped = [...event.dataTransfer.files];
     if (view && dropped.length > 0 && dropped.every(({ type }) => type.startsWith('image/'))) {
@@ -56,7 +62,7 @@ export function listenToDrops(): () => void {
       return;
     }
     void run(async (module) => [
-      ...(await module.fromDrop(entries)),
+      ...(await module.fromDrop(folders)),
       ...module.fromPicker(files),
     ]);
   };

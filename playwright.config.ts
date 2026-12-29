@@ -4,7 +4,12 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM;
 const chromium = executablePath ? { launchOptions: { executablePath } } : {};
 
 /** Lo que depende del navegador. El service worker y Drive se prueban en Chromium. */
-const portable = /(shell|navigation|preview|studio|vault)\.spec\.ts/;
+const portable = {
+  testMatch: /(shell|navigation|preview|studio|vault)\.spec\.ts/,
+  // En la CI, Firefox y WebKit van más despacio.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+};
 
 export default defineConfig({
   testDir: 'e2e',
@@ -28,9 +33,9 @@ export default defineConfig({
       },
     },
     { name: 'movil', use: { ...devices['Pixel 7'], ...chromium } },
-    { name: 'firefox', testMatch: portable, use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', testMatch: portable, use: { ...devices['Desktop Safari'] } },
-    { name: 'iphone', testMatch: portable, use: { ...devices['iPhone 15'] } },
+    { name: 'firefox', ...portable, use: { serviceWorkers: 'block', ...devices['Desktop Firefox'] } },
+    { name: 'webkit', ...portable, use: { serviceWorkers: 'block', ...devices['Desktop Safari'] } },
+    { name: 'iphone', ...portable, use: { serviceWorkers: 'block', ...devices['iPhone 15'] } },
   ],
   webServer: {
     command: 'npm run preview -- --port 4173 --strictPort',

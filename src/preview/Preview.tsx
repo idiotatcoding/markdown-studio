@@ -14,14 +14,12 @@ import { customThemes } from '../themes/library';
 import { resolveTheme } from '../themes/presets';
 import { themeVariables } from '../themes/variables';
 import { goToAnchor } from './anchor';
-import { lineOf } from './blocks';
+import { lineOf, SCROLLABLE } from './blocks';
 import { showBrokenImage } from './brokenImage';
 import './preview.css';
 import { PreviewBlock } from './PreviewBlock';
 import { syncScroll } from './scrollSync';
 import { useRenderedBlocks } from './useRenderedBlocks';
-
-const SCROLLABLE = '.md-code pre, .md-table, .md-math-display';
 
 /** `content-visibility` deja sin calcular los bloques lejanos: medirlos obligaría a hacerlo. */
 const isRendered = (element: Element): boolean =>

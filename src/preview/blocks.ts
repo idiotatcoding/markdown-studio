@@ -42,3 +42,6 @@ export function lineOf(element: Element): number {
   const start = Number(block?.getAttribute('data-line'));
   return element === block ? start : start + Number(element.getAttribute('data-line'));
 }
+
+/** Bloques que pueden ser más anchos que la página y se desplazan por dentro. */
+export const SCROLLABLE = '.md-code pre, .md-table, .md-math-display';

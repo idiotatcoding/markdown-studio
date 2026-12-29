@@ -38,13 +38,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - navegador: chromium
+          - nombre: chromium
+            navegador: chromium
             proyectos: --project=escritorio --project=tablet --project=movil
-          - navegador: firefox
+          - nombre: firefox
+            navegador: firefox
             proyectos: --project=firefox
-          - navegador: webkit
-            proyectos: --project=webkit --project=iphone
-    name: e2e (${{ matrix.navegador }})
+          - nombre: webkit
+            navegador: webkit
+            proyectos: --project=webkit
+          - nombre: iphone
+            navegador: webkit
+            proyectos: --project=iphone
+    name: e2e (${{ matrix.nombre }})
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -58,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.navegador }}
+          name: playwright-report-${{ matrix.nombre }}
           path: playwright-report
           retention-days: 7
 

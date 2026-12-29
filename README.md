@@ -42,6 +42,18 @@ npm run preview
 
 La política de seguridad va en el HTML. La cabecera `Content-Security-Policy: frame-ancestors 'none'`, que impide mostrar la aplicación dentro de otra página, solo se puede enviar desde el servidor.
 
+#### En Cloudflare Workers
+
+`wrangler.jsonc` y `public/_headers` ya lo dejan preparado: raíz del dominio, cabeceras y caché. No hay código en el servidor.
+
+1. En el [panel de Cloudflare](https://dash.cloudflare.com/), abre `Workers & Pages`, pulsa `Create application`, elige `GitHub` y después este repositorio.
+2. Deja el nombre `markdown-studio`, el mismo de `wrangler.jsonc`. Compila con `npm run build` y publica con `npx wrangler deploy`.
+3. Pulsa `Save and Deploy`. La aplicación queda en `https://markdown-studio.<tu-subdominio>.workers.dev`, y cada cambio en `main` se publica solo.
+
+Si la compilación no encuentra Node 26, que pide `.nvmrc`, añade la variable de compilación `NODE_VERSION` con el valor `24`.
+
+Elige el dominio antes de empezar a escribir en ella: los documentos no pasan de uno a otro.
+
 Los datos pertenecen al dominio: si lo cambias, exporta antes un backup e impórtalo en el nuevo.
 
 ## Atajos

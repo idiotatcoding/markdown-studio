@@ -54,8 +54,13 @@
 21. **`workbox-build` usa `glob` 15**, con `overrides`. La 11 tenía avisos de seguridad que solo afectaban al compilar. El service worker sale igual, con los mismos 471 archivos.
 22. **La CI prueba también en Firefox, WebKit y un iPhone simulado.** Quedan en Chromium el service worker y Google Drive.
 
+## Publicación
+
+23. **Se publica en Cloudflare Workers, solo con archivos estáticos.** Lo eligió la persona responsable: Cloudflare [lo recomienda](https://developers.cloudflare.com/workers/best-practices/workers-best-practices/) frente a Pages en proyectos nuevos. `wrangler` no es una dependencia del proyecto: se descarga al publicar. Probado con `wrangler dev`: cabeceras, uso sin conexión y actualización.
+
 ## Sin verificar
 
 - El borrado de datos en Safari real. WebKit de Playwright es el mismo motor, pero no es Safari ni un iPhone.
+- La publicación real en Cloudflare, que necesita la cuenta de la persona responsable.
 - La retirada del permiso con una cuenta de Google real.
 - Un backup de cientos de megabytes en un móvil.

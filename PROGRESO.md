@@ -68,7 +68,7 @@
 ## Pendiente
 
 - Probar Google Drive con un identificador de cliente real.
-- Publicar la aplicación: falta elegir dónde.
+- Publicar la aplicación: la configuración para Cloudflare Workers está lista y falta conectar la cuenta.
 
 ## Decisiones abiertas
 

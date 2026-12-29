@@ -1,0 +1,9 @@
+{
+  // Sitio estático en Cloudflare Workers, sin código en el servidor. Los pasos están en el README.
+  "name": "markdown-studio",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist"
+  }
+}

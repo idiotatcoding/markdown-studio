@@ -57,11 +57,18 @@
 - Al desconectar Google Drive se retira de verdad el permiso, y se avisa si Google no lo confirma.
 - Seleccionar texto y soltar fuera de una ventana ya no la cierra.
 - Aviso en Safari de que puede borrar los documentos.
+- Propiedades con tildes y comentarios, nombres sin repetir en una carpeta y HTML sin cerrar.
+- Los documentos de 1 MB ya no bloquean la vista previa.
+- Las preferencias no se pisan entre pestañas, y cerrar mientras se guarda no crea copias en conflicto.
+- Imágenes desde un archivo o soltándolas, y `.zip` con imágenes al importar y al exportar.
+- Backup con historial y contraseña, opcionales.
+- CI en Firefox y WebKit, `npm audit` sin avisos y el inglés bajo demanda.
 - [ADR 0008](docs/adr/0008-correcciones-tras-la-revision.md), con las decisiones.
 
 ## Pendiente
 
 - Probar Google Drive con un identificador de cliente real.
+- Publicar la aplicación: falta elegir dónde.
 
 ## Decisiones abiertas
 
@@ -71,8 +78,10 @@
 
 - El acceso real a Google Drive no está verificado: las pruebas usan un Google simulado.
 - Renombrar un documento no actualiza los enlaces `[[...]]` que llevan a él.
-- El backup no incluye el historial de versiones y no va cifrado.
+- Un backup con contraseña no se puede abrir si se olvida.
+- Los `.zip` de más de 2 GB o cifrados no se importan.
 - Sin conexión no se ven las imágenes de internet. La instalación y "Abrir con" no se han probado desde un sistema operativo real.
 - El agotamiento de la cuota se ha probado simulando el error, no llenando un dispositivo.
-- El control real con lectores de pantalla no se ha verificado: solo axe y pruebas de teclado. Tampoco Firefox ni Safari.
+- El control real con lectores de pantalla no se ha verificado: solo axe y pruebas de teclado.
+- Firefox y WebKit se prueban en la CI. Safari real, no.
 - La impresión a PDF solo se ha probado en Chromium de escritorio, no en móviles reales.

@@ -6,12 +6,13 @@ Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede inst
 
 - **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente y modos Focus y Typewriter.
 - **Vista previa** sincronizada con el editor: GFM, tareas, notas al pie, avisos, código, fórmulas con KaTeX y diagramas con Mermaid.
-- **Documentos** con carpetas, etiquetas, favoritos, papelera, plantillas, historial de versiones e importación de archivos `.md`.
+- **Documentos** con carpetas, etiquetas, favoritos, papelera, plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
 - **Enlaces entre documentos** con `[[Documento]]`, enlaces entrantes, índice y propiedades YAML.
 - **Búsqueda** en todos los documentos, con expresiones regulares y reemplazo.
 - **Nueve temas** de documento, editor de temas propios y tema claro u oscuro de la aplicación.
-- **Exportación** a `.md`, `.html` autocontenido y PDF.
-- **Backup** de todo en un archivo, con recordatorio.
+- **Imágenes** pegadas, soltadas o elegidas de un archivo, guardadas en el dispositivo.
+- **Exportación** a `.md`, `.html` autocontenido, PDF y `.zip` con las imágenes.
+- **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.
 - **Sincronización opcional con Google Drive.**
 - Interfaz en español e inglés.
 
@@ -68,7 +69,7 @@ En macOS, `Cmd` sustituye a `Ctrl`. Si el navegador se queda un atajo, como suel
 
 Los documentos, las imágenes y los temas propios se guardan en IndexedDB, y las preferencias en `localStorage`, en el navegador donde escribes. Si borras los datos del sitio, se pierden: haz backups o activa la sincronización.
 
-- **El backup** incluye documentos, imágenes, temas propios, ajustes y registro de borrados. No incluye el historial de versiones ni va cifrado. Al importarlo no se sobrescribe ni se elimina nada.
+- **El backup** incluye documentos, imágenes, temas propios, ajustes y registro de borrados. El historial de versiones y la contraseña son opcionales. Con contraseña va cifrado, y sin ella no se puede abrir: la aplicación no la guarda. Al importarlo no se sobrescribe ni se elimina nada.
 - **Safari borra lo que guarda una página** tras [siete días de uso sin abrirla](https://webkit.org/?p=10218). La aplicación avisa una vez. Protegen de ello un backup, la sincronización o añadirla a la pantalla de inicio, donde empieza vacía: hay que importar en ella un backup.
 - **Borrar un documento de la papelera** es definitivo. Queda una marca sin nombre ni contenido, que evita que otro dispositivo o un backup antiguo lo devuelva sin avisar.
 - **La aplicación no envía datos a nadie**, salvo a tu Google Drive si lo activas. Si un documento contiene imágenes de internet, el navegador las pide a su servidor al mostrarlas.

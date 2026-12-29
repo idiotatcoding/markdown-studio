@@ -1,7 +1,8 @@
 import { startTransition, useEffect, useRef, useState } from 'react';
 import { type Dictionary, useI18n } from '../i18n';
 import { RenderClient } from '../renderer/renderClient';
-import { getDraftText, subscribeDraft } from '../state/draft';
+import { draftLength, getDraftText, subscribeDraft } from '../state/draft';
+import { onPause } from '../state/onPause';
 import type { RenderLabels } from '../types';
 import { type KeyedBlock, keyBlocks } from './blocks';
 
@@ -49,7 +50,13 @@ export function useRenderedBlocks(active: boolean): Rendered | null {
       client.current?.render({ markdown: getDraftText(), labels: labelsFor(t) });
     };
     render();
-    return subscribeDraft(render);
+    // Con un documento largo, aplicar cada resultado cuesta más que la propia tecla.
+    const { run, stop } = onPause(render, draftLength);
+    const unsubscribe = subscribeDraft(run);
+    return () => {
+      stop();
+      unsubscribe();
+    };
   }, [active, t]);
 
   // El Error Boundary de la vista previa muestra el aviso y permite reintentar.

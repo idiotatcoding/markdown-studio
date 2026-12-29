@@ -1,6 +1,7 @@
-import type { MarkdownDocument } from '../types';
+import type { DocumentId, MarkdownDocument } from '../types';
 import { addWithUniqueNames, attempt } from './actions';
 import { clearFilters } from './filters';
+import { library } from './library';
 import { buildDocument, cleanFolder, cleanName } from './model';
 import { openDocument } from './session';
 
@@ -75,9 +76,12 @@ export function decodeText(bytes: ArrayBuffer): string {
 export async function importMarkdown(
   entries: FileEntry[],
   into: string,
+  /** `reuse`: si ya hay un documento con el mismo nombre y texto, lo abre en vez de repetirlo. */
+  { reuse = false } = {},
 ): Promise<ImportReport | null> {
   const report: ImportReport = { imported: 0, renamed: [], skipped: [] };
   const docs: MarkdownDocument[] = [];
+  let known: DocumentId | undefined;
   for (const { file, folder } of entries) {
     const skip = (reason: ImportReport['skipped'][number]['reason']) => {
       report.skipped.push({ name: file.name, reason });
@@ -87,15 +91,23 @@ export async function importMarkdown(
     else {
       try {
         const modificado = file.lastModified || Date.now();
-        docs.push(
-          await buildDocument({
-            nombre: cleanName(file.name.replace(MARKDOWN, '')) || file.name,
-            contenido: decodeText(await file.arrayBuffer()),
-            carpeta: cleanFolder(`${into}/${folder}`),
-            modificado,
-            creado: modificado,
-          }),
-        );
+        const doc = await buildDocument({
+          nombre: cleanName(file.name.replace(MARKDOWN, '')) || file.name,
+          contenido: decodeText(await file.arrayBuffer()),
+          carpeta: cleanFolder(`${into}/${folder}`),
+          modificado,
+          creado: modificado,
+        });
+        const same = reuse
+          ? library
+              .get()
+              .docs.find(
+                ({ nombre, contentHash, enPapelera }) =>
+                  !enPapelera && nombre === doc.nombre && contentHash === doc.contentHash,
+              )
+          : undefined;
+        if (same) known ??= same.id;
+        else docs.push(doc);
       } catch {
         skip('read');
       }
@@ -108,10 +120,10 @@ export async function importMarkdown(
     const original = docs[index]?.nombre ?? nombre;
     if (original !== nombre) report.renamed.push([original, nombre]);
   });
-  const [first] = saved;
+  const first = saved[0]?.id ?? known;
   if (first) {
     clearFilters();
-    await openDocument(first.id);
+    await openDocument(first);
   }
   return report;
 }

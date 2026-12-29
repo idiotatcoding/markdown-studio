@@ -7,6 +7,7 @@ import {
   markDraftSaved,
   subscribeDraft,
 } from '../state/draft';
+import { logFailure, logMetric } from '../state/log';
 import { notify } from '../state/notice';
 import { getPreferences } from '../state/preferences';
 import { createStore } from '../state/store';
@@ -110,10 +111,12 @@ async function save(): Promise<boolean> {
   if (!doc || !isDraftDirty()) return true;
   const text = getDraftText();
   dirtySince = null;
+  const start = performance.now();
   try {
     const hash = await sha256(text);
     const copyName = t().conflictCopy(doc.nombre);
     const result = await saveText({ doc, text, hash, base, copyName });
+    logMetric('save', performance.now() - start);
     base = hash;
     markDraftSaved(text);
     saveState.set({ kind: 'saved', at: Date.now() });
@@ -141,6 +144,7 @@ async function save(): Promise<boolean> {
 
 /** Tras un fallo al escribir. Con la cuota agotada, la aplicación pasa a solo lectura. */
 export function reportWriteError(error: unknown): void {
+  logFailure('save', error);
   if (isQuotaError(error)) saveState.set({ kind: 'read-only' });
   else if (isDraftDirty()) {
     saveState.set({ kind: 'error' });
@@ -338,7 +342,8 @@ export async function startSession(): Promise<void> {
     if (doc) load(doc);
     void loadLibrary();
     void loadThemes();
-  } catch {
+  } catch (error) {
+    logFailure('storage', error);
     saveState.set({ kind: 'memory' });
     library.set({ ...library.get(), status: 'unavailable' });
     customThemes.set([]);

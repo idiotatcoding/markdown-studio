@@ -1,7 +1,12 @@
 /* Lo que la vista previa añade al documento. Su aspecto está en `themes/document.css`. */
-/* Aísla el diseño: editar un bloque no obliga a recalcular el resto del documento. */
+/*
+ * Aísla el diseño y no calcula los bloques que quedan fuera de la vista: en un documento largo,
+ * hacerlo costaba más que la propia tecla. Siguen en el árbol de accesibilidad y en la búsqueda.
+ */
 .md-block {
   contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 80px;
 }
 
 .md-block:first-child > :first-child {

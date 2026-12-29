@@ -19,6 +19,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 import { lazyComponent } from './ui/lazy';
 import { Notice } from './ui/Notice';
 
+const UpdateNotice = lazyComponent(() => import('./pwa/UpdateNotice'));
 const BackupReminder = lazyComponent(() => import('./backup/BackupReminder'));
 
 function onShortcut(event: KeyboardEvent): void {
@@ -102,12 +103,17 @@ export function App() {
         </main>
       </div>
       <StatusBar showSave={!sidebarVisible} shortcuts={wide && doc !== null} />
-      <Notice />
-      {doc && (
+      <div className="notices">
         <ErrorBoundary fallback={() => null}>
-          <BackupReminder />
+          <UpdateNotice />
         </ErrorBoundary>
-      )}
+        {doc && (
+          <ErrorBoundary fallback={() => null}>
+            <BackupReminder />
+          </ErrorBoundary>
+        )}
+        <Notice />
+      </div>
       {!wide && menuOpen && (
         <Dialog
           variant="drawer"

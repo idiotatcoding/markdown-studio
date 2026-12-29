@@ -17,11 +17,17 @@ import { PreviewBlock } from './PreviewBlock';
 import { syncScroll } from './scrollSync';
 import { useRenderedBlocks } from './useRenderedBlocks';
 
+const SCROLLABLE = '.md-code pre, .md-table, .md-math-display';
+
+/** `content-visibility` deja sin calcular los bloques lejanos: medirlos obligaría a hacerlo. */
+const isRendered = (element: Element): boolean =>
+  typeof element.checkVisibility !== 'function' ||
+  element.checkVisibility({ contentVisibilityAuto: true });
+
 /** Bloques anchos con scroll propio: necesitan foco para desplazarse con el teclado. */
 function markScrollable(root: Element): void {
-  for (const element of root.querySelectorAll<HTMLElement>(
-    '.md-code pre, .md-table, .md-math-display',
-  )) {
+  for (const element of root.querySelectorAll<HTMLElement>(SCROLLABLE)) {
+    if (!isRendered(element)) continue;
     if (element.scrollWidth > element.clientWidth) element.tabIndex = 0;
     else element.removeAttribute('tabindex');
   }
@@ -120,11 +126,17 @@ export default function Preview({ active, split }: Props) {
       markScrollable(element);
     });
     resize.observe(element);
+    // Un bloque lejano se mide al acercarse. El evento burbujea desde cada bloque.
+    const onShown = (event: Event) => {
+      if (event.target instanceof Element) markScrollable(event.target);
+    };
+    element.addEventListener('contentvisibilityautostatechange', onShown);
     element.addEventListener('click', onClick);
     element.addEventListener('change', onChange);
     element.addEventListener('error', onError, true);
     return () => {
       resize.disconnect();
+      element.removeEventListener('contentvisibilityautostatechange', onShown);
       element.removeEventListener('click', onClick);
       element.removeEventListener('change', onChange);
       element.removeEventListener('error', onError, true);

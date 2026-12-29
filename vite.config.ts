@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { pwa } from './pwa.config.ts';
 
 // CodeMirror inyecta hojas de estilo en tiempo de ejecución: style-src necesita 'unsafe-inline'.
 // Google Identity Services ampliará script-src, connect-src y frame-src en la Fase 6.
@@ -51,7 +52,7 @@ function lazyHtmlGrammar(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), cspMeta(), lazyHtmlGrammar()],
+  plugins: [react(), cspMeta(), lazyHtmlGrammar(), pwa()],
   build: {
     manifest: true,
     rolldownOptions: {

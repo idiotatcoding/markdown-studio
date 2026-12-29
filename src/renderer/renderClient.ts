@@ -1,3 +1,4 @@
+import { logFailure, logMetric } from '../state/log';
 import type { RenderedBlock, RenderRequest, RenderResponse } from '../types';
 
 type Job = Omit<RenderRequest, 'token'>;
@@ -14,6 +15,7 @@ export class RenderClient {
   private token = 0;
   private current: Job | null = null;
   private next: Job | null = null;
+  private sentAt = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -37,6 +39,7 @@ export class RenderClient {
 
   private send(job: Job): void {
     this.current = job;
+    this.sentAt = performance.now();
     this.token++;
     this.worker ??= this.start();
     this.timer = setTimeout(this.fail, RENDER_TIMEOUT);
@@ -52,6 +55,7 @@ export class RenderClient {
         return;
       }
       clearTimeout(this.timer);
+      logMetric('render', performance.now() - this.sentAt);
       const { markdown } = this.current;
       const { next } = this;
       this.current = null;
@@ -66,6 +70,7 @@ export class RenderClient {
   }
 
   private readonly fail = (): void => {
+    logFailure('render');
     this.dispose();
     this.onError();
   };

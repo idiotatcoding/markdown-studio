@@ -151,6 +151,36 @@ const es = {
     'Si falta espacio, el navegador podría borrar tus documentos. Haz backups con frecuencia.',
   requestProtection: 'Solicitar protección',
   protectionDenied: 'El navegador no la ha concedido. Suele hacerlo al instalar o usar más la aplicación.',
+  offline: 'Uso sin conexión',
+  offlineReady: 'Listo',
+  offlinePending: 'Descargando',
+  offlineUnavailable: 'No disponible',
+  activity: 'Actividad',
+  activityHint: 'Desde que abriste la aplicación. Solo está en la memoria de esta pestaña.',
+  metrics: {
+    start: 'Arranque',
+    render: 'Renderizado',
+    save: 'Guardado',
+  },
+  timing: (median: string, p95: string, n: number) => `${median} ms, p95 ${p95} ms (${n})`,
+  noFailures: 'Sin fallos.',
+  failureCount: (n: number) => (n === 1 ? '1 fallo' : `${n} fallos`),
+  failures: {
+    render: 'La vista previa no respondió',
+    save: 'No se pudo guardar',
+    storage: 'No se pudo abrir el almacenamiento',
+    network: 'Fallo de red',
+    interface: 'Falló una parte de la interfaz',
+    unexpected: 'Error inesperado',
+  },
+  downloadDiagnostics: 'Descargar diagnóstico',
+  diagnosticsHint:
+    'Incluye estos datos, la versión del navegador y el registro. No incluye textos, nombres de documentos ni direcciones.',
+
+  updateReady: 'Nueva versión disponible',
+  update: 'Actualizar',
+  cannotUpdate: 'No se ha actualizado: hay texto que no se puede guardar. Descárgalo antes.',
+  openedCopy: 'Se ha abierto una copia. Los cambios no se guardan en el archivo original.',
 };
 
 export type VaultDictionary = typeof es;
@@ -304,6 +334,32 @@ const en: VaultDictionary = {
     'If space runs low, the browser could delete your documents. Make backups often.',
   requestProtection: 'Request protection',
   protectionDenied: 'The browser did not grant it. It usually does after you install or use the app more.',
+  offline: 'Offline use',
+  offlineReady: 'Ready',
+  offlinePending: 'Downloading',
+  offlineUnavailable: 'Not available',
+  activity: 'Activity',
+  activityHint: 'Since you opened the app. It only lives in the memory of this tab.',
+  metrics: { start: 'Startup', render: 'Rendering', save: 'Saving' },
+  timing: (median, p95, n) => `${median} ms, p95 ${p95} ms (${n})`,
+  noFailures: 'No failures.',
+  failureCount: (n) => (n === 1 ? '1 failure' : `${n} failures`),
+  failures: {
+    render: 'The preview did not respond',
+    save: 'Could not save',
+    storage: 'Could not open the storage',
+    network: 'Network failure',
+    interface: 'A part of the interface failed',
+    unexpected: 'Unexpected error',
+  },
+  downloadDiagnostics: 'Download diagnostics',
+  diagnosticsHint:
+    'It includes this data, the browser version and the log. It does not include texts, document names or addresses.',
+
+  updateReady: 'New version available',
+  update: 'Update',
+  cannotUpdate: 'Not updated: some text cannot be saved. Download it first.',
+  openedCopy: 'A copy was opened. Changes are not saved to the original file.',
 };
 
 export const vaultDictionaries: Record<Locale, VaultDictionary> = { es, en };

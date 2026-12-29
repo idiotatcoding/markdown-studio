@@ -99,9 +99,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.locator('.md-diagram svg')).toBeVisible();
     await expect(page.locator('.tok-keyword').first()).toBeVisible();
     // Los bloques lejanos no se miden hasta acercarse a ellos.
+    const seen: boolean[] = [];
     for (const block of await page.locator('.md-code, .md-table, .md-math-display').all()) {
       await block.scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
+      seen.push(await block.evaluate((element) => element.checkVisibility({ contentVisibilityAuto: true })));
     }
     const unreachable = await page.locator('.md-code pre, .md-table').evaluateAll((blocks) =>
       blocks
@@ -112,7 +114,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           visible: block.checkVisibility({ contentVisibilityAuto: true }),
         })),
     );
-    expect(unreachable).toEqual([]);
+    expect(unreachable, `visibles: ${seen.join()}`).toEqual([]);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
       .analyze();

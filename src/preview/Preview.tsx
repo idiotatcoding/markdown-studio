@@ -27,9 +27,9 @@ const isRendered = (element: Element): boolean =>
   element.checkVisibility({ contentVisibilityAuto: true });
 
 /** Bloques anchos con scroll propio: necesitan foco para desplazarse con el teclado. */
-function markScrollable(root: Element): void {
+function markScrollable(root: Element, shown = false): void {
   for (const element of root.querySelectorAll<HTMLElement>(SCROLLABLE)) {
-    if (!isRendered(element)) continue;
+    if (!shown && !isRendered(element)) continue;
     if (element.scrollWidth > element.clientWidth) element.tabIndex = 0;
     else element.removeAttribute('tabindex');
   }
@@ -164,8 +164,8 @@ export default function Preview({ active, split }: Props) {
     // Un bloque lejano se mide al acercarse. El evento burbujea desde cada bloque.
     const onShown = (event: Event) => {
       if ((event as ContentVisibilityAutoStateChangeEvent).skipped) return;
-      if (event.target instanceof Element) markScrollable(event.target);
-      markLater(); // Hay navegadores que avisan antes de darlo por visible.
+      // En WebKit, `checkVisibility` puede seguir diciendo que no se ve.
+      if (event.target instanceof Element) markScrollable(event.target, true);
     };
     element.addEventListener('contentvisibilityautostatechange', onShown);
     element.addEventListener('click', onClick);

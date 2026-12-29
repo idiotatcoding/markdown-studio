@@ -21,7 +21,7 @@
 
 11. **Se exporta lo que hay en el editor**, aunque aún no se haya guardado.
 12. **El `.html` pasa por el mismo worker y el mismo saneado** que la vista previa y se construye con nodos, sin volver a interpretar texto como HTML. Lleva una CSP que impide cualquier script.
-13. **Las fórmulas del `.html` son MathML**: no necesitan las fuentes de KaTeX, unos 300 KB por archivo. En el PDF sí se usa KaTeX.
+13. **Las fórmulas del `.html` son MathML**: no necesitan las fuentes de KaTeX, unos 260 KB en total. En el PDF sí se usa KaTeX.
 14. **Las imágenes del dispositivo se incrustan; las de internet, no.** Descargarlas exigiría abrir la CSP de la aplicación a cualquier servidor. La ventana avisa de cuántas quedan fuera.
 15. **El PDF se imprime desde la propia página**, con el resto oculto, y no desde un marco: en algunos móviles el marco imprimiría la aplicación. El contenido se retira cuando la persona vuelve a usar la página, porque en móvil `print()` termina antes de que se dibuje.
 16. **El PDF conserva los colores del tema**, también el fondo de los oscuros.

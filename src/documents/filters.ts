@@ -1,5 +1,6 @@
 import { createStore } from '../state/store';
 import type { DocumentSummary } from '../types';
+import { isInside } from './tree';
 
 export interface Filters {
   scope: 'all' | 'favorites' | 'trash';
@@ -22,9 +23,6 @@ export function clearFilters(keepFolder?: string): void {
 export const isFiltered = ({ scope, folder, tags }: Filters): boolean =>
   scope !== 'all' || folder !== null || tags.length > 0;
 
-const inFolder = (doc: DocumentSummary, folder: string): boolean =>
-  doc.carpeta === folder || doc.carpeta.startsWith(`${folder}/`);
-
 export function filterDocuments(
   docs: readonly DocumentSummary[],
   { scope, folder, tags }: Filters,
@@ -33,7 +31,7 @@ export function filterDocuments(
     (doc) =>
       doc.enPapelera === (scope === 'trash') &&
       (scope !== 'favorites' || doc.favorito) &&
-      (folder === null || inFolder(doc, folder)) &&
+      (folder === null || isInside(doc.carpeta, folder)) &&
       tags.every((tag) => doc.etiquetas.includes(tag)),
   );
 }

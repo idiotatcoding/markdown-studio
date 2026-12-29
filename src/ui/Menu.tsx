@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import { Check, type LucideIcon } from 'lucide-react';
 import { type ComponentProps, type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ICON } from './icon';
 
@@ -6,6 +6,8 @@ export interface MenuItem {
   label: string;
   icon: LucideIcon;
   onSelect: () => void;
+  /** Solo en las opciones que se activan: si lo está. */
+  checked?: boolean;
 }
 
 interface Props {
@@ -101,11 +103,12 @@ export function Menu({ label, className, children, items, button: extra }: Props
             else moveFocus(event);
           }}
         >
-          {items.map(({ label: name, icon: Icon, onSelect }) => (
+          {items.map(({ label: name, icon: Icon, onSelect, checked }) => (
             <button
               key={name}
               type="button"
-              role="menuitem"
+              role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+              aria-checked={checked}
               tabIndex={-1}
               onClick={() => {
                 menu.current?.hidePopover();
@@ -115,6 +118,7 @@ export function Menu({ label, className, children, items, button: extra }: Props
             >
               <Icon {...ICON.button} />
               <span>{name}</span>
+              {checked && <Check {...ICON.button} className="menu-check" />}
             </button>
           ))}
         </div>

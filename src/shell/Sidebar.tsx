@@ -20,16 +20,22 @@ import {
   isFiltered,
 } from '../documents/filters';
 import { library } from '../documents/library';
+import { selection } from '../documents/selection';
 import { session } from '../documents/session';
 import { useI18n } from '../i18n';
 import { openDialog, type PageDialog } from '../state/dialog';
 import { syncConflicts, syncStatus } from '../sync/state';
 import { IconButton } from '../ui/IconButton';
 import { ICON } from '../ui/icon';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { lazyComponent } from '../ui/lazy';
 import { DocumentList } from './DocumentList';
 import { NewMenu } from './NewMenu';
 import { SaveStatus } from './SaveStatus';
 import { ThemeSection } from './ThemeSection';
+
+const ListOptions = lazyComponent(() => import('./ListOptions'));
+const SelectionBar = lazyComponent(() => import('../documents/SelectionBar'));
 
 const FOLDER = 'folder:';
 
@@ -61,6 +67,7 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
   const { status, docs, conflicts } = library.use();
   const active = filters.use();
   const { doc: current } = session.use();
+  const choosing = selection.use() !== null;
   const counts = useMemo(() => countDocuments(docs), [docs]);
   const visible = useMemo(() => filterDocuments(docs, active), [docs, active]);
   const { folder } = active;
@@ -95,7 +102,12 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
           <h2 id="sidebar-documents" className="visually-hidden">
             {t.documents}
           </h2>
-          <NewMenu onNavigate={onNavigate} />
+          <div className="sidebar-new">
+            <NewMenu onNavigate={onNavigate} />
+            <ErrorBoundary fallback={() => null}>
+              <ListOptions folders={counts.folders.map(([name]) => name)} />
+            </ErrorBoundary>
+          </div>
           <div className="sidebar-filters">
             <select
               className="select"
@@ -151,8 +163,15 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
               docs={visible}
               currentId={current?.id}
               conflicts={conflicts}
+              root={folder}
+              flat={inTrash}
               onNavigate={onNavigate}
             />
+          )}
+          {choosing && !inTrash && (
+            <ErrorBoundary fallback={() => null}>
+              <SelectionBar visible={visible} docs={docs} onNavigate={onNavigate} />
+            </ErrorBoundary>
           )}
           {counts.tags.length > 0 && (
             <ul className="tag-cloud" aria-label={t.tags}>

@@ -1,4 +1,4 @@
-import type { AppTheme, Locale, Sha256, Timestamp, ViewMode } from './common';
+import type { AppTheme, ListOrder, Locale, Sha256, Timestamp, ViewMode } from './common';
 import type { DocumentId, MarkdownDocument, Tombstone } from './document';
 import type { DocumentTheme } from './theme';
 
@@ -54,6 +54,12 @@ export interface Preferences {
   typewriterMode: boolean;
   /** Corrector ortográfico y autocorrección del navegador en el editor. */
   spellcheck: boolean;
+  /** Orden de la lista de documentos. */
+  order: ListOrder;
+  /** Ver las carpetas como un árbol. */
+  folderTree: boolean;
+  /** Rutas de las carpetas plegadas. */
+  closedFolders: readonly string[];
 }
 
 export interface MetaRecord {

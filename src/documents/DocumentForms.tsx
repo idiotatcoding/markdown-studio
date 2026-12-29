@@ -7,9 +7,11 @@ import { conflictName, syncConflicts } from '../sync/state';
 import { customThemes } from '../themes/library';
 import type { DocumentId, DocumentSummary } from '../types';
 import { acceptDeletion, attempt, moveDocument, purge, renameDocument, setDocumentTags } from './actions';
+import { moveDocuments, renameFolder } from './bulk';
 import { countDocuments } from './filters';
 import { library } from './library';
 import { cleanName, MAX_NAME } from './model';
+import { selection } from './selection';
 
 interface FormProps {
   label: string;
@@ -123,6 +125,35 @@ function EmptyTrash() {
   );
 }
 
+function MoveSelected({ docIds }: { docIds: readonly DocumentId[] }) {
+  const v = useVaultI18n();
+  const { docs } = library.use();
+  return (
+    <TextForm
+      label={v.folder}
+      initial=""
+      hint={v.folderHint}
+      suggestions={countDocuments(docs).folders.map(([folder]) => folder)}
+      onSave={async (value) => {
+        if (await moveDocuments(docIds, value)) selection.set(null);
+      }}
+    />
+  );
+}
+
+function RenameFolder({ folder }: { folder: string }) {
+  const v = useVaultI18n();
+  return (
+    <TextForm
+      label={v.folder}
+      initial={folder}
+      hint={v.folderPathHint}
+      required
+      onSave={(value) => renameFolder(folder, value)}
+    />
+  );
+}
+
 function ForDocument({ name, doc }: { name: DialogRequest['name']; doc: DocumentSummary }) {
   const t = useI18n();
   const v = useVaultI18n();
@@ -218,6 +249,8 @@ function CreateLinked({ target }: { target: string }) {
 export default function DocumentForms({ request }: { request: DialogRequest }) {
   const { docs } = library.use();
   const v = useVaultI18n();
+  if (request.name === 'moveSelected') return <MoveSelected docIds={request.docIds} />;
+  if (request.name === 'renameFolder') return <RenameFolder folder={request.folder} />;
   if (request.name === 'emptyTrash') return <EmptyTrash />;
   if (request.name === 'createLinked') return <CreateLinked target={request.target} />;
   if (request.name === 'deleteTheme') return <DeleteTheme id={request.themeId} />;

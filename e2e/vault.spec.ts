@@ -46,7 +46,7 @@ async function create(page: Page, name: string, text: string) {
 
 /** Con el menú lateral ya abierto en móvil. */
 async function action(page: Page, document: string, name: string) {
-  await page.getByRole('button', { name: `Acciones de ${document}` }).click();
+  await page.getByRole('button', { name: `Acciones de ${document}`, exact: true }).click();
   await page.getByRole('menuitem', { name }).click();
 }
 
@@ -335,7 +335,8 @@ test('inserta imágenes con el botón, con /imagen y al soltarlas', async ({ pag
   const images = editor(page).getByText(/!\[mi foto\]\(asset:/);
 
   page.on('filechooser', (chooser) => void chooser.setFiles(file));
-  await page.getByRole('button', { name: 'Imagen del dispositivo' }).click();
+  await page.getByRole('button', { name: 'Imagen', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Imagen del dispositivo' }).click();
   await expect(images).toHaveCount(1);
 
   await page.keyboard.press('Enter');
@@ -376,7 +377,8 @@ test('un .zip con imágenes sale y vuelve a entrar igual', async ({ page, browse
   await expect(editor(page)).toContainText('Con foto');
   await closeMenu(page);
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Imagen del dispositivo' }).click();
+  await page.getByRole('button', { name: 'Imagen', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Imagen del dispositivo' }).click();
   await (await chooser).setFiles({ name: 'mi (foto).png', mimeType: 'image/png', buffer: PNG });
   await expect(editor(page)).toContainText('asset:');
 
@@ -491,4 +493,46 @@ test('Ctrl+S guarda y Ctrl+F busca en el documento desde el primer momento', asy
   await editor(page).focus();
   await pressMod(page, 'f');
   await expect(page.getByRole('textbox', { name: 'Buscar' })).toBeFocused();
+});
+
+test('carpetas en árbol: plegar, cambiar el nombre y mover varios a la vez', async ({ page }) => {
+  const files = ['acta', 'plan', 'suelto'].map((name) => ({
+    name: `${name}.md`,
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(`# ${name}\n`),
+  }));
+  await openMenu(page);
+  await page.locator('input[type=file]').first().setInputFiles(files);
+  await expect(editor(page)).toHaveText('# acta');
+  await openMenu(page);
+
+  await page.getByRole('button', { name: 'Opciones de la lista' }).click();
+  await page.getByRole('menuitem', { name: 'Seleccionar varios' }).click();
+  for (const name of ['acta', 'plan']) await list(page).getByRole('checkbox', { name }).click();
+  await expect(page.getByText('2 seleccionados')).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Mover', exact: true }).click();
+  await page.getByRole('dialog').getByLabel('Carpeta').fill('curro/2026');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await openMenu(page);
+  await expect(page.getByText(/seleccionado/)).toHaveCount(0);
+  const folder = list(page).getByRole('button', { name: 'curro (2)' });
+  await expect(folder).toHaveAttribute('aria-expanded', 'true');
+  await expectNoViolations(page);
+  await action(page, 'curro', 'Renombrar carpeta');
+  await page.getByRole('dialog').getByLabel('Carpeta').fill('trabajo');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await openMenu(page);
+  await list(page).getByRole('button', { name: 'trabajo (2)' }).click();
+  await expect(list(page).getByRole('button', { name: 'plan', exact: true })).toHaveCount(0);
+  await expect(list(page).getByRole('button', { name: 'suelto', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Opciones de la lista' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Ordenar por nombre' }).click();
+  await page.reload();
+  await openMenu(page);
+  await expect(list(page).getByRole('listitem')).toContainText(['trabajo', 'Bienvenida', 'suelto']);
 });

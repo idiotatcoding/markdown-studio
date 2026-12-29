@@ -80,6 +80,11 @@ export const en: Dictionary = {
   createDocument: 'Create document',
   panel: 'Outline and links',
 
+  selectFolder: (name) => `Select everything in ${name}`,
+  newInFolder: 'New document here',
+  renameFolder: 'Rename folder',
+  onlyFolder: 'Show only this folder',
+
   actionsFor: (name) => `Actions for ${name}`,
   favorite: 'Favorite',
   rename: 'Rename',
@@ -232,24 +237,5 @@ export const en: Dictionary = {
   errorDialog: 'This window failed. Your text was not affected.',
   retry: 'Try again',
 
-  a11yKeyboard: 'Keyboard',
   a11yTab: 'In the editor, Tab and Shift+Tab change the indentation. To leave, press Escape and then Tab.',
-  a11yToolbar: 'The arrow keys, Home and End move through the formatting bar.',
-  a11ySlash: 'Type / at the start of a line to insert blocks.',
-  a11yArrows: 'The arrow keys change the option in the view selector.',
-  a11yMenu: 'In menus, the arrow keys change the option and Enter chooses it.',
-  a11yShortcuts: (key) =>
-    `${key('K')} opens the commands, ${key('P')} a document, ${key('O')} the outline, and ${key('Shift+F')} searches everything.`,
-  a11yViews: (key) =>
-    `${key('S')} saves now, ${key('E')} switches between editor and preview, and ${key('1')}, ${key('2')} and ${key('3')} change the view. If the browser keeps a shortcut for itself, the action is in the commands.`,
-  a11yLinks: (key) =>
-    `Type [[ to link another document. ${key('click')} opens the link; with the keyboard, it is in the commands.`,
-  a11yEscape: 'Escape closes windows and the menu.',
-  a11yDisplay: 'Display',
-  a11yMotion: 'Transitions are turned off if your system asks for reduced motion.',
-  a11yTheme: "The System theme follows your device's light or dark preference.",
-
-  aboutVersion: (version) => `Version ${version}`,
-  aboutPrivacy: 'Your text never leaves this device unless you turn on sync with your Google Drive.',
-  aboutLicense: 'Free software under the MIT license.',
 };

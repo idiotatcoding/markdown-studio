@@ -91,6 +91,6 @@ export default defineConfig({
     setupFiles: ['src/test/setup.ts'],
     restoreMocks: true,
     // La exportación incrusta esta hoja: las pruebas necesitan su contenido.
-    css: { include: /themes\/document\.css/ },
+    css: { include: /themes\/(document|designs\/\w+)\.css/ },
   },
 });

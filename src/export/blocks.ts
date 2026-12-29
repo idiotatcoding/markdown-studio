@@ -3,11 +3,12 @@ import { SCROLLABLE } from '../preview/blocks';
 import { showBrokenImage } from '../preview/brokenImage';
 import { renderDiagram, renderFormula } from '../preview/generated';
 import { highlightNow } from '../preview/highlightCode';
+import { wrapTitles } from '../preview/title';
 import { RenderClient } from '../renderer/renderClient';
 import { ID_PREFIX, nodeSanitizers, type SafeProfile } from '../renderer/sanitize';
 import { assetUrl, getAsset } from '../storage/assets';
 import { toBase64 } from '../storage/base64';
-import { isDark } from '../themes/color';
+import { diagramColors } from '../themes/variables';
 import type { DocumentTheme, Locale, RenderedBlock } from '../types';
 
 export type ExportStep = 'render' | 'blocks' | 'images';
@@ -101,9 +102,8 @@ async function prepare(html: string, { theme, target }: ExportJob, t: Dictionary
     const pre = code.parentElement as HTMLElement;
     const language = /language-(\S+)/.exec(code.className)?.[1];
     if (language === 'mermaid') {
-      const dark = isDark(theme.colors.background);
       const id = `exportado-${++diagramCount}`;
-      const svg = await generated('diagram', renderDiagram(id, code.textContent, dark));
+      const svg = await generated('diagram', renderDiagram(id, code.textContent, diagramColors(theme)));
       if (svg) {
         const diagram = element('div', 'md-diagram md-diagram-frame', svg);
         diagram.setAttribute('role', 'img');
@@ -124,6 +124,7 @@ async function prepare(html: string, { theme, target }: ExportJob, t: Dictionary
     if (output) formula.replaceChildren(output);
   }
 
+  wrapTitles(root);
   for (const box of root.querySelectorAll('input')) box.setAttribute('disabled', '');
   // En papel no se pueden abrir.
   if (print) for (const details of root.querySelectorAll('details')) details.open = true;
@@ -193,6 +194,7 @@ export async function buildContent(job: ExportJob): Promise<ExportedContent> {
   onProgress('render', 0, 1);
   const blocks = await render(markdown, t, signal);
   const main = element('main', 'md-content');
+  if (job.theme.design) main.dataset.design = job.theme.design;
   let resumed = performance.now();
   for (const [index, { unsafeHtml }] of blocks.entries()) {
     if (index === 0 || performance.now() - resumed > SLICE) {

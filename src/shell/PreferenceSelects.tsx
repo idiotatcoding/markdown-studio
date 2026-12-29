@@ -3,7 +3,7 @@ import { DEFAULT_THEME } from '../documents/model';
 import { session, useReadOnly } from '../documents/session';
 import { setLocale, useI18n } from '../i18n';
 import { setPreferences, usePreferences } from '../state/preferences';
-import { customThemes, PRESET_NAMES } from '../themes/library';
+import { customThemes, PRESET_NAMES, useCurrentTheme } from '../themes/library';
 import type { AppTheme, Locale } from '../types';
 
 export function ThemeSelect({ id }: { id?: string }) {
@@ -32,8 +32,7 @@ export function DocumentThemeSelect() {
   const { doc } = session.use();
   const readOnly = useReadOnly();
   const custom = customThemes.use();
-  const id = doc?.temaId ?? DEFAULT_THEME;
-  const known = Object.hasOwn(PRESET_NAMES, id) || custom?.some((theme) => theme.id === id);
+  const current = useCurrentTheme(doc?.temaId ?? DEFAULT_THEME);
   return (
     <select
       className="select"
@@ -41,12 +40,12 @@ export function DocumentThemeSelect() {
       title={t.documentTheme}
       disabled={!doc || readOnly}
       // Mientras se leen los temas propios no se muestra ninguno.
-      value={known ? id : custom ? DEFAULT_THEME : ''}
+      value={current?.id ?? ''}
       onChange={(event) => {
         if (doc) void setDocumentTheme(doc.id, event.target.value);
       }}
     >
-      {!known && !custom && <option value="" />}
+      {!current && <option value="" />}
       {Object.entries(PRESET_NAMES).map(([value, name]) => (
         <option key={value} value={value}>
           {name}

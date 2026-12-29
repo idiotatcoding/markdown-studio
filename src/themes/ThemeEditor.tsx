@@ -6,19 +6,20 @@ import { useI18n } from '../i18n';
 import { type StudioDictionary, useStudioI18n } from '../i18n/studio';
 import { openDialog } from '../state/dialog';
 import { usePreferences } from '../state/preferences';
-import type { DocumentTheme, HeadingStyle } from '../types';
+import type { DocumentTheme, HeadingStyle, ThemeDesign } from '../types';
 import { downloadTheme, importTheme, isPreset, saveTheme } from './actions';
 import { contrast, parseColor } from './color';
-import { type FontId, FONTS } from './fonts';
+import { FONTS, SYSTEM_FONTS } from './fonts';
 import {
   COLOR_FIELDS,
+  DESIGNS,
   FONT_FIELDS,
   HEADING_STYLES,
   LIMITS,
   SIZE_FIELDS,
   type ThemeError,
 } from './format';
-import { customThemes } from './library';
+import { customThemes, PRESET_NAMES } from './library';
 import { PRESETS, resolveTheme } from './presets';
 import { ThemeSample } from './ThemeSample';
 import './themes.css';
@@ -35,6 +36,13 @@ const PAIRS: [keyof Colors, keyof Colors][] = [
   ['link', 'background'],
   ['codeText', 'codeBackground'],
 ];
+
+const KNOWN_FONTS = new Set<string>(Object.values(FONTS));
+
+/** Nombre y lista de cada fuente que lleva la aplicación. */
+const OWN_FONTS = Object.entries(FONTS)
+  .filter(([font]) => !(SYSTEM_FONTS as readonly string[]).includes(font))
+  .map(([, stack]) => [(stack.split(',')[0] ?? '').replaceAll("'", ''), stack] as const);
 
 interface ColorFieldProps {
   label: string;
@@ -97,6 +105,12 @@ function Fields({
   const { locale } = usePreferences();
   const id = useId();
   const { colors, typography } = theme;
+  const setDesign = (design: ThemeDesign | undefined) => {
+    const next = { ...theme };
+    if (design) next.design = design;
+    else delete next.design;
+    onChange(next);
+  };
   const setTypography = (patch: Partial<DocumentTheme['typography']>) => {
     onChange({ ...theme, typography: { ...typography, ...patch } });
   };
@@ -108,8 +122,50 @@ function Fields({
   return (
     <>
       <fieldset className="theme-group">
+        <legend>{s.design}</legend>
+        <p className="hint">{s.designHint}</p>
+        <div className="fields">
+          <label htmlFor={`${id}-design`}>{s.basedOn}</label>
+          <select
+            id={`${id}-design`}
+            className="select"
+            value={theme.design ?? ''}
+            onChange={(event) => {
+              setDesign(DESIGNS.find((design) => design === event.target.value));
+            }}
+          >
+            {DESIGNS.map((design) => (
+              <option key={design} value={design}>
+                {PRESET_NAMES[design]}
+              </option>
+            ))}
+            <option value="">{s.basicDesign}</option>
+          </select>
+          {!theme.design && (
+            <>
+              <label htmlFor={`${id}-heading-style`}>{s.headingStyle}</label>
+              <select
+                id={`${id}-heading-style`}
+                className="select"
+                value={theme.headingStyle}
+                onChange={(event) => {
+                  onChange({ ...theme, headingStyle: event.target.value as HeadingStyle });
+                }}
+              >
+                {HEADING_STYLES.map((style) => (
+                  <option key={style} value={style}>
+                    {s.headingStyles[style]}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+        </div>
+      </fieldset>
+      <fieldset className="theme-group">
         <legend>{s.colors}</legend>
         <p className="hint">{s.colorHint}</p>
+        {theme.night && <p className="hint">{s.nightHint}</p>}
         <div className="theme-colors">
           {COLOR_FIELDS.map((field) => (
             <ColorField
@@ -117,7 +173,9 @@ function Fields({
               label={s.colorNames[field]}
               value={colors[field]}
               onChange={(color) => {
-                onChange({ ...theme, colors: { ...colors, [field]: color } });
+                const next = { ...theme, colors: { ...colors, [field]: color } };
+                delete next.night;
+                onChange(next);
               }}
             />
           ))}
@@ -135,7 +193,6 @@ function Fields({
         <div className="fields">
           {FONT_FIELDS.map((field) => {
             const value = typography[field];
-            const known = Object.entries(FONTS) as [FontId, string][];
             return [
               <label key={`${field}-label`} htmlFor={`${id}-${field}`}>
                 {s.typographyNames[field]}
@@ -149,13 +206,22 @@ function Fields({
                   setTypography({ [field]: event.target.value });
                 }}
               >
-                {known.map(([font, stack]) => (
-                  <option key={font} value={stack}>
-                    {s.fonts[font]}
-                  </option>
-                ))}
+                <optgroup label={s.ownFonts}>
+                  {OWN_FONTS.map(([name, stack]) => (
+                    <option key={name} value={stack}>
+                      {name}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label={s.systemFonts}>
+                  {SYSTEM_FONTS.map((font) => (
+                    <option key={font} value={FONTS[font]}>
+                      {s.fonts[font]}
+                    </option>
+                  ))}
+                </optgroup>
                 {/* Un tema importado puede traer otra. */}
-                {!known.some(([, stack]) => stack === value) && <option>{value}</option>}
+                {!KNOWN_FONTS.has(value) && <option>{value}</option>}
               </select>,
             ];
           })}
@@ -179,21 +245,6 @@ function Fields({
               </output>
             </span>,
           ])}
-          <label htmlFor={`${id}-heading-style`}>{s.headingStyle}</label>
-          <select
-            id={`${id}-heading-style`}
-            className="select"
-            value={theme.headingStyle}
-            onChange={(event) => {
-              onChange({ ...theme, headingStyle: event.target.value as HeadingStyle });
-            }}
-          >
-            {HEADING_STYLES.map((style) => (
-              <option key={style} value={style}>
-                {s.headingStyles[style]}
-              </option>
-            ))}
-          </select>
         </div>
       </fieldset>
     </>

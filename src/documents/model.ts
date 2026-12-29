@@ -1,7 +1,7 @@
 import { sha256 } from '../storage/hash';
 import type { DocumentSummary, MarkdownDocument } from '../types';
 
-export const DEFAULT_THEME = 'things';
+export const DEFAULT_THEME = 'suizo';
 export const MAX_NAME = 200;
 
 /** Los saltos de línea se guardan como los devuelve el editor. */

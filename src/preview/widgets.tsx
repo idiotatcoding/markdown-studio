@@ -4,6 +4,7 @@ import { useI18n } from '../i18n';
 import { SafeHtml } from '../renderer/SafeHtml';
 import { notify } from '../state/notice';
 import { ICON } from '../ui/icon';
+import type { DiagramColors } from '../themes/variables';
 import { renderDiagram, renderFormula } from './generated';
 
 const COPIED_FOR = 2000;
@@ -95,7 +96,7 @@ export function Formula({ tex, display }: { tex: string; display: boolean }) {
 const lastDiagrams = new Map<number, string>();
 let diagramCount = 0;
 
-export function Diagram({ source, line, dark }: { source: string; line: number; dark: boolean }) {
+export function Diagram({ source, line, colors }: { source: string; line: number; colors: DiagramColors }) {
   const t = useI18n();
   const [output, setOutput] = useState<Output>(() => {
     const html = lastDiagrams.get(line);
@@ -103,7 +104,7 @@ export function Diagram({ source, line, dark }: { source: string; line: number; 
   });
   useEffect(() => {
     let current = true;
-    renderDiagram(`diagrama-${++diagramCount}`, source, dark).then(
+    renderDiagram(`diagrama-${++diagramCount}`, source, colors).then(
       (html) => {
         if (!current) return;
         lastDiagrams.set(line, html);
@@ -118,7 +119,7 @@ export function Diagram({ source, line, dark }: { source: string; line: number; 
     };
     // La línea solo sirve para recuperar el dibujo anterior: moverlo no obliga a repetirlo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source, dark]);
+  }, [source, colors]);
 
   if (output && 'html' in output) {
     return (

@@ -9,7 +9,7 @@ Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede inst
 - **Documentos** con carpetas, etiquetas, favoritos, papelera, 12 plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
 - **Enlaces entre documentos** con `[[Documento]]`, que se actualizan al cambiar un nombre, enlaces entrantes, índice y propiedades YAML.
 - **Búsqueda** en todos los documentos, con expresiones regulares y reemplazo.
-- **18 temas** de documento, doce claros y seis oscuros, editor de temas propios y tema claro u oscuro de la aplicación.
+- **Cinco temas** de documento minimalistas diseñados para esta aplicación (Cuaderno suizo, Grotesco, Mínimo, Imprenta y Alternativo), con versión de día y de noche. Se escribe con la misma letra y el mismo papel con los que se lee. Además, editor de temas propios y tema claro u oscuro de la aplicación.
 - **Imágenes** pegadas, soltadas o elegidas de un archivo, guardadas en el dispositivo.
 - **Exportación** a `.md`, `.html` autocontenido, PDF y `.zip` con las imágenes.
 - **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.
@@ -185,5 +185,7 @@ El motivo de cada decisión está en [docs/adr](docs/adr), y el estado del proye
 - Renombrar un documento no actualiza los enlaces `[[...]]` que llevan a él.
 
 ## Licencia
+
+Las fuentes de los temas tienen la SIL Open Font License 1.1, menos Permanent Marker, que tiene la Apache License 2.0: ver [fuentes.txt](public/fuentes.txt).
 
 [MIT](LICENSE)

@@ -133,6 +133,7 @@ const sameData = (a: MarkdownDocument, b: MarkdownDocument): boolean =>
   DATA.every((key) => a[key] === b[key]) && a.etiquetas.join('\n') === b.etiquetas.join('\n');
 
 const sameLook = (a: DocumentTheme, b: DocumentTheme): boolean =>
+  a.design === b.design &&
   a.headingStyle === b.headingStyle &&
   COLOR_FIELDS.every((field) => a.colors[field] === b.colors[field]) &&
   [...FONT_FIELDS, ...SIZE_FIELDS].every((field) => a.typography[field] === b.typography[field]);

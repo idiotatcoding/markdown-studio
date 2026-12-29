@@ -14,7 +14,8 @@ import { Sidebar } from './shell/Sidebar';
 import { StatusBar } from './shell/StatusBar';
 import { dialog, openDialog } from './state/dialog';
 import { usePreferences } from './state/preferences';
-import { PREFERS_DARK, useMediaQuery, WIDE_LAYOUT } from './state/useMediaQuery';
+import { useDark } from './state/useDark';
+import { useMediaQuery, WIDE_LAYOUT } from './state/useMediaQuery';
 import { Dialog } from './ui/Dialog';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { ErrorNotice } from './ui/ErrorNotice';
@@ -27,16 +28,15 @@ const BackupReminder = lazyComponent(() => import('./backup/BackupReminder'));
 
 export function App() {
   const t = useI18n();
-  const { theme, locale, viewMode, sidebarOpen, panelOpen } = usePreferences();
+  const { locale, viewMode, sidebarOpen, panelOpen } = usePreferences();
   const wide = useMediaQuery(WIDE_LAYOUT);
-  const systemDark = useMediaQuery(PREFERS_DARK);
+  const dark = useDark();
   const [menuOpen, setMenuOpen] = useState(false);
   const request = dialog.use();
   const { doc } = session.use();
   const readOnly = useReadOnly();
   const title = doc?.nombre;
 
-  const dark = theme === 'dark' || (theme === 'system' && systemDark);
   // En una columna no cabe Dividido: se muestra el editor sin perder la preferencia.
   const mode = !wide && viewMode === 'split' ? 'editor' : viewMode;
   const sidebarVisible = wide && sidebarOpen;

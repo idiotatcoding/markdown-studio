@@ -1,4 +1,5 @@
 import documentCss from '../themes/document.css?inline';
+import { DESIGN_CSS } from '../themes/designs';
 import { mix, readable } from '../themes/color';
 import { themeVariables } from '../themes/variables';
 import type { DocumentTheme } from '../types';
@@ -29,7 +30,8 @@ function pageCss({ colors, typography }: DocumentTheme, { title, page }: PageTex
 @media print {
   html, body { background: ${background} !important; }
   html { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  main.md-content { max-width: none; padding: 0; }
+  body { padding: 0; }
+  main.md-content { max-width: none; }
   .md-content pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
   .md-table, .md-math-display { overflow: visible; }
   .md-content :is(h1, h2, h3, h4, h5, h6), .md-callout-title { break-after: avoid; break-inside: avoid; }
@@ -39,23 +41,25 @@ function pageCss({ colors, typography }: DocumentTheme, { title, page }: PageTex
 }`;
 }
 
+const sheet = ({ design }: DocumentTheme): string => documentCss + (design ? DESIGN_CSS[design] : '');
+
 const declarations = (theme: DocumentTheme): string =>
   Object.entries(themeVariables(theme))
     .map(([name, value]) => `${name}: ${value};`)
     .join(' ');
 
-export const fileCss = (theme: DocumentTheme, text: PageText): string => `
+/** `fonts`: las `@font-face` de las fuentes que van dentro del archivo. */
+export const fileCss = (theme: DocumentTheme, text: PageText, fonts = ''): string => `${fonts}
 :root { ${declarations(theme)} }
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; background: var(--surface); }
-main { padding: 40px 20px; }
+body { margin: 0; padding: 40px 20px; background: var(--surface); container-type: inline-size; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-${documentCss}${pageCss(theme, text)}`;
+${sheet(theme)}${pageCss(theme, text)}`;
 
 /** En pantalla ocupa su sitio sin verse: así se cargan las fuentes antes de imprimir. */
 export const printCss = (theme: DocumentTheme, text: PageText): string => `
-.print-root { ${declarations(theme)} }
-${documentCss}${pageCss(theme, text)}
+.print-root { container-type: inline-size; ${declarations(theme)} }
+${sheet(theme)}${pageCss(theme, text)}
 @media screen {
   .print-root { position: fixed; top: 0; left: 0; width: 180mm; visibility: hidden; pointer-events: none; }
 }

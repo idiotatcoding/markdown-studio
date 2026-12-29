@@ -2,7 +2,7 @@ import type { Locale } from '../types';
 
 /** Sin scripts, marcos ni formularios. Las imágenes de internet se cargan desde su dirección. */
 const CSP =
-  "default-src 'none'; style-src 'unsafe-inline'; img-src data: https: http:; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data: https: http:; font-src data:; base-uri 'none'; form-action 'none'";
 
 const escapeHtml = (text: string): string =>
   text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);

@@ -12,20 +12,16 @@ import {
   drawSelection,
   dropCursor,
   highlightActiveLine,
-  highlightActiveLineGutter,
   highlightSpecialChars,
   keymap,
-  lineNumbers,
   rectangularSelection,
 } from '@codemirror/view';
 
 /**
  * Lo mismo que `basicSetup` de `codemirror`, sin el linter ni el resaltado por defecto, que no se
- * usan. La búsqueda llega enseguida, con `searchTools.ts`.
+ * usan, y sin números de línea: se escribe prosa, no código. La búsqueda llega enseguida, con `searchTools.ts`.
  */
 export const editorSetup: Extension = [
-  lineNumbers(),
-  highlightActiveLineGutter(),
   highlightSpecialChars(),
   history(),
   foldGutter(),

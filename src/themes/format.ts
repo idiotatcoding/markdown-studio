@@ -1,6 +1,6 @@
 import { cleanName } from '../documents/model';
 import { sha256 } from '../storage/hash';
-import type { DocumentTheme, HeadingStyle, ThemeFile } from '../types';
+import type { DocumentTheme, HeadingStyle, ThemeColors, ThemeDesign, ThemeFile } from '../types';
 import { parseColor } from './color';
 import { parseFont } from './fonts';
 
@@ -21,10 +21,18 @@ export const COLOR_FIELDS = [
   'codeText',
   'quoteBorder',
   'tableBorder',
-] as const satisfies readonly (keyof DocumentTheme['colors'])[];
+] as const satisfies readonly (keyof ThemeColors)[];
 export const FONT_FIELDS = ['bodyFont', 'headingFont', 'codeFont'] as const;
 export const SIZE_FIELDS = ['fontSize', 'lineHeight', 'maxWidth'] as const;
 export const HEADING_STYLES: readonly HeadingStyle[] = ['bar', 'line', 'plain'];
+
+export const DESIGNS: readonly ThemeDesign[] = [
+  'suizo',
+  'grotesco',
+  'minimo',
+  'imprenta',
+  'alternativo',
+];
 
 export type ThemeFields = Omit<DocumentTheme, 'id'>;
 export type ThemeError =
@@ -34,6 +42,19 @@ export type ThemeError =
 
 const isObject = (value: unknown): value is Partial<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Los colores ya convertidos, o la ruta del primero que falta o no es válido. */
+function parseColors(raw: unknown, path: string): ThemeColors | string {
+  if (!isObject(raw)) return path;
+  const colors: Partial<ThemeColors> = {};
+  for (const field of COLOR_FIELDS) {
+    const value = raw[field];
+    const color = typeof value === 'string' ? parseColor(value) : null;
+    if (!color) return `${path}.${field}`;
+    colors[field] = color;
+  }
+  return colors as ThemeColors;
+}
 
 /**
  * Valida cada campo de un tema que puede venir de cualquier parte. Los valores salen normalizados,
@@ -46,16 +67,14 @@ export function parseTheme(raw: unknown): ThemeFields | ThemeError {
   if (!nombre) return invalid('nombre');
   const headingStyle = HEADING_STYLES.find((style) => style === (raw.headingStyle ?? 'plain'));
   if (!headingStyle) return invalid('headingStyle');
-  if (!isObject(raw.colors)) return invalid('colors');
+  const design = DESIGNS.find((known) => known === raw.design);
+  if (raw.design !== undefined && !design) return invalid('design');
+  const colors = parseColors(raw.colors, 'colors');
+  if (typeof colors === 'string') return invalid(colors);
+  const night = raw.night === undefined ? undefined : parseColors(raw.night, 'night');
+  if (typeof night === 'string') return invalid(night);
   if (!isObject(raw.typography)) return invalid('typography');
 
-  const colors: Partial<DocumentTheme['colors']> = {};
-  for (const field of COLOR_FIELDS) {
-    const value = raw.colors[field];
-    const color = typeof value === 'string' ? parseColor(value) : null;
-    if (!color) return invalid(`colors.${field}`);
-    colors[field] = color;
-  }
   const typography: Partial<DocumentTheme['typography']> = {};
   for (const field of FONT_FIELDS) {
     const value = raw.typography[field];
@@ -73,8 +92,10 @@ export function parseTheme(raw: unknown): ThemeFields | ThemeError {
   }
   return {
     nombre,
+    ...(design ? { design } : {}),
     headingStyle,
-    colors: colors as DocumentTheme['colors'],
+    colors,
+    ...(night ? { night } : {}),
     typography: typography as DocumentTheme['typography'],
   };
 }
@@ -97,11 +118,20 @@ export async function parseThemeFile(text: string): Promise<ThemeFields | ThemeE
 
 export async function serializeTheme({
   nombre,
+  design,
   headingStyle,
   colors,
+  night,
   typography,
 }: DocumentTheme): Promise<string> {
-  const theme: ThemeFields = { nombre, headingStyle, colors, typography };
+  const theme: ThemeFields = {
+    nombre,
+    ...(design ? { design } : {}),
+    headingStyle,
+    colors,
+    ...(night ? { night } : {}),
+    typography,
+  };
   const file: ThemeFile = {
     version: '1.0',
     type: 'markdown-studio-theme',

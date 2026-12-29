@@ -1,45 +1,37 @@
 import type { Sha256 } from './common';
 
-export type ThemePresetId =
-  | 'minimal'
-  | 'github'
-  | 'academic'
-  | 'notion'
-  | 'things'
-  | 'typewriter'
-  | 'flexoki'
-  | 'solarized'
-  | 'sepia'
-  | 'editorial'
-  | 'latte'
-  | 'contrast'
-  | 'nord'
-  | 'dracula'
-  | 'gruvbox'
-  | 'tokyo-night'
-  | 'mocha'
-  | 'dark';
+/** Estructura de un tema: composición, adornos y tablas. Está en `themes/designs`. */
+export type ThemeDesign = 'suizo' | 'grotesco' | 'minimo' | 'imprenta' | 'alternativo';
+
+/** Cada tema de serie tiene su propia estructura. */
+export type ThemePresetId = ThemeDesign;
 
 /** `bar`: barra lateral con el color de acento. `line`: línea inferior. */
 export type HeadingStyle = 'bar' | 'line' | 'plain';
 
+/** `#rrggbb`. Al importar también se admiten `rgb()` y `hsl()`, que se convierten. */
+export interface ThemeColors {
+  background: string;
+  text: string;
+  heading: string;
+  link: string;
+  accent: string;
+  codeBackground: string;
+  codeText: string;
+  quoteBorder: string;
+  tableBorder: string;
+}
+
 export interface DocumentTheme {
   id: string;
   nombre: string;
-  /** Adorno de los `H2`. */
+  /** Sin ella, el documento tiene la composición básica de `document.css`. */
+  design?: ThemeDesign;
+  /** Adorno de los `H2`. Solo se usa sin `design`. */
   headingStyle: HeadingStyle;
-  /** `#rrggbb`. Al importar también se admiten `rgb()` y `hsl()`, que se convierten. */
-  colors: {
-    background: string;
-    text: string;
-    heading: string;
-    link: string;
-    accent: string;
-    codeBackground: string;
-    codeText: string;
-    quoteBorder: string;
-    tableBorder: string;
-  };
+  colors: ThemeColors;
+  /** Con el tema oscuro de la aplicación. Sin ella, los colores no cambian de noche. */
+  night?: ThemeColors;
   typography: {
     bodyFont: string;
     headingFont: string;

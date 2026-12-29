@@ -1,3 +1,5 @@
+import type { DiagramColors } from '../themes/variables';
+
 // Importados por su nombre y bajo demanda: el presupuesto excluye sus archivos por la ruta.
 
 /** `mathml` no necesita ni la hoja de estilos ni las fuentes de KaTeX. */
@@ -22,12 +24,23 @@ export async function renderFormula(
   });
 }
 
-export async function renderDiagram(id: string, source: string, dark: boolean): Promise<string> {
-  const { default: mermaid } = await import('mermaid');
+/** Con los colores y la fuente del tema. La fuente tiene que estar lista: Mermaid mide cada rótulo. */
+export async function renderDiagram(
+  id: string,
+  source: string,
+  { dark, font, ...colors }: DiagramColors,
+): Promise<string> {
+  const [{ default: mermaid }] = await Promise.all([
+    import('mermaid'),
+    // Sin ella, los rótulos usan la de reserva.
+    'fonts' in document ? document.fonts.load(`16px ${font}`).catch(() => null) : null,
+  ]);
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
-    theme: dark ? 'dark' : 'default',
+    theme: 'base',
+    fontFamily: font,
+    themeVariables: { ...colors, darkMode: dark, fontFamily: font },
   });
   return (await mermaid.render(id, source)).svg;
 }

@@ -1,0 +1,134 @@
+/*
+ * Mínimo. No hay filetes, fondos ni colores: solo el tamaño, la finura de la letra y el aire dicen
+ * qué es cada cosa.
+ */
+.md-content[data-design='minimo'] {
+  h1 {
+    margin: 0 0 0.45em -0.05em;
+    font-size: min(7.3em, 20cqi);
+    font-weight: 200;
+    font-stretch: 88%;
+    line-height: 0.92;
+    letter-spacing: -0.065em;
+  }
+
+  > h1:first-child + p,
+  > .md-block:first-child:has(> h1) + .md-block > p {
+    margin-bottom: 0.9em;
+    font-size: min(1.824em, 7.2cqi);
+    font-weight: 300;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+  }
+
+  h2 {
+    margin: 0 0 0.42em -0.04em;
+    font-size: min(3.06em, 12cqi);
+    font-weight: 200;
+    font-stretch: 90%;
+    line-height: 1.04;
+    letter-spacing: -0.05em;
+  }
+
+  .md-heading h2 {
+    margin: 0 0 0.42em -0.04em;
+  }
+
+  > :is(h2, .md-block:has(> .md-heading)) {
+    margin-top: calc(var(--line) * 2.2);
+  }
+
+  h3 {
+    margin: calc(var(--line) * 0.8) 0 0.7em;
+    font-size: 0.824em;
+    font-weight: 600;
+    line-height: 1.43;
+  }
+
+  strong {
+    font-weight: 650;
+  }
+
+  a {
+    text-decoration-thickness: 1px;
+  }
+
+  ol > li {
+    min-height: 3.06em;
+    padding: 0.7em 0 0.7em 3.76em;
+  }
+
+  ol > li::before {
+    top: 0;
+    font-size: 2.59em;
+    font-weight: 200;
+    line-height: 1.18;
+    letter-spacing: -0.05em;
+  }
+
+  /* Dentro de otra lista o al pie, el número no llama la atención. */
+  :is(li, .md-footnotes) ol > li {
+    min-height: 0;
+    padding: 0 0 0 1.7em;
+  }
+
+  :is(li, .md-footnotes) ol > li::before {
+    font-size: 1em;
+    font-weight: 400;
+    line-height: inherit;
+    letter-spacing: 0;
+  }
+
+  .md-task {
+    border-width: 1px;
+    border-radius: 50%;
+  }
+
+  blockquote {
+    margin: calc(var(--line) * 0.6 / 2.24) 0 calc(var(--line) * 1.6);
+    font-size: min(2.24em, 9cqi);
+    font-weight: 200;
+    line-height: 1.16;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+
+  hr {
+    height: var(--line);
+    border: 0;
+  }
+
+  th {
+    font-size: 0.824em;
+    font-weight: 600;
+  }
+
+  td {
+    padding-block: 0.24em;
+    vertical-align: middle;
+  }
+
+  /* Las cifras, que suelen ir a la derecha, son el titular de la tabla. */
+  td.md-align-right {
+    font-size: 1.824em;
+    font-weight: 200;
+    font-variant-numeric: normal;
+    line-height: 1.29;
+    letter-spacing: -0.04em;
+  }
+
+  .md-callout {
+    border-left-width: 1px;
+  }
+
+  pre {
+    padding: 0;
+    font-size: 0.824em;
+    font-weight: 300;
+    line-height: 1.86;
+  }
+
+  :not(pre) > code {
+    font-weight: 300;
+  }
+}

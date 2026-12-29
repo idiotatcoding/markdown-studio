@@ -1,3 +1,12 @@
+/* La letra del tema por defecto. Las demás las declara `themes/fonts.ts` cuando hacen falta. */
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2')
+    format('woff2');
+}
+
 :root {
   color-scheme: light;
   --surface: #ffffff;
@@ -12,10 +21,7 @@
   --warning: #8a4b00;
   --danger: #b3261e;
   --success: #1b6b3a;
-  --active-line: #1d6fe20d;
-  --syntax-heading: #1552ad;
   --syntax-link: #1a62c9;
-  --syntax-code: #a02c5a;
   --syntax-keyword: #8a2da8;
   --syntax-string: #1b6b3a;
   --syntax-number: #9a4a00;
@@ -40,10 +46,7 @@
   --warning: #ffc266;
   --danger: #ffa39c;
   --success: #8fd6a8;
-  --active-line: #6ba6ff14;
-  --syntax-heading: #8fbcff;
   --syntax-link: #82b4ff;
-  --syntax-code: #f59cbd;
   --syntax-keyword: #d9a5f2;
   --syntax-string: #8fd6a8;
   --syntax-number: #f2b880;
@@ -112,17 +115,9 @@ select,
   outline-offset: -2px;
 }
 
-/* Por encima de los números de línea, que taparían el outline del propio editor. */
+/* Lo indica el cursor: un recuadro alrededor de la página distrae al escribir. */
 .cm-editor.cm-focused {
   outline: none;
-}
-
-.editor-host:has(.cm-focused)::after {
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--focus);
-  pointer-events: none;
-  content: '';
 }
 
 main:focus {
@@ -242,11 +237,28 @@ main:focus {
   overflow: auto;
 }
 
+/* Con los valores del tema por defecto, para que no cambie nada al descargarse los temas. */
 .pane-editor {
+  --surface: #ffffff;
+  --text: #111111;
+  --text-muted: #595959;
+  --accent: #e0001b;
+  --md-body-font: 'Hanken Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   overflow: hidden;
+  color: var(--text);
+  background: var(--surface);
+}
+
+:root[data-theme='dark'] .pane-editor {
+  --surface: #121212;
+  --text: #ededed;
+  --text-muted: #ababab;
+  --accent: #ff5a4f;
 }
 
 .pane-preview {
+  /* Los temas miden sus títulos y sus columnas con el panel, no con la pantalla. */
+  container-type: inline-size;
   padding: 24px 20px;
   color: var(--text);
   background: var(--surface);
@@ -779,7 +791,7 @@ button.sidebar-item:hover {
 }
 
 .cm-editor {
-  font-size: 15px;
+  font-size: 17px;
 }
 
 .editor-fallback {
@@ -1323,7 +1335,7 @@ del {
   }
 
   .pane-preview {
-    padding: 40px 48px;
+    padding: 40px;
   }
 }
 

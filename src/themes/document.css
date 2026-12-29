@@ -300,7 +300,171 @@
 }
 
 .md-footnote-back {
+  font-family: system-ui, sans-serif;
   display: inline-block;
   min-width: 24px;
   text-align: center;
+}
+
+/*
+ * Base de los temas con estructura (`designs/`): sin adornos, y todo separado por una línea de
+ * texto. `:where` no suma especificidad, así que cada estructura manda sobre lo de aquí.
+ */
+.md-content:where([data-design]) {
+  --line: calc(var(--md-font-size) * var(--md-line-height));
+  /* Los márgenes no se fusionan: el mismo ritmo aquí que en la exportación. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  text-rendering: optimizeLegibility;
+
+  > * {
+    min-width: 0;
+  }
+
+  :is(p, ul, ol, dl, details, figure, blockquote, hr) {
+    margin: 0 0 var(--line);
+  }
+
+  :is(p, li, dd) {
+    text-wrap: pretty;
+  }
+
+  :is(h1, h2, h3, h4, h5, h6) {
+    margin: 0 0 calc(var(--line) / 2);
+    padding: 0;
+    border: 0;
+    text-wrap: balance;
+  }
+
+  :is(h4, h5, h6) {
+    font-family: var(--md-body-font);
+    line-height: inherit;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  /* Números colocados por cada tema. El contador es el de la lista: respeta su inicio. */
+  ol {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  ol > li {
+    position: relative;
+    padding-left: 1.7em;
+  }
+
+  ol > li::before {
+    content: counter(list-item);
+    position: absolute;
+    left: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  ul {
+    padding-left: 1.7em;
+  }
+
+  /* La casilla, a sangre con el texto. El espacio que la sigue también cuenta. */
+  .md-task {
+    margin-right: calc(1.7em - var(--space, 0.25em) - 18px);
+    margin-left: -1.7em;
+    font: inherit;
+  }
+
+  blockquote {
+    padding: 0;
+    border: 0;
+    color: inherit;
+  }
+
+  blockquote p {
+    margin-bottom: 0.5em;
+  }
+
+  hr {
+    border-top-color: var(--text);
+  }
+
+  table {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+    hyphens: none;
+  }
+
+  :is(th, td) {
+    padding: 0.5em 1em 0.5em 0;
+    border: 0;
+    vertical-align: baseline;
+  }
+
+  :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  th {
+    background: none;
+  }
+
+  :not(pre) > code {
+    padding: 0;
+    border-radius: 0;
+    color: inherit;
+    background: none;
+  }
+}
+
+.md-content[data-design] :is(.md-table, .md-code, .md-callout, .md-math-display, .md-diagram-frame) {
+  margin-bottom: var(--line);
+}
+
+.md-content[data-design] .md-code {
+  border: 0;
+  border-radius: 0;
+}
+
+.md-content[data-design] .md-callout {
+  padding: 0 0 0 1em;
+  border-left: 3px solid var(--callout);
+  border-radius: 0;
+  background: none;
+}
+
+.md-content[data-design] .md-heading {
+  margin: 0;
+  border: 0;
+}
+
+.md-content[data-design] .md-heading h2 {
+  flex: 1;
+}
+
+.md-content[data-design] .md-footnotes {
+  margin-top: var(--line);
+}
+
+/* La casilla lleva la tinta del tema. */
+@media not (forced-colors: active) {
+  .md-content[data-design] .md-task {
+    position: relative;
+    appearance: none;
+    border: 1.5px solid var(--text);
+    border-radius: 0;
+    background: none;
+  }
+
+  .md-content[data-design] .md-task:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+    print-color-adjust: exact;
+  }
+}
+
+/* En papel, una cuadrícula de una columna no aporta nada y no todos los navegadores la parten bien. */
+@media print {
+  .md-content:where([data-design]:not([data-design='suizo'])) {
+    display: block;
+  }
 }

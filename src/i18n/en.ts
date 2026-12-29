@@ -113,6 +113,8 @@ export const en: Dictionary = {
   openFailed: 'The document could not be opened.',
   quotaExceeded: 'There is no space left on the device. Nothing was changed.',
   actionFailed: 'The action could not be completed. Nothing was changed.',
+  nameTaken: (name, used) =>
+    `There is already a document “${name}” in that folder. This one is called “${used}”.`,
   notPurged: (n) =>
     n === 1
       ? '1 document was not deleted because it was no longer in the trash.'

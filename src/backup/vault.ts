@@ -1,6 +1,7 @@
 import { announceBackup, announceDocuments } from '../documents/changes';
 import { cleanFolder, cleanName, cleanTags, namesIn, normalizeText, uniqueName } from '../documents/model';
 import { flush } from '../documents/session';
+import { setLocale } from '../i18n';
 import { getPreferences, setPreferences } from '../state/preferences';
 import {
   markPending,
@@ -255,7 +256,9 @@ export async function importBackup(
   await announceThemes();
   await announceDocuments(changed);
   if (options.settings && backup.settings) {
-    setPreferences(backup.settings.preferences);
+    const { locale, ...preferences } = backup.settings.preferences;
+    setPreferences(preferences);
+    await setLocale(locale);
     const { enabled, intervalDays } = backup.settings.reminder;
     await setReminder({ enabled, intervalDays });
     const { drive } = backup.settings;

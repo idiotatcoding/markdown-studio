@@ -98,6 +98,8 @@ export interface SaveRequest {
   hash: Sha256;
   /** Hash del texto sobre el que se ha escrito. */
   base: Sha256;
+  /** Hash de un texto propio que se estaba guardando: también vale como base. */
+  saving?: Sha256;
   /** Nombre de la copia si otra pestaña ha guardado algo distinto. */
   copyName: string;
 }
@@ -111,7 +113,14 @@ export interface SaveRequest {
 export type SaveResult =
   { kind: 'saved' | 'copy' | 'deleted'; doc: MarkdownDocument } | { kind: 'gone' };
 
-export const saveText = ({ doc, text, hash, base, copyName }: SaveRequest): Promise<SaveResult> => {
+export const saveText = ({
+  doc,
+  text,
+  hash,
+  base,
+  saving,
+  copyName,
+}: SaveRequest): Promise<SaveResult> => {
   const copyId = crypto.randomUUID();
   return write(async (tx) => {
     const docs = tx.objectStore('docs');
@@ -126,7 +135,7 @@ export const saveText = ({ doc, text, hash, base, copyName }: SaveRequest): Prom
     if (!current) {
       next = { ...doc, ...content };
       if (await hasTombstone(tx, doc.id)) kind = 'deleted';
-    } else if (current.contentHash !== base) {
+    } else if (current.contentHash !== base && current.contentHash !== saving) {
       kind = 'copy';
       next = { ...withoutBase(current), ...content, id: copyId, nombre: copyName, creado: now };
     } else {

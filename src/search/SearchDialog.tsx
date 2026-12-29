@@ -98,10 +98,7 @@ function Result({ result, name, selected, onSelect }: ResultProps) {
   );
 }
 
-const readDocuments = async () => {
-  await flush(); // Busca también en lo que se acaba de escribir.
-  return (await getAllDocuments()).filter((doc) => !doc.enPapelera);
-};
+const readDocuments = async () => (await getAllDocuments()).filter((doc) => !doc.enPapelera);
 
 export default function SearchDialog() {
   const t = useI18n();
@@ -120,6 +117,8 @@ export default function SearchDialog() {
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   const [applying, setApplying] = useState(false);
   const pending = useRef(query);
+  /** Lista de la que salen los documentos que ya tiene el worker. */
+  const loaded = useRef<typeof docs>(null);
 
   // Se vuelve a leer si cambia algún documento con la ventana abierta.
   useEffect(() => {
@@ -132,7 +131,12 @@ export default function SearchDialog() {
           });
           client.current = created;
         }
-        client.current.setDocuments(await readDocuments());
+        await flush(); // Busca también en lo que se acaba de escribir.
+        const latest = library.get().docs;
+        if (loaded.current !== latest) {
+          client.current.setDocuments(await readDocuments());
+          loaded.current = latest;
+        }
         if (!current) return;
         pending.current = query;
         client.current.search(query);
@@ -151,6 +155,7 @@ export default function SearchDialog() {
     () => () => {
       client.current?.dispose();
       client.current = null;
+      loaded.current = null;
     },
     [],
   );

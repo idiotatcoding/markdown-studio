@@ -1,7 +1,7 @@
 import { setDocumentTheme } from '../documents/actions';
 import { DEFAULT_THEME } from '../documents/model';
 import { session, useReadOnly } from '../documents/session';
-import { useI18n } from '../i18n';
+import { setLocale, useI18n } from '../i18n';
 import { setPreferences, usePreferences } from '../state/preferences';
 import { customThemes, PRESET_NAMES } from '../themes/library';
 import type { AppTheme, Locale } from '../types';
@@ -72,7 +72,7 @@ export function LocaleSelect({ id }: { id: string }) {
       className="select"
       value={usePreferences().locale}
       onChange={(event) => {
-        setPreferences({ locale: event.target.value as Locale });
+        void setLocale(event.target.value as Locale);
       }}
     >
       <option value="es" lang="es">

@@ -8,7 +8,7 @@ const PREFIX = 'markdown-studio:unsaved:';
 const ownKey = PREFIX + crypto.randomUUID();
 
 /** Sin `hash`: calcularlo es asíncrono. */
-export type JournalEntry = Pick<SaveRequest, 'doc' | 'text' | 'base'>;
+export type JournalEntry = Pick<SaveRequest, 'doc' | 'text' | 'base' | 'saving'>;
 
 /** Devuelve false si no cabe o el almacenamiento está bloqueado. */
 export function writeJournal(entry: JournalEntry): boolean {

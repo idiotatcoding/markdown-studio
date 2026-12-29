@@ -51,6 +51,20 @@ describe('preferencias', () => {
   });
 });
 
+describe('preferencias en dos pestañas', () => {
+  it('un cambio no deshace lo que ha guardado otra', () => {
+    setPreferences({ viewMode: 'split' });
+    const other = { ...getPreferences(), viewMode: 'preview' };
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify(other));
+    setPreferences({ focusMode: true });
+    expect(getPreferences()).toMatchObject({ viewMode: 'split', focusMode: true });
+    expect(parsePreferences(localStorage.getItem(PREFERENCES_KEY), 'es')).toMatchObject({
+      viewMode: 'preview',
+      focusMode: true,
+    });
+  });
+});
+
 describe('borrador', () => {
   it('distingue lo escrito de lo que viene del dispositivo', () => {
     loadDraft('hola');

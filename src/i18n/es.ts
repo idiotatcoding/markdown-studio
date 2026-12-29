@@ -111,6 +111,8 @@ export const es = {
   openFailed: 'No se ha podido abrir el documento.',
   quotaExceeded: 'No queda espacio en el dispositivo. No se ha cambiado nada.',
   actionFailed: 'No se ha podido completar la acción. No se ha cambiado nada.',
+  nameTaken: (name: string, used: string) =>
+    `Ya hay un documento «${name}» en esa carpeta. Este se llama «${used}».`,
   notPurged: (n: number) =>
     n === 1
       ? '1 documento no se ha borrado porque ya no estaba en la papelera.'

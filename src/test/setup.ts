@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
+import { loadLocale } from '../i18n';
 import { loadDraft } from '../state/draft';
 import { parsePreferences, setPreferences } from '../state/preferences';
 import { setMedia } from './media';
@@ -32,6 +33,8 @@ globalThis.ResizeObserver = class {
 Element.prototype.scrollIntoView = () => undefined;
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 globalThis.Worker = TestWorker as unknown as typeof Worker;
+
+await loadLocale('en');
 
 beforeEach(() => {
   setMedia({ wide: true, dark: false });

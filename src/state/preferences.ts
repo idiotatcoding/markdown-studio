@@ -42,16 +42,23 @@ function readStorage(): string | null {
 let current = parsePreferences(readStorage(), navigator.language);
 const listeners = new Set<() => void>();
 
-export function setPreferences(patch: Partial<Preferences>): void {
+function apply(patch: Partial<Preferences>): void {
   current = { ...current, ...patch };
-  try {
-    localStorage.setItem(PREFERENCES_KEY, JSON.stringify(current));
-  } catch {
-    // Sin almacenamiento, la preferencia dura lo que dure la pestaña.
-  }
   listeners.forEach((listener) => {
     listener();
   });
+}
+
+/** Solo se guarda lo que cambia: otra pestaña puede haber guardado lo demás después. */
+export function setPreferences(patch: Partial<Preferences>): void {
+  const stored = readStorage();
+  const saved = stored === null ? current : parsePreferences(stored, navigator.language);
+  try {
+    localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ ...saved, ...patch }));
+  } catch {
+    // Sin almacenamiento, la preferencia dura lo que dure la pestaña.
+  }
+  apply(patch);
 }
 
 function subscribe(listener: () => void): () => void {

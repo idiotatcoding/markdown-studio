@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { DEFAULT_THEME } from '../documents/model';
 import { library } from '../documents/library';
 import { session } from '../documents/session';
@@ -59,6 +59,18 @@ function markWikiLinks(root: Element, exists: (target: string) => boolean, title
   }
 }
 
+/** Marca cada bloque una sola vez. */
+function wikiLinkMarker(exists: (target: string) => boolean, title: string) {
+  const seen = new WeakSet<Element>();
+  return (blocks: HTMLCollection) => {
+    for (const block of blocks) {
+      if (seen.has(block)) continue;
+      seen.add(block);
+      markWikiLinks(block, exists, title);
+    }
+  };
+}
+
 interface Props {
   active: boolean;
   /** Editor y vista previa a la vez: el scroll va sincronizado. */
@@ -108,20 +120,24 @@ export default function Preview({ active, split }: Props) {
     box?.focus({ preventScroll: true });
   }, [rendered]);
 
+  // Solo en los bloques nuevos, salvo que cambien los documentos: recorrerlos todos sería lento.
+  const markNew = useMemo(
+    () => wikiLinkMarker((target) => resolve(target, folder) !== null, n.missingLink),
+    [resolve, folder, n],
+  );
   useLayoutEffect(() => {
-    if (!root.current || !rendered) return;
-    markWikiLinks(root.current, (target) => resolve(target, folder) !== null, n.missingLink);
-  }, [rendered, resolve, folder, n]);
+    if (root.current && rendered) markNew(root.current.children);
+  }, [rendered, markNew]);
 
   // Obliga a calcular el diseño: se espera a una pausa para no frenar la escritura.
-  useEffect(() => {
-    const timer = setTimeout(() => {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const markLater = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
       if (root.current) markScrollable(root.current);
     }, 150);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [rendered]);
+  }, []);
+  useEffect(markLater, [rendered, markLater]);
 
   useEffect(() => {
     const element = root.current;
@@ -145,9 +161,7 @@ export default function Preview({ active, split }: Props) {
     const onError = (event: Event) => {
       if (event.target instanceof HTMLImageElement) showBrokenImage(event.target, t);
     };
-    const resize = new ResizeObserver(() => {
-      markScrollable(element);
-    });
+    const resize = new ResizeObserver(markLater);
     resize.observe(element);
     // Un bloque lejano se mide al acercarse. El evento burbujea desde cada bloque.
     const onShown = (event: Event) => {
@@ -164,7 +178,7 @@ export default function Preview({ active, split }: Props) {
       element.removeEventListener('change', onChange);
       element.removeEventListener('error', onError, true);
     };
-  }, [t]);
+  }, [t, markLater]);
 
   useEffect(() => {
     const content = root.current;

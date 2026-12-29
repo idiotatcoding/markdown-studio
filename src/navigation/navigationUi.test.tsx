@@ -254,7 +254,7 @@ describe('propiedades', () => {
     const apply = screen.getByRole('button', { name: 'Aplicar' });
     await userEvent.click(apply);
     expect(getDraftText()).toContain('title: "Nota"');
-    type('# comentario\ntitle: x');
+    type('\ntitle: x');
     await userEvent.click(apply);
     expect(screen.getByText(/Escribe una propiedad por línea/)).toBeVisible();
     type('a: 1\nb: {c: 2}\n');

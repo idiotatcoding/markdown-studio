@@ -6,7 +6,7 @@ import { getEditor } from '../editor/activeEditor';
 import { linkAt } from '../editor/wikiLinks';
 import { findFrontmatter } from '../frontmatter/block';
 import { showProperties } from '../frontmatter/properties';
-import { type Dictionary, useI18n } from '../i18n';
+import { type Dictionary, setLocale, useI18n } from '../i18n';
 import { type NavigationDictionary, useNavigationI18n } from '../i18n/navigation';
 import { useVaultI18n, type VaultDictionary } from '../i18n/vault';
 import { type DocumentDialog, openDialog, type PageDialog } from '../state/dialog';
@@ -96,7 +96,7 @@ function preferences({ t, n, wide, preferences: current }: Context): Option[] {
     set(n.themeAs(t.themeLight), { theme: 'light' }),
     set(n.themeAs(t.themeDark), { theme: 'dark' }),
     set(n.themeAs(t.themeSystem), { theme: 'system' }),
-    set(n.otherLanguage, { locale: locale === 'es' ? 'en' : 'es' }),
+    { label: n.otherLanguage, run: () => setLocale(locale === 'es' ? 'en' : 'es') },
   ];
 }
 

@@ -119,7 +119,10 @@ describe('bloques', () => {
     const result = blocks('<details>\n<summary>s</summary>\n\n**a**\n\n</details>\n\nfin');
     expect(result).toHaveLength(2);
     expect(dom('<details>\n\n**a**\n\n</details>').querySelector('details strong')).not.toBeNull();
-    expect(blocks('<div>\n\na\n\nb')).toHaveLength(1);
+    expect(blocks('<div>\n\n<p>\n\na\n\n</div>\n\nb')).toHaveLength(2);
+    // Sin cerrar, solo cuenta el bloque que la abre.
+    expect(blocks('<p align="center">\n\na\n\nb')).toHaveLength(3);
+    expect(blocks('<div>\n\n<details>\n\na\n\n</details>\n\nb')).toHaveLength(3);
     expect(blocks('<br>\n\na')).toHaveLength(2);
   });
 

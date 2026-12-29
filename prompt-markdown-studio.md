@@ -131,6 +131,23 @@ Nombre de archivo editable y sanitizado. Las operaciones largas muestran progres
 ## Seguridad
 - `src/renderer/SafeHtml.tsx` es el único lugar con `dangerouslySetInnerHTML`.
 - Para el contenido del usuario: prohíbe `script`, `iframe`, `object`, `embed`, `style`, `form`, manejadores `on*` y el atributo `style`. Usa `ALLOW_DATA_ATTR: false` y permite expresamente `data-line`.
+- Alineación de tablas: `markdown-it` la emite como `style="text-align:..."` en `th` y `td`, y el saneado la eliminaría. Conviértela en clases antes de generar el HTML, con una regla de `markdown-it` sobre los tokens `th_open` y `td_open`:
+  - Solo los valores exactos `left`, `center` y `right` pasan a `md-align-left`, `md-align-center` y `md-align-right`. Elimina siempre el `style` de esos tokens; una columna sin marcar no lleva clase.
+  - No conviertas el `style` del HTML escrito por el usuario: DOMPurify lo elimina. No añadas `style` a la lista permitida ni uses hooks que lo conserven.
+  - Define las tres clases con `text-align` en la hoja de estilos de la vista previa, la impresión y el `.html` exportado, de modo que ningún tema las anule.
+  - Ejemplo, que debe cubrir un test tras el saneado:
+
+    ```markdown
+    | Izquierda | Centro | Derecha |
+    |:----------|:------:|--------:|
+    | a         | b      | c       |
+    ```
+
+    ```html
+    <td class="md-align-left">a</td>
+    <td class="md-align-center">b</td>
+    <td class="md-align-right">c</td>
+    ```
 - KaTeX (`trust: false`) y Mermaid (`securityLevel: 'strict'`) necesitan estilos: sanitiza su salida con un perfil propio dentro de `SafeHtml`, sin relajar el del usuario.
 - URLs permitidas: `https:`, `http:`, `mailto:` y `data:image/` validado, sin SVG. Enlaces con `rel="noopener noreferrer"` y `referrerpolicy="no-referrer"`.
 - CSP compatible con CodeMirror, workers y Google Identity Services, con `worker-src 'self' blob:`, `object-src 'none'` y `form-action 'none'`.

@@ -1,0 +1,37 @@
+# Solo lo lee pnpm. El proyecto también funciona con npm, que usa package-lock.json.
+packages:
+  - .
+
+# Lo mismo que "overrides" de package.json, que pnpm no lee. Hay que cambiar los dos a la vez.
+overrides:
+  workbox-build>glob: ^15.0.19
+
+# pnpm rechaza lo publicado hace menos de un día. Estas versiones exactas son las que ya usa
+# package-lock.json. Se puede borrar la lista desde el 2026-12-31.
+minimumReleaseAgeExclude:
+  - '@isaacs/nonrecursive-glob-match@1.1.14'
+  - '@typescript-eslint/eslint-plugin@8.79.0'
+  - '@typescript-eslint/parser@8.79.0'
+  - '@typescript-eslint/project-service@8.79.0'
+  - '@typescript-eslint/scope-manager@8.79.0'
+  - '@typescript-eslint/tsconfig-utils@8.79.0'
+  - '@typescript-eslint/type-utils@8.79.0'
+  - '@typescript-eslint/types@8.79.0'
+  - '@typescript-eslint/typescript-estree@8.79.0'
+  - '@typescript-eslint/utils@8.79.0'
+  - '@typescript-eslint/visitor-keys@8.79.0'
+  - 'get-intrinsic@1.3.2'
+  - 'get-uri@8.0.4'
+  - 'glob@15.0.19'
+  - 'iconv-lite@0.4.25'
+  - 'iconv-lite@0.7.4'
+  - 'js-yaml@5.6.2'
+  - 'magic-string@1.5.4'
+  - 'minimatch@11.0.30'
+  - 'pac-proxy-agent@9.1.3'
+  - 'pac-resolver@9.0.4'
+  - 'path-scurry@4.1.8'
+  - 'proxy-agent@8.0.5'
+  - 'quickjs-wasi@3.11.1'
+  - 'ts-api-utils@2.5.1'
+  - 'typescript-eslint@8.79.0'

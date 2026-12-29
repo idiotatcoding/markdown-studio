@@ -39,14 +39,14 @@ Hubo una primera propuesta (Andén, Rúbrica, Bitono, Cianotipo y Revelado) que 
 6. **Las fuentes van con la aplicación.** Son 20 archivos con licencia abierta. El navegador solo pide las del tema en uso, y todas quedan guardadas para trabajar sin conexión. Cubren los idiomas de Europa occidental; las demás letras usan la fuente del sistema. La del tema por defecto se pide al abrir la página: si llegara después, movería el texto (CLS de 0,19 en móvil sin ello, 0 con ello).
 7. **El `.html` lleva dentro las fuentes que usa el documento**, entre 150 y 550 KB más. Si no se pueden leer, se exporta igual con las del sistema.
 8. **El código, los avisos y los diagramas van con la tinta del tema**, ajustados a un contraste de 4,5:1.
-9. **Los temas retirados tienen sucesor.** Sus documentos se ven con el más parecido y conservan su `temaId`. Minimal era el de por defecto, así que pasa al nuevo de por defecto.
+9. **Los temas retirados tienen sucesor.** Sus documentos se ven con el más parecido y conservan su `temaId`. Things era el de por defecto, así que pasa al nuevo de por defecto.
 10. **Las miniaturas son el tema de verdad**, reducido a la cuarta parte.
 
 | Retirados | Sucesor |
 | --- | --- |
-| Minimal, GitHub, Notion, Latte, Dark, Nord, Mocha | Cuaderno suizo |
+| Things, GitHub, Notion, Latte, Dark, Nord, Mocha | Cuaderno suizo |
 | Contrast, Dracula, Gruvbox, Tokyo Night | Grotesco |
-| Things | Mínimo |
+| Minimal | Mínimo |
 | Academic, Flexoki, Solarized, Sepia, Editorial | Imprenta |
 | Typewriter | Alternativo |
 

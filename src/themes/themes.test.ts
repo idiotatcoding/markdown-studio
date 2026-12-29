@@ -101,8 +101,8 @@ describe('temas de serie', () => {
   });
 
   it('los retirados se muestran con el más parecido y los que no existen, con Cuaderno suizo', () => {
-    expect(resolveTheme('minimal', []).id).toBe('suizo');
-    expect(resolveTheme('things', []).id).toBe('minimo');
+    expect(resolveTheme('things', []).id).toBe('suizo');
+    expect(resolveTheme('minimal', []).id).toBe('minimo');
     expect(resolveTheme('academic', []).id).toBe('imprenta');
     expect(resolveTheme('contrast', []).id).toBe('grotesco');
     expect(resolveTheme('typewriter', []).id).toBe('alternativo');
@@ -110,7 +110,7 @@ describe('temas de serie', () => {
     for (const id of ['constructor', '__proto__']) expect(resolveTheme(id, []).id).toBe('suizo');
     // Uno propio no puede suplantar a uno de serie, tampoco a los retirados.
     expect(resolveTheme('minimo', [{ ...suizo, id: 'minimo' }]).nombre).toBe('Mínimo');
-    expect(resolveTheme('things', [{ ...suizo, id: 'things' }]).nombre).toBe('Mínimo');
+    expect(resolveTheme('minimal', [{ ...suizo, id: 'minimal' }]).nombre).toBe('Mínimo');
   });
 
   it('cada uno tiene su estructura y lleva sus fuentes en la aplicación', () => {

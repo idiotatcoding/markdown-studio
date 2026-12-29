@@ -14,14 +14,15 @@ export const PRESET_NAMES: Record<ThemePresetId, string> = {
 
 /** Temas de serie retirados y el que más se parece a cada uno. Los documentos conservan su `temaId`. */
 const SUCCESSORS: Record<string, ThemePresetId> = {
-  minimal: 'suizo',
+  // Era el de por defecto, así que lo tienen casi todos los documentos.
+  things: 'suizo',
   github: 'suizo',
   notion: 'suizo',
   latte: 'suizo',
   dark: 'suizo',
   nord: 'suizo',
   mocha: 'suizo',
-  things: 'minimo',
+  minimal: 'minimo',
   dracula: 'grotesco',
   gruvbox: 'grotesco',
   contrast: 'grotesco',

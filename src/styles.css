@@ -81,7 +81,8 @@ h1,
 h2,
 h3,
 p,
-ul {
+ul,
+ol {
   margin: 0;
 }
 
@@ -247,6 +248,107 @@ main:focus {
   padding: 24px 20px;
   color: var(--text);
   background: var(--surface);
+}
+
+.side-panel {
+  flex: 0 0 18%;
+  min-width: 220px;
+  padding: 12px;
+  overflow-y: auto;
+  border-left: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.side-panel h2 {
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.side-panel section + section {
+  margin-top: 20px;
+}
+
+.side-panel :is(.hint, .backlinks p) {
+  padding: 4px 10px;
+}
+
+.outline,
+.backlinks,
+.backlinks ul {
+  padding: 0;
+  list-style: none;
+}
+
+.outline .outline {
+  padding-left: 12px;
+}
+
+.properties {
+  flex: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.properties summary {
+  min-height: 36px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.properties summary:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Deja sitio al documento, también con muchas propiedades. */
+.properties-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-height: 40dvh;
+  padding: 4px 12px 12px;
+  overflow-y: auto;
+}
+
+.property {
+  display: grid;
+  grid-template-columns: minmax(80px, 160px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: min(100%, 760px);
+}
+
+.property label {
+  overflow-wrap: anywhere;
+}
+
+.property-add,
+.property-raw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 760px);
+}
+
+.property-add .input {
+  flex: 1 1 120px;
+  width: auto;
+}
+
+.property-raw .input,
+.property textarea {
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+}
+
+.field-error {
+  flex-basis: 100%;
+  color: var(--danger);
+}
+
+.button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
 }
 
 /* Controles */
@@ -571,6 +673,12 @@ button.sidebar-item:hover {
   white-space: nowrap;
 }
 
+.sidebar-app .sidebar-item > span {
+  padding: 4px 0;
+  line-height: 1.25;
+  white-space: normal;
+}
+
 .sidebar-current {
   font-weight: 600;
   background: var(--accent-soft);
@@ -744,7 +852,30 @@ button.sidebar-item:hover {
   color: var(--warning);
 }
 
-.status-bar kbd {
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+
+.shortcuts button {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.shortcuts button:hover,
+.shortcuts [aria-expanded='true'] {
+  background: var(--accent-soft);
+}
+
+.shortcuts [aria-expanded='true'] {
+  color: var(--text);
+}
+
+kbd {
   font-family: var(--font-mono);
 }
 
@@ -778,8 +909,85 @@ button.sidebar-item:hover {
   height: calc(100dvh - 64px);
 }
 
-:is(.dialog-modal, .dialog-wide) .dialog-panel {
+:is(.dialog-modal, .dialog-wide, .dialog-picker) .dialog-panel {
   padding: 12px 20px 24px;
+}
+
+/* Arriba y de altura fija: la lista no salta al filtrar. */
+.dialog-picker {
+  width: min(600px, calc(100vw - 32px));
+  height: min(560px, calc(100dvh - 64px));
+  margin-top: 32px;
+}
+
+.dialog-picker .dialog-panel,
+.dialog-picker .dialog-content,
+.picker {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dialog-picker .dialog-panel {
+  height: 100%;
+}
+
+.picker {
+  gap: 6px;
+}
+
+.picker .input {
+  flex: none;
+}
+
+.picker-list {
+  flex: 1;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.picker-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.picker-list li > :is(span, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-list li > span {
+  flex: 0 1 auto;
+}
+
+.picker-list li > small {
+  flex: 1 2 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.picker-list li > kbd {
+  flex: none;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.picker-list li:hover {
+  background: var(--surface-subtle);
+}
+
+.picker-list li[aria-selected='true'] {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .dialog-drawer {
@@ -826,6 +1034,44 @@ button.sidebar-item:hover {
 :is(.dialog-modal, .dialog-wide) .dialog-content > ul,
 .dialog-modal .dialog-content :is(details, section) > ul {
   padding-left: 20px;
+}
+
+.dialog h4 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+}
+
+.sync {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sync h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sync svg {
+  flex: none;
+}
+
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 24px;
+}
+
+.guide code {
+  overflow-wrap: anywhere;
+}
+
+.sync-actions {
+  justify-content: flex-start;
+  margin-top: 0;
 }
 
 .dialog-content > p + p {
@@ -1079,6 +1325,15 @@ del {
 }
 
 @media (max-width: 479px) {
+  /* El nombre, encima de su campo. */
+  .property {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .property label {
+    grid-column: 1 / -1;
+  }
+
   /* El título sigue disponible para lectores de pantalla. */
   .brand {
     position: absolute;

@@ -5,14 +5,15 @@ import { defineConfig } from 'vitest/config';
 import { pwa } from './pwa.config.ts';
 
 // CodeMirror inyecta hojas de estilo en tiempo de ejecución: style-src necesita 'unsafe-inline'.
-// Google Identity Services ampliará script-src, connect-src y frame-src en la Fase 6.
+// De Google solo se admite Identity Services y la API de Drive, que se usan si se activa.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self' https://accounts.google.com/gsi/client",
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
   "img-src 'self' https: http: data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com",
+  'frame-src https://accounts.google.com/gsi/',
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'none'",
@@ -51,6 +52,12 @@ function lazyHtmlGrammar(): Plugin {
   };
 }
 
+const SHARED =
+  /[\\/]src[\\/](state[\\/]|storage[\\/](database|hash)|i18n[\\/](index|es|en)\.|documents[\\/](actions|changes|filters|library|model|repository|session)\.|navigation[\\/]shortcuts|sync[\\/]state|themes[\\/]library|ui[\\/](Dialog|IconButton|download|icon|lazy)\.)/;
+
+const RARE_LANGUAGES =
+  /legacy-modes[\\/]mode[\\/](?!(clike|clojure|cmake|css|diff|dockerfile|erlang|fortran|groovy|haskell|http|javascript|jinja2|julia|lua|mathematica|nginx|octave|pascal|perl|powershell|properties|protobuf|python|r|ruby|sas|sass|scheme|shell|simple-mode|sql|stex|swift|tcl|toml|verilog|vb|vhdl|xml|yaml)\.)/;
+
 export default defineConfig({
   plugins: [react(), cspMeta(), lazyHtmlGrammar(), pwa()],
   build: {
@@ -59,6 +66,10 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            // Lo que comparten la entrada y casi todo lo demás: junto se comprime mejor.
+            { name: 'app', test: SHARED },
+            // Lo mismo con los lenguajes que casi nadie usa. Los habituales van cada uno aparte.
+            { name: 'rare-languages', test: RARE_LANGUAGES },
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
             { name: 'dompurify', test: /node_modules[\\/]dompurify[\\/]/ },

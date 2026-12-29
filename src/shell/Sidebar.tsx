@@ -2,11 +2,15 @@ import {
   Accessibility,
   Activity,
   Archive,
+  Cloud,
+  CloudAlert,
+  Command,
   Download,
   FilterX,
   Info,
   Search,
   Settings,
+  TableOfContents,
   Trash2,
 } from 'lucide-react';
 import { useMemo } from 'react';
@@ -22,6 +26,7 @@ import { library } from '../documents/library';
 import { session } from '../documents/session';
 import { useI18n } from '../i18n';
 import { openDialog, type PageDialog } from '../state/dialog';
+import { syncConflicts, syncStatus } from '../sync/state';
 import { IconButton } from '../ui/IconButton';
 import { ICON } from '../ui/icon';
 import { DocumentList } from './DocumentList';
@@ -34,6 +39,23 @@ const FOLDER = 'folder:';
 function parseScope(value: string): Pick<Filters, 'scope' | 'folder'> {
   if (value.startsWith(FOLDER)) return { scope: 'all', folder: value.slice(FOLDER.length) };
   return { scope: value as Filters['scope'], folder: null };
+}
+
+/** Solo con la sincronización activada. Los detalles están en los ajustes. */
+function DriveStatus({ onOpen }: { onOpen: () => void }) {
+  const t = useI18n();
+  const { kind } = syncStatus.use();
+  const { length } = syncConflicts.use();
+  if (kind === 'disconnected') return null;
+  const attention = length > 0 || kind === 'paused' || kind === 'error';
+  const Icon = attention ? CloudAlert : Cloud;
+  return (
+    <button type="button" className="sidebar-item" aria-haspopup="dialog" onClick={onOpen}>
+      <Icon {...ICON.button} />
+      {/* Sin anunciar cada sincronización: es automática. */}
+      <span>{length > 0 ? t.driveConflicts(length) : t.drive[kind]}</span>
+    </button>
+  );
 }
 
 /** `onNavigate` se llama al abrir un documento o una ventana, para cerrar el menú en móvil. */
@@ -57,9 +79,15 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
     openDialog({ name });
   };
   const links = [
-    // En escritorio está en la cabecera.
-    ...(footer ? [] : [{ name: 'export', label: t.export, Icon: Download } as const]),
-    { name: 'settings', label: t.settings, Icon: Settings },
+    // En escritorio están en la cabecera y en la barra inferior.
+    ...(footer
+      ? []
+      : ([
+          { name: 'commands', label: t.commands, Icon: Command },
+          { name: 'headings', label: t.outline, Icon: TableOfContents },
+          { name: 'export', label: t.export, Icon: Download },
+        ] as const)),
+    { name: 'settings', label: t.settingsAndSync, Icon: Settings },
     { name: 'backup', label: t.backup, Icon: Archive },
     { name: 'diagnostics', label: t.diagnostics, Icon: Activity },
     { name: 'accessibility', label: t.accessibility, Icon: Accessibility },
@@ -191,6 +219,7 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
             </li>
           ))}
         </ul>
+        <DriveStatus onOpen={open('settings')} />
       </section>
       {footer && <SaveStatus />}
     </div>

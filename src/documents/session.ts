@@ -13,6 +13,7 @@ import { getPreferences } from '../state/preferences';
 import { createStore } from '../state/store';
 import { isQuotaError, openDatabase } from '../storage/database';
 import { sha256 } from '../storage/hash';
+import { startSync } from '../sync/state';
 import { customThemes, loadThemes } from '../themes/library';
 import type { DocumentId, DocumentSummary, MarkdownDocument, SaveState, Sha256 } from '../types';
 import { announceDocuments, onDocumentsChanged, refreshDocuments } from './changes';
@@ -342,6 +343,7 @@ export async function startSession(): Promise<void> {
     if (doc) load(doc);
     void loadLibrary();
     void loadThemes();
+    startSync().catch(() => undefined);
   } catch (error) {
     logFailure('storage', error);
     saveState.set({ kind: 'memory' });

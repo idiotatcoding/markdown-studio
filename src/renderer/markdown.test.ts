@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { es } from '../i18n/es';
-import { renderMarkdown } from './markdown';
+import { findHeadings, findWikiLinks, renderMarkdown } from './markdown';
 import { sanitizers } from './sanitize';
 
 const labels = {
@@ -127,5 +127,68 @@ describe('bloques', () => {
     const text = '## Sección\n\nUn párrafo con **formato** y `código`.\n\n- [ ] tarea\n\n'.repeat(2000);
     expect(text.length).toBeGreaterThan(100_000);
     expect(blocks(text)).toHaveLength(6000);
+  });
+});
+
+describe('enlaces a otros documentos', () => {
+  const links = (markdown: string) =>
+    [...dom(markdown).querySelectorAll('.md-wikilink')].map((link) => [
+      link.textContent,
+      decodeURIComponent(link.getAttribute('href') ?? ''),
+    ]);
+
+  it('admiten carpeta y texto propio, y se escapan', () => {
+    expect(links('Ver [[Plan]], [[casa/Mi plan]] y [[Plan|el plan]].')).toEqual([
+      ['Plan', '#wiki/Plan'],
+      ['casa/Mi plan', '#wiki/casa/Mi plan'],
+      ['el plan', '#wiki/Plan'],
+    ]);
+    expect(links('[[a" onclick="x|<b>b</b>]]')).toEqual([['<b>b</b>', '#wiki/a" onclick="x']]);
+    expect(dom('[[a" onclick="x]]').querySelector('[onclick]')).toBeNull();
+    expect(links('| a |\n| --- |\n| [[Plan\\|texto]] |')).toEqual([['texto', '#wiki/Plan']]);
+  });
+
+  it('no cambian los enlaces normales, el código ni los corchetes sueltos', () => {
+    expect(links('[[1]](https://a.com) `[[a]]` [[]] [[ ]] [[a\n\n    [[b]]')).toEqual([]);
+    expect(dom('[[1]](https://a.com)').querySelector('a')).toHaveTextContent('[1]');
+  });
+
+  it('se encuentran con su posición y su línea', () => {
+    const text = '# T\n\nuno [[A]] y [[B|b]]\n- [[A]]\n\n```\n[[C]]\n```\n';
+    const found = findWikiLinks(text);
+    expect(found.map(({ target, context }) => [target, context])).toEqual([
+      ['A', 'uno [[A]] y [[B|b]]'],
+      ['B', 'uno [[A]] y [[B|b]]'],
+      ['A', '- [[A]]'],
+    ]);
+    expect(found.map(({ from, to }) => text.slice(from, to))).toEqual(['[[A]]', '[[B|b]]', '[[A]]']);
+  });
+});
+
+describe('índice', () => {
+  it('no cuenta el código, los comentarios ni el frontmatter, y usa los id de la vista previa', () => {
+    const text = [
+      '---',
+      'title: a',
+      '---',
+      '# Uno **dos**',
+      '```',
+      '# no',
+      '```',
+      '<!--',
+      '# no',
+      '-->',
+      'Tres',
+      '---',
+      '    # no',
+      '## Uno dos',
+    ].join('\n');
+    expect(findHeadings(text)).toEqual([
+      { level: 1, text: 'Uno dos', line: 3, slug: 'uno-dos' },
+      { level: 2, text: 'Tres', line: 10, slug: 'tres' },
+      { level: 2, text: 'Uno dos', line: 13, slug: 'uno-dos-1' },
+    ]);
+    const ids = [...dom(text).querySelectorAll('h1, h2')].map(({ id }) => id);
+    expect(ids).toEqual(['user-content-uno-dos', 'user-content-tres', 'user-content-uno-dos-1']);
   });
 });

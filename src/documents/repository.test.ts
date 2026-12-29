@@ -5,6 +5,7 @@ import { sha256 } from '../storage/hash';
 import { clearDatabase, contentOf, DAY, seed } from '../test/database';
 import type { Asset, MarkdownDocument, Snapshot } from '../types';
 import { cleanUp, UNUSED_DAYS } from './maintenance';
+import { keepDeleted } from '../sync/store';
 import { summarize } from './model';
 import {
   createSnapshot,
@@ -13,7 +14,6 @@ import {
   getDocument,
   getSnapshots,
   getTombstonedIds,
-  keepDeletedDocument,
   MAX_SNAPSHOTS,
   patchDocument,
   purgeDocuments,
@@ -153,7 +153,7 @@ describe('borrado definitivo', () => {
     expect((await getTombstonedIds()).has(doc.id)).toBe(true);
     await createSnapshot(doc.id);
 
-    const kept = await keepDeletedDocument(doc.id);
+    const { moved: kept } = await keepDeleted(doc.id, [], []);
     if (!kept) throw new Error('No se ha conservado');
     expect(kept.id).not.toBe(doc.id);
     expect(kept).toMatchObject({ contenido: 'sin guardar', enPapelera: false });

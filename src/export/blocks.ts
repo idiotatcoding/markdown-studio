@@ -93,6 +93,8 @@ let diagramCount = 0;
 async function prepare(html: string, { theme, target }: ExportJob, t: Dictionary) {
   const root = nodeSanitizers.user(html);
   const print = target === 'print';
+  // Fuera de la aplicación no hay a dónde ir.
+  for (const link of root.querySelectorAll('a.md-wikilink')) link.replaceWith(link.textContent);
   linkAnchors(root, print ? 'print-' : '');
 
   for (const code of root.querySelectorAll('pre > code')) {

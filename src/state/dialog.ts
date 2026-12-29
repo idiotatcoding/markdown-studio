@@ -10,13 +10,25 @@ export type PageDialog =
   | 'backup'
   | 'diagnostics'
   | 'themes'
-  | 'export';
-export type DocumentDialog = 'rename' | 'move' | 'tags' | 'history' | 'purge' | 'acceptDeletion';
+  | 'export'
+  | 'commands'
+  | 'documents'
+  | 'headings'
+  | 'backlinks';
+export type DocumentDialog =
+  | 'rename'
+  | 'move'
+  | 'tags'
+  | 'history'
+  | 'purge'
+  | 'acceptDeletion'
+  | 'conflict';
 
 export type DialogRequest =
   | { name: PageDialog }
   | { name: DocumentDialog; docId: DocumentId }
   | { name: 'emptyTrash' }
+  | { name: 'createLinked'; target: string }
   | { name: 'deleteTheme'; themeId: string }
   | { name: 'importReport'; report: ImportReport };
 

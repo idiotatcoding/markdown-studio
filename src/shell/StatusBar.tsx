@@ -1,32 +1,16 @@
-import { useEffect, useState } from 'react';
 import { useI18n } from '../i18n';
-import { draftLength, getDraftText, subscribeDraft } from '../state/draft';
-import { onPause } from '../state/onPause';
+import { shortcut } from '../navigation/shortcuts';
+import { openDialog } from '../state/dialog';
+import { setPreferences, usePreferences } from '../state/preferences';
 import { computeStats } from '../state/stats';
+import { useDraft } from '../state/useDraft';
 import { SaveStatus } from './SaveStatus';
-
-/** Cuenta después de cada tecla, no durante: en un documento largo tarda varios milisegundos. */
-function useStats() {
-  const [stats, setStats] = useState(() => computeStats(getDraftText()));
-  useEffect(() => {
-    const update = () => {
-      setStats(computeStats(getDraftText()));
-    };
-    const { run, stop } = onPause(update, draftLength);
-    update(); // Puede haber cambiado entre el renderizado y este momento.
-    const unsubscribe = subscribeDraft(run);
-    return () => {
-      stop();
-      unsubscribe();
-    };
-  }, []);
-  return stats;
-}
 
 /** `showSave`: con la barra lateral a la vista, el estado de guardado ya está en su pie. */
 export function StatusBar({ showSave, shortcuts }: { showSave: boolean; shortcuts: boolean }) {
   const t = useI18n();
-  const stats = useStats();
+  const { panelOpen } = usePreferences();
+  const stats = useDraft(computeStats);
   return (
     <footer className="status-bar">
       {showSave && <SaveStatus />}
@@ -36,9 +20,35 @@ export function StatusBar({ showSave, shortcuts }: { showSave: boolean; shortcut
         <li>{t.readingTime(stats.readingMinutes)}</li>
       </ul>
       {shortcuts && (
-        <p>
-          <kbd>{t.searchShortcut}</kbd> {t.searchAll}
-        </p>
+        <div className="shortcuts">
+          {(
+            [
+              ['documents', t.openDocument, 'P'],
+              ['commands', t.commands, 'K'],
+              ['search', t.searchAll, 'Shift+F'],
+            ] as const
+          ).map(([name, label, keys]) => (
+            <button
+              key={name}
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                openDialog({ name });
+              }}
+            >
+              <kbd>{shortcut(keys)}</kbd> {label}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-expanded={panelOpen}
+            onClick={() => {
+              setPreferences({ panelOpen: !panelOpen });
+            }}
+          >
+            {t.panel}
+          </button>
+        </div>
       )}
     </footer>
   );

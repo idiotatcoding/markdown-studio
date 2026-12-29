@@ -10,7 +10,7 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  variant?: 'modal' | 'wide' | 'drawer';
+  variant?: 'modal' | 'wide' | 'drawer' | 'picker';
   /** Confirmación de algo que no se puede deshacer. */
   alert?: boolean;
 }

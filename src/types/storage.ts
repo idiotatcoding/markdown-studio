@@ -40,6 +40,8 @@ export interface Preferences {
   locale: Locale;
   viewMode: ViewMode;
   sidebarOpen: boolean;
+  /** Panel con el índice y los enlaces entrantes. */
+  panelOpen: boolean;
   focusMode: boolean;
   typewriterMode: boolean;
 }

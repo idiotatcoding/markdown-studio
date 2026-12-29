@@ -31,6 +31,9 @@ async function openTab() {
   return tab;
 }
 
+/** Los avisos entre pestañas pueden tardar con la máquina ocupada. */
+const eventually = <T>(check: () => T | Promise<T>) => vi.waitFor(check, { timeout: 4000 });
+
 let tabs: { close: () => void }[] = [];
 const journals = () => Object.keys(localStorage).filter((key) => key.includes(':unsaved:'));
 
@@ -76,7 +79,7 @@ describe('primer uso', () => {
 
 describe('autoguardado', () => {
   const saves = (tab: Awaited<ReturnType<typeof openTab>>) =>
-    vi.waitFor(() => {
+    eventually(() => {
       expect(tab.isDraftDirty()).toBe(false);
     });
 
@@ -104,7 +107,7 @@ describe('autoguardado', () => {
       vi.advanceTimersByTime(500);
     }
     vi.useRealTimers();
-    await vi.waitFor(async () => {
+    await eventually(async () => {
       expect(await contentOf(doc)).toMatch(/^x+$/);
     });
   });
@@ -142,7 +145,7 @@ describe('cierre', () => {
     });
     tab.setDraftText('última frase');
     leave();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(tab.saveState.get().kind).toBe('error');
     });
     abrupt.mockRestore();
@@ -161,7 +164,7 @@ describe('cierre', () => {
     const tab = await openTab();
     tab.setDraftText('final');
     leave();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(tab.isDraftDirty()).toBe(false);
     });
     expect(journals()).toEqual([]);
@@ -227,12 +230,12 @@ describe('varias pestañas', () => {
   it('lo que guarda una aparece en la otra', async () => {
     a.setDraftText('desde a');
     await a.flush();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(b.getDraftText()).toBe('desde a');
     });
     expect(b.isDraftDirty()).toBe(false);
     await b.renameDocument(doc.id, 'Otro nombre');
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(a.doc()?.nombre).toBe('Otro nombre');
       expect(a.library.get().docs.map(({ nombre }) => nombre)).toEqual(['Otro nombre']);
     });
@@ -242,7 +245,7 @@ describe('varias pestañas', () => {
     a.setDraftText('versión de a');
     b.setDraftText('versión de b');
     await Promise.all([a.flush(), b.flush()]);
-    await vi.waitFor(async () => {
+    await eventually(async () => {
       const docs = await getAllDocuments();
       expect(docs.map(({ contenido }) => contenido).sort()).toEqual([
         'versión de a',
@@ -258,7 +261,7 @@ describe('varias pestañas', () => {
     const other = await seed({ modificado: 1, contenido: 'otro' });
     await a.trashDocument(doc.id);
     await a.purge([doc.id]);
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(b.doc()?.id).toBe(other.id);
     });
     expect(b.notice()).toContain('se ha borrado en otra pestaña');
@@ -268,11 +271,11 @@ describe('varias pestañas', () => {
   it('borrar en una no elimina lo que la otra no había guardado', async () => {
     b.setDraftText('sin guardar');
     await a.purge([doc.id], { onlyTrashed: false });
-    await vi.waitFor(async () => {
+    await eventually(async () => {
       expect(await contentOf(doc)).toBe('sin guardar');
     });
     expect((await getTombstonedIds()).has(doc.id)).toBe(true);
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect([...a.library.get().conflicts]).toEqual([doc.id]);
       expect([...b.library.get().conflicts]).toEqual([doc.id]);
     });

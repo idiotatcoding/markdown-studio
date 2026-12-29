@@ -29,6 +29,7 @@ export const es = {
   application: 'Aplicación',
 
   settings: 'Ajustes',
+  settingsAndSync: 'Ajustes y sincronización',
   backup: 'Backup de bóveda',
   diagnostics: 'Diagnóstico',
   accessibility: 'Accesibilidad',
@@ -55,7 +56,12 @@ export const es = {
   noDocuments: 'Ningún documento coincide con los filtros.',
   clearFilters: 'Limpiar filtros',
   searchAll: 'Buscar en todo',
-  searchShortcut: 'Ctrl+Shift+F',
+  commands: 'Comandos',
+  openDocument: 'Abrir documento',
+  outline: 'Índice del documento',
+  backlinks: 'Enlaces entrantes',
+  createDocument: 'Crear documento',
+  panel: 'Índice y enlaces',
 
   actionsFor: (name: string) => `Acciones de ${name}`,
   favorite: 'Favorito',
@@ -72,6 +78,15 @@ export const es = {
   copyOf: (name: string) => `${name} (copia)`,
 
   deletionConflict: 'Conflicto de borrado',
+  syncConflict: 'Conflicto entre dispositivos',
+  resolve: 'Resolver',
+  drive: {
+    idle: 'Drive: conectado',
+    syncing: 'Drive: sincronizando',
+    paused: 'Drive: en pausa',
+    error: 'Drive: ha fallado',
+  },
+  driveConflicts: (n: number) => (n === 1 ? 'Drive: 1 conflicto' : `Drive: ${n} conflictos`),
   keep: 'Conservar',
   acceptDeletion: 'Aceptar el borrado',
   downloadText: 'Descargar el texto',
@@ -81,14 +96,16 @@ export const es = {
   bannerMemory:
     'Este navegador no permite guardar documentos. El texto se pierde al cerrar la pestaña: descárgalo antes.',
   bannerConflict:
-    'Este documento se borró de forma definitiva, pero aquí había cambios sin guardar. Elige si lo conservas.',
+    'Este documento se borró de forma definitiva, pero aquí había cambios que no se tuvieron en cuenta. Elige si lo conservas.',
+  bannerVersions:
+    'Este documento también cambió en otro dispositivo. No se sincroniza hasta que elijas qué versión conservar.',
   bannerTrashed: 'Este documento está en la papelera y no se puede editar.',
 
   conflictCopy: (name: string) => `${name} (copia en conflicto)`,
   savedAsCopy: (name: string) =>
     `Otra pestaña cambió este documento. Tu versión se ha guardado como «${name}».`,
   deletedWithUnsaved: 'El documento se borró en otra pestaña. Tu texto sin guardar sigue aquí.',
-  deletedElsewhere: (name: string) => `«${name}» se ha borrado en otra pestaña.`,
+  deletedElsewhere: (name: string) => `«${name}» se ha borrado en otra pestaña o en otro dispositivo.`,
   stillNotSaved: 'Sigue sin poder guardarse.',
   cannotSwitch: 'El texto actual no se ha podido guardar. Descárgalo antes de cambiar de documento.',
   openFailed: 'No se ha podido abrir el documento.',
@@ -177,6 +194,7 @@ export const es = {
 
   errorEditor: 'El editor ha fallado. Tu texto sigue aquí y puedes seguir escribiendo.',
   errorPreview: 'La vista previa ha fallado. Tu texto no se ha visto afectado.',
+  errorPanel: 'Este panel ha fallado. Tu texto no se ha visto afectado.',
   errorDialog: 'Esta ventana ha fallado. Tu texto no se ha visto afectado.',
   retry: 'Reintentar',
 
@@ -186,13 +204,19 @@ export const es = {
   a11ySlash: 'Escribe / al principio de una línea para insertar bloques.',
   a11yArrows: 'Las flechas cambian de opción en el selector de vista.',
   a11yMenu: 'En los menús, las flechas cambian de opción e Intro la elige.',
-  a11ySave: 'Ctrl+S guarda ya y Ctrl+Shift+F busca en todos los documentos.',
+  a11yShortcuts: (key: (keys: string) => string) =>
+    `${key('K')} abre los comandos, ${key('P')} un documento, ${key('O')} el índice y ${key('Shift+F')} busca en todo.`,
+  a11yViews: (key: (keys: string) => string) =>
+    `${key('S')} guarda ya, ${key('E')} alterna editor y vista previa, y ${key('1')}, ${key('2')} y ${key('3')} cambian de vista. Si el navegador se queda un atajo, la acción está en los comandos.`,
+  a11yLinks: (key: (keys: string) => string) =>
+    `Escribe [[ para enlazar otro documento. ${key('clic')} abre el enlace; con el teclado, está en los comandos.`,
   a11yEscape: 'Escape cierra las ventanas y el menú.',
   a11yDisplay: 'Pantalla',
   a11yMotion: 'Las transiciones se desactivan si tu sistema pide reducir el movimiento.',
   a11yTheme: 'El tema Sistema sigue la preferencia de claro u oscuro de tu dispositivo.',
 
   aboutVersion: (version: string) => `Versión ${version}`,
-  aboutPrivacy: 'Tu texto no sale de este dispositivo.',
+  aboutPrivacy:
+    'Tu texto no sale de este dispositivo, salvo que actives la sincronización con tu Google Drive.',
   aboutLicense: 'Software libre con licencia MIT.',
 };

@@ -1,12 +1,20 @@
-import type { RenderRequest, RenderResponse } from '../types';
-import { renderMarkdown } from './markdown';
+import type { AnalysisRequest, AnalysisResponse, RenderRequest, RenderResponse } from '../types';
+import { findHeadings, findWikiLinks, renderMarkdown } from './markdown';
 
-addEventListener('message', ({ data }: MessageEvent<RenderRequest>) => {
-  let response: RenderResponse;
+function respond(request: RenderRequest | AnalysisRequest): RenderResponse | AnalysisResponse {
+  const { token } = request;
   try {
-    response = { token: data.token, ok: true, blocks: renderMarkdown(data.markdown, data.labels) };
+    if (!('kind' in request)) {
+      return { token, ok: true, blocks: renderMarkdown(request.markdown, request.labels) };
+    }
+    return request.kind === 'headings'
+      ? { token, ok: true, headings: findHeadings(request.markdown) }
+      : { token, ok: true, links: request.texts.map(findWikiLinks) };
   } catch {
-    response = { token: data.token, ok: false };
+    return { token, ok: false };
   }
-  postMessage(response);
+}
+
+addEventListener('message', ({ data }: MessageEvent<RenderRequest | AnalysisRequest>) => {
+  postMessage(respond(data));
 });

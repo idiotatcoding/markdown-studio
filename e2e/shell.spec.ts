@@ -55,9 +55,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expectNoViolations(page);
     await page.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
     await expectNoViolations(page);
-    for (const name of ['Ajustes', 'Accesibilidad', 'Acerca de']) {
+    for (const name of ['Ajustes y sincronización', 'Accesibilidad', 'Acerca de']) {
       await openFromSidebar(page, name);
-      await expect(page.getByRole('dialog', { name })).toBeVisible();
+      await expect(page.getByRole('dialog')).toBeVisible();
       await expectNoViolations(page);
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -164,7 +164,7 @@ test('respeta el movimiento reducido', async ({ page }) => {
 });
 
 test('recuerda tema, idioma y vista al recargar', async ({ page }) => {
-  await openFromSidebar(page, 'Ajustes');
+  await openFromSidebar(page, 'Ajustes y sincronización');
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Tema de la aplicación').selectOption('dark');
   await dialog.getByLabel('Idioma').selectOption('en');

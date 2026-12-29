@@ -1,10 +1,12 @@
 import { type ReactNode, type SyntheticEvent, useId, useState } from 'react';
 import { useI18n } from '../i18n';
+import { useNavigationI18n } from '../i18n/navigation';
 import { useVaultI18n } from '../i18n/vault';
 import { closeDialog, type DialogRequest } from '../state/dialog';
+import { conflictName, syncConflicts } from '../sync/state';
 import { customThemes } from '../themes/library';
-import type { DocumentSummary } from '../types';
-import { attempt, moveDocument, purge, renameDocument, setDocumentTags } from './actions';
+import type { DocumentId, DocumentSummary } from '../types';
+import { acceptDeletion, attempt, moveDocument, purge, renameDocument, setDocumentTags } from './actions';
 import { countDocuments } from './filters';
 import { library } from './library';
 import { cleanName, MAX_NAME } from './model';
@@ -74,22 +76,27 @@ function TextForm({ label, initial, hint, suggestions = [], required = false, on
 interface ConfirmProps {
   children: ReactNode;
   confirm: string;
+  /** Lo contrario de borrar: el foco empieza en confirmar. */
+  safe?: boolean;
   onConfirm: () => Promise<unknown>;
 }
 
-function Confirm({ children, confirm, onConfirm }: ConfirmProps) {
+const FOCUS = { autoFocus: true, 'data-autofocus': true };
+
+function Confirm({ children, confirm, safe = false, onConfirm }: ConfirmProps) {
   const t = useI18n();
   return (
     <>
       {children}
       <div className="dialog-actions">
         {/* El foco empieza en la opción que no borra nada. */}
-        <button type="button" className="button" autoFocus data-autofocus onClick={closeDialog}>
+        <button type="button" className="button" {...(safe ? {} : FOCUS)} onClick={closeDialog}>
           {t.cancel}
         </button>
         <button
           type="button"
-          className="button button-danger"
+          className={`button ${safe ? 'button-primary' : 'button-danger'}`}
+          {...(safe ? FOCUS : {})}
           onClick={() => {
             closeDialog();
             void onConfirm();
@@ -156,16 +163,6 @@ function ForDocument({ name, doc }: { name: DialogRequest['name']; doc: Document
           <p>{v.cannotUndo}</p>
         </Confirm>
       );
-    case 'acceptDeletion':
-      return (
-        <Confirm
-          confirm={t.acceptDeletion}
-          onConfirm={() => purge([doc.id], { onlyTrashed: false })}
-        >
-          <p>{v.confirmAccept(doc.nombre)}</p>
-          <p>{v.cannotUndo}</p>
-        </Confirm>
-      );
     default:
       return null;
   }
@@ -189,11 +186,42 @@ function DeleteTheme({ id }: { id: string }) {
   );
 }
 
+/** El documento puede estar solo en Drive. */
+function AcceptDeletion({ docId }: { docId: DocumentId }) {
+  const t = useI18n();
+  const v = useVaultI18n();
+  const { docs } = library.use();
+  const conflict = syncConflicts.use().find((other) => other.docId === docId);
+  const name =
+    docs.find(({ id }) => id === docId)?.nombre ?? (conflict && conflictName(conflict, docs));
+  if (name === undefined) return <p>{v.documentGone}</p>;
+  return (
+    <Confirm confirm={t.acceptDeletion} onConfirm={() => acceptDeletion(docId)}>
+      <p>{v.confirmAccept(name)}</p>
+      <p>{v.cannotUndo}</p>
+    </Confirm>
+  );
+}
+
+function CreateLinked({ target }: { target: string }) {
+  const n = useNavigationI18n();
+  const create = async () => {
+    await (await import('../navigation/links')).createLinked(target);
+  };
+  return (
+    <Confirm confirm={n.create} safe onConfirm={() => attempt(create)}>
+      <p>{n.linkMissing(target)}</p>
+    </Confirm>
+  );
+}
+
 export default function DocumentForms({ request }: { request: DialogRequest }) {
   const { docs } = library.use();
   const v = useVaultI18n();
   if (request.name === 'emptyTrash') return <EmptyTrash />;
+  if (request.name === 'createLinked') return <CreateLinked target={request.target} />;
   if (request.name === 'deleteTheme') return <DeleteTheme id={request.themeId} />;
+  if (request.name === 'acceptDeletion') return <AcceptDeletion docId={request.docId} />;
   const doc = 'docId' in request ? docs.find(({ id }) => id === request.docId) : undefined;
   return doc ? <ForDocument name={request.name} doc={doc} /> : <p>{v.documentGone}</p>;
 }

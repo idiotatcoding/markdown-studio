@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { saveNow } from './documents/actions';
 import { listenToDrops } from './documents/importing';
 import { listenToPage, session, useReadOnly } from './documents/session';
 import { EditorPane } from './editor/EditorPane';
 import { Toolbar } from './editor/Toolbar';
 import { useI18n } from './i18n';
+import { onShortcut } from './navigation/shortcuts';
+import { PropertiesRow } from './frontmatter/PropertiesRow';
 import { PreviewPane } from './preview/PreviewPane';
 import { AppDialog } from './shell/dialogs';
 import { DocumentBanner } from './shell/DocumentBanner';
@@ -16,27 +17,17 @@ import { usePreferences } from './state/preferences';
 import { PREFERS_DARK, useMediaQuery, WIDE_LAYOUT } from './state/useMediaQuery';
 import { Dialog } from './ui/Dialog';
 import { ErrorBoundary } from './ui/ErrorBoundary';
+import { ErrorNotice } from './ui/ErrorNotice';
 import { lazyComponent } from './ui/lazy';
 import { Notice } from './ui/Notice';
 
 const UpdateNotice = lazyComponent(() => import('./pwa/UpdateNotice'));
+const SidePanel = lazyComponent(() => import('./navigation/SidePanel'));
 const BackupReminder = lazyComponent(() => import('./backup/BackupReminder'));
-
-function onShortcut(event: KeyboardEvent): void {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-  const key = event.key.toLowerCase();
-  if (key === 's' && !event.shiftKey) {
-    event.preventDefault(); // El navegador guardaría la página.
-    void saveNow();
-  } else if (key === 'f' && event.shiftKey && session.get().doc) {
-    event.preventDefault();
-    openDialog({ name: 'search' });
-  }
-}
 
 export function App() {
   const t = useI18n();
-  const { theme, locale, viewMode, sidebarOpen } = usePreferences();
+  const { theme, locale, viewMode, sidebarOpen, panelOpen } = usePreferences();
   const wide = useMediaQuery(WIDE_LAYOUT);
   const systemDark = useMediaQuery(PREFERS_DARK);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -96,11 +87,21 @@ export function App() {
           <DocumentBanner />
           {/* En solo lectura, sus botones no tendrían efecto. */}
           {mode !== 'preview' && !readOnly && <Toolbar />}
+          <PropertiesRow />
           <div className="panes" data-mode={mode}>
             <EditorPane dark={dark} hidden={mode === 'preview'} />
             <PreviewPane hidden={mode === 'editor'} split={mode === 'split'} />
           </div>
         </main>
+        {wide && panelOpen && (
+          <aside className="side-panel" aria-label={t.panel}>
+            <ErrorBoundary
+              fallback={(retry) => <ErrorNotice message={t.errorPanel} onRetry={retry} />}
+            >
+              <SidePanel />
+            </ErrorBoundary>
+          </aside>
+        )}
       </div>
       <StatusBar showSave={!sidebarVisible} shortcuts={wide && doc !== null} />
       <div className="notices">

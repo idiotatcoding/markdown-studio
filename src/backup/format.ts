@@ -6,12 +6,14 @@ import {
   type BackupReminderSettings,
   type DocumentTheme,
   type MarkdownDocument,
+  type DriveSettings,
   type Preferences,
   SCHEMA_VERSION,
   type Tombstone,
 } from '../types';
 import { isSupportedImage, MAX_ASSET_BYTES } from '../storage/assets';
 import { parseTheme } from '../themes/format';
+import { parseSettings } from '../sync/state';
 import { PRESET_NAMES } from '../themes/library';
 import { parseReminder } from './reminder';
 
@@ -19,12 +21,22 @@ const TYPE = 'markdown-studio-backup';
 
 type SerializedAsset = Omit<Asset, 'data'> & { base64: string };
 
+/** Lo que hay que escribir para volver a conectar. No activa nada ni lleva permisos. */
+export type DriveBackup = Pick<DriveSettings, 'clientId' | 'folderName' | 'autoSync'>;
+
+interface Settings {
+  preferences: Preferences;
+  reminder: BackupReminderSettings;
+  /** null si no se había configurado. */
+  drive: DriveBackup | null;
+}
+
 interface Payload {
   documents: MarkdownDocument[];
   tombstones: Tombstone[];
   assets: SerializedAsset[];
   themes: DocumentTheme[];
-  settings: { preferences: Preferences; reminder: BackupReminderSettings };
+  settings: Settings;
 }
 
 export interface VaultContents extends Omit<Payload, 'assets'> {
@@ -129,6 +141,11 @@ function parseStoredTheme(raw: unknown): DocumentTheme | null {
   return 'error' in fields ? null : { ...fields, id: raw.id };
 }
 
+export function driveBackup(raw: unknown): DriveBackup | null {
+  const { clientId, folderName, autoSync } = parseSettings(raw);
+  return clientId ? { clientId, folderName, autoSync } : null;
+}
+
 export interface ParsedBackup {
   createdAt: string;
   /** false si el archivo ha cambiado desde que se creó. */
@@ -137,7 +154,7 @@ export interface ParsedBackup {
   tombstones: Tombstone[];
   assets: Asset[];
   themes: DocumentTheme[];
-  settings: { preferences: Preferences; reminder: BackupReminderSettings } | null;
+  settings: Settings | null;
   /** Elementos que faltan o no son válidos. */
   unreadable: number;
 }
@@ -174,6 +191,7 @@ export async function parseBackup(text: string): Promise<ParsedBackup | BackupEr
             navigator.language,
           ),
           reminder: parseReminder(payload.settings.reminder),
+          drive: driveBackup(payload.settings.drive),
         }
       : null,
     unreadable: all.filter((entry) => entry === null).length,

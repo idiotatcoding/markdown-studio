@@ -1,0 +1,237 @@
+import { createHash } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { type Browser, type BrowserContext, expect, type Page, type Route, test } from '@playwright/test';
+
+/**
+ * Google no se puede usar en las pruebas: se sustituyen su script de acceso y la API de Drive. Lo
+ * demás es real, también la CSP, el almacenamiento y las peticiones.
+ */
+const IDENTITY = `window.google = { accounts: { oauth2: {
+  initTokenClient: (config) => ({
+    requestAccessToken: () => setTimeout(() => config.callback({ access_token: 'prueba', expires_in: 3600 }), 0),
+  }),
+  hasGrantedAllScopes: () => true,
+  revoke: (token, done) => done(),
+} } };`;
+const CLIENT_ID = '123-abc.apps.googleusercontent.com';
+
+interface File {
+  id: string;
+  name: string;
+  description: string;
+  content: string;
+  mimeType: string;
+  createdTime: string;
+  trashed: boolean;
+}
+
+/** Lo que la aplicación usa de Drive. */
+class DriveServer {
+  files = new Map<string, File>();
+  private count = 0;
+
+  private view({ content, ...file }: File) {
+    return { ...file, sha256Checksum: createHash('sha256').update(content).digest('hex') };
+  }
+
+  private save(id: string, patch: Partial<File>) {
+    const file = {
+      id,
+      name: '',
+      description: '',
+      content: '',
+      mimeType: '',
+      createdTime: new Date(++this.count).toISOString(),
+      trashed: false,
+      ...this.files.get(id),
+      ...patch,
+    };
+    this.files.set(id, file);
+    return this.view(file);
+  }
+
+  handle = async (route: Route) => {
+    const request = route.request();
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    expect(await request.headerValue('authorization')).toBe('Bearer prueba');
+    const { pathname, searchParams } = new URL(request.url());
+    const id = /\/files\/([^/]+)$/.exec(pathname)?.[1];
+    const json = (body: unknown) => route.fulfill({ json: body, headers });
+
+    if (pathname.endsWith('/about')) return json({ user: { permissionId: 'cuenta' } });
+    if (pathname.endsWith('/generateIds')) return json({ ids: [`archivo-${++this.count}`] });
+    if (pathname.startsWith('/upload/')) {
+      const body = request.postDataBuffer()?.toString('utf8') ?? '';
+      const [, meta = '', text = ''] = body.split(/\r\n?--markdown-studio-[\w-]+(?:--)?|^--markdown-studio-[\w-]+/);
+      const part = (value: string) => value.slice(value.indexOf('\r\n\r\n') + 4);
+      const metadata = JSON.parse(part(meta)) as Partial<File>;
+      return json(this.save(id ?? metadata.id ?? '', { ...metadata, content: part(text) }));
+    }
+    if (id && searchParams.get('alt') === 'media') {
+      return route.fulfill({ body: this.files.get(id)?.content ?? '', headers });
+    }
+    if (request.method() !== 'GET') {
+      return json(this.save(id ?? `carpeta-${++this.count}`, request.postDataJSON() as Partial<File>));
+    }
+    if (id) {
+      const file = this.files.get(id);
+      return file ? json(this.view(file)) : route.fulfill({ status: 404, headers });
+    }
+    const folders = searchParams.get('q')?.includes('mimeType') ?? false;
+    const found = [...this.files.values()].filter(
+      ({ mimeType, trashed }) => !trashed && mimeType.endsWith('.folder') === folders,
+    );
+    return json({ files: found.map((file) => this.view(file)) });
+  };
+}
+
+const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor de Markdown' });
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Ajustes' });
+
+async function command(page: Page, name: string) {
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(page.getByRole('combobox', { name: 'Buscar un comando' })).toBeFocused();
+  await page.keyboard.type(name);
+  await page.keyboard.press('Enter');
+}
+
+async function write(page: Page, text: string) {
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.waitForTimeout(100);
+  await page.keyboard.insertText(text);
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
+}
+
+let contexts: BrowserContext[] = [];
+let problems: string[] = [];
+
+/** Otro navegador, con su propio almacenamiento y la misma cuenta. */
+async function device(browser: Browser, drive: DriveServer): Promise<Page> {
+  const { viewport, userAgent, hasTouch, isMobile, deviceScaleFactor, locale, baseURL } =
+    test.info().project.use;
+  const context = await browser.newContext({
+    ...(viewport ? { viewport } : {}),
+    ...(userAgent ? { userAgent } : {}),
+    ...(baseURL ? { baseURL } : {}),
+    ...(locale ? { locale } : {}),
+    hasTouch: hasTouch ?? false,
+    isMobile: isMobile ?? false,
+    deviceScaleFactor: deviceScaleFactor ?? 1,
+    // Las peticiones que pasaran por él no llegarían al servidor simulado.
+    serviceWorkers: 'block',
+  });
+  contexts.push(context);
+  await context.route('https://accounts.google.com/gsi/client', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: IDENTITY }),
+  );
+  await context.route('https://www.googleapis.com/**', drive.handle);
+  const page = await context.newPage();
+  page.on('console', (message) => {
+    const text = message.text();
+    if (['error', 'warning'].includes(message.type()) && !text.startsWith('Service Worker')) {
+      problems.push(text);
+    }
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.goto('/');
+  await expect(editor(page)).toBeVisible();
+  return page;
+}
+
+async function connect(page: Page) {
+  await command(page, 'ajustes');
+  await dialog(page).getByRole('checkbox', { name: 'Activar la sincronización' }).click();
+  const id = dialog(page).getByLabel('Identificador de cliente');
+  await id.fill(CLIENT_ID);
+  await id.press('Enter');
+  await dialog(page).getByRole('button', { name: 'Conectar con Google' }).click();
+  await expect(dialog(page).getByText('Conectado.')).toBeVisible();
+  await expect(dialog(page).getByText(/Última sincronización/)).toBeVisible();
+}
+
+async function sync(page: Page) {
+  await command(page, 'sincronizar drive');
+  await command(page, 'ajustes');
+  await expect(dialog(page).getByText(/^(Conectado\.|1 documento)/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
+test.beforeEach(() => {
+  contexts = [];
+  problems = [];
+});
+
+test.afterEach(async () => {
+  for (const context of contexts) await context.close();
+  expect(problems).toEqual([]);
+});
+
+test('sin activarla no se pide nada a Google', async ({ browser }) => {
+  const requests: string[] = [];
+  const page = await device(browser, new DriveServer());
+  page.on('request', (request) => requests.push(request.url()));
+  await page.reload();
+  await expect(editor(page)).toBeVisible();
+  await command(page, 'ajustes');
+  await expect(dialog(page).getByRole('checkbox', { name: 'Activar la sincronización' })).not.toBeChecked();
+  await page.waitForLoadState('networkidle');
+  expect(requests.filter((url) => /google/.test(new URL(url).host))).toEqual([]);
+});
+
+test('dos dispositivos quedan iguales y un conflicto se resuelve sin perder nada', async ({ browser }) => {
+  const drive = new DriveServer();
+  const [one, two] = [await device(browser, drive), await device(browser, drive)];
+  await write(one, '# Compartido\n\nprimera');
+  await connect(one);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await one.emulateMedia({ colorScheme });
+    const { violations } = await new AxeBuilder({ page: one }).analyze();
+    expect(violations).toEqual([]);
+  }
+  await one.keyboard.press('Escape');
+  const stored = [...drive.files.values()].find(({ content }) => content.includes('primera'));
+  expect(stored?.name).toMatch(/^[\w-]+\.md$/);
+
+  await connect(two);
+  await two.keyboard.press('Escape');
+  await two.keyboard.press('ControlOrMeta+p');
+  await two.getByRole('option').filter({ hasText: 'Bienvenida' }).first().click();
+  await expect(editor(two)).toContainText('primera');
+
+  await write(two, '# Compartido\n\nsegunda');
+  await sync(two);
+  await sync(one);
+  await expect(editor(one)).toContainText('segunda');
+
+  await write(one, '# Compartido\n\nuno');
+  await write(two, '# Compartido\n\ndos');
+  await sync(one);
+  await sync(two);
+  await two.getByRole('alert').getByRole('button', { name: 'Resolver' }).click();
+  const conflict = two.getByRole('dialog', { name: 'Conflicto entre dispositivos' });
+  await expect(conflict.getByText('+ uno')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page: two }).analyze();
+  expect(violations).toEqual([]);
+  await conflict.getByRole('button', { name: 'Conservar los dos' }).click();
+  await expect(two.getByRole('dialog')).toHaveCount(0);
+  await sync(two);
+  const texts = [...drive.files.values()].map(({ content }) => content.split('\n').at(-1));
+  expect(texts).toEqual(expect.arrayContaining(['uno', 'dos']));
+});
+
+test('al desactivarla se retira el permiso y los documentos siguen', async ({ browser }) => {
+  const drive = new DriveServer();
+  const page = await device(browser, drive);
+  await write(page, 'texto');
+  await connect(page);
+  await dialog(page).getByRole('button', { name: 'Desconectar' }).click();
+  await expect(dialog(page).getByText(/^Desconectado/)).toBeVisible();
+  await expect(dialog(page).getByRole('checkbox', { name: 'Activar la sincronización' })).not.toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(editor(page)).toHaveText('texto');
+  expect([...drive.files.values()].some(({ content }) => content === 'texto')).toBe(true);
+});

@@ -9,6 +9,8 @@ import {
 import { summarize } from '../documents/model';
 import { markPending, read, write } from '../storage/database';
 import { sha256 } from '../storage/hash';
+import { saveSettings } from '../sync/controller';
+import { driveSettings } from '../sync/state';
 import { clearDatabase, DAY, seed } from '../test/database';
 import { saveTheme } from '../themes/actions';
 import { loadThemes } from '../themes/library';
@@ -249,6 +251,20 @@ describe('backup de bóveda', () => {
     json.payload.themes = [{ ...PRESETS[0], id: 'things' }];
     const backup = await parsed(JSON.stringify(json));
     expect([backup.themes, backup.unreadable]).toEqual([[], 1]);
+  });
+
+  it('guarda la configuración de Drive sin permisos, y al aplicarla no la activa', async () => {
+    const clientId = '1.apps.googleusercontent.com';
+    await saveSettings({ enabled: true, clientId, folderName: 'notas', autoSync: false });
+    const { text } = await createBackup();
+    await clearDatabase();
+    await saveSettings({ enabled: true, clientId: '2.apps.googleusercontent.com' });
+    await restore(text, { ...OPTIONS, settings: true });
+    expect(driveSettings.get()?.clientId).toMatch(/^2/);
+    await saveSettings({ enabled: false });
+    await restore(text, { ...OPTIONS, settings: true });
+    const expected = { enabled: false, clientId, folderName: 'notas', autoSync: false };
+    expect(driveSettings.get()).toEqual(expected);
   });
 
   it('aplica los ajustes solo si se pide', async () => {

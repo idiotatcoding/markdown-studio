@@ -39,3 +39,8 @@
 .md-code-actions + pre {
   padding-top: 8px;
 }
+
+.md-content .md-wikilink-missing {
+  color: var(--text-muted);
+  text-decoration-style: dashed;
+}

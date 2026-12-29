@@ -133,6 +133,7 @@ test('Imprenta va en dos columnas si caben y no descoloca el scroll', async ({ p
     });
   await expect.poll(columns).toBe(2);
   // El mismo apartado arriba en los dos paneles, aunque los párrafos vuelvan a subir.
+  // Se miden los bloques: medir un título sin pintar obliga a calcularlo, y Firefox avisa.
   const top = (pane: string, items: string) =>
     page.locator(pane).evaluate((element, selector) => {
       const edge = element.getBoundingClientRect().top + 80;
@@ -147,7 +148,7 @@ test('Imprenta va en dos columnas si caben y no descoloca el scroll', async ({ p
       element.scrollTop = element.scrollHeight * fraction;
     }, part);
     await expect
-      .poll(async () => Math.abs((await top('.cm-scroller', '.cm-line')) - (await top('.pane-preview', 'h2'))))
+      .poll(async () => Math.abs((await top('.cm-scroller', '.cm-line')) - (await top('.pane-preview', '.md-block:has(h2)'))))
       .toBeLessThanOrEqual(1);
   }
 });

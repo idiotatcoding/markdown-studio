@@ -1,225 +1,16 @@
-/* Documento. Los temas propios llegan en la Fase 4; este es el aspecto por defecto. */
-.md-content {
-  max-width: 760px;
-  margin: 0 auto;
-  font-size: 16px;
-  line-height: 1.7;
-  overflow-wrap: break-word;
-}
-
-.md-content :is(p, ul, ol, dl, pre, details, figure) {
-  margin: 0 0 16px;
-}
-
+/* Lo que la vista previa añade al documento. Su aspecto está en `themes/document.css`. */
 /* Aísla el diseño: editar un bloque no obliga a recalcular el resto del documento. */
 .md-block {
   contain: layout style;
-}
-
-/* Los márgenes no se fusionan entre bloques: se suman a los 16 px del anterior. */
-.md-content :is(h1, h3, h4, h5, h6),
-.md-heading {
-  margin: 12px 0;
-}
-
-.md-content :is(h1, h2, h3, h4, h5, h6) {
-  line-height: 1.3;
 }
 
 .md-block:first-child > :first-child {
   margin-top: 0;
 }
 
-.md-content h1 {
-  font-size: 1.9em;
-}
-
-.md-content h2 {
-  padding-left: 12px;
-  border-left: 4px solid var(--accent);
-  font-size: 1.4em;
-}
-
-.md-content h3 {
-  font-size: 1.2em;
-}
-
-.md-content :is(h4, h5) {
-  font-size: 1em;
-}
-
-.md-content h6 {
-  font-size: 1em;
-  color: var(--text-muted);
-}
-
-.md-heading {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.md-heading h2 {
-  min-width: 0;
-  margin: 0;
-}
-
 .md-heading-actions {
   flex: none;
   color: var(--text-muted);
-}
-
-.md-content a {
-  color: var(--syntax-link);
-}
-
-.md-content :is(ul, ol) {
-  padding-left: 28px;
-}
-
-.md-content li > :is(ul, ol, p:last-child) {
-  margin-bottom: 0;
-}
-
-.md-content li + li {
-  margin-top: 4px;
-}
-
-.md-content .md-task-item {
-  list-style: none;
-}
-
-/* Área de 24 px (WCAG 2.5.8) para una casilla de 18 px. */
-.md-content .md-task {
-  width: 18px;
-  height: 18px;
-  margin: 3px 5px 3px -27px;
-  vertical-align: -6px;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.md-content blockquote {
-  margin: 0 0 16px;
-  padding: 4px 0 4px 16px;
-  border-left: 4px solid var(--border);
-  color: var(--text-muted);
-}
-
-.md-content :is(blockquote, .md-callout) > :last-child {
-  margin-bottom: 0;
-}
-
-.md-callout {
-  --callout: var(--accent);
-  --callout-text: var(--syntax-link);
-  margin: 0 0 16px;
-  padding: 12px 16px;
-  border-left: 4px solid var(--callout);
-  border-radius: 0 8px 8px 0;
-  background: var(--surface-subtle);
-}
-
-.md-callout-tip {
-  --callout: var(--syntax-string);
-  --callout-text: var(--callout);
-}
-
-.md-callout-important {
-  --callout: var(--syntax-keyword);
-  --callout-text: var(--callout);
-}
-
-.md-callout-warning {
-  --callout: var(--warning);
-  --callout-text: var(--callout);
-}
-
-.md-callout-caution {
-  --callout: var(--danger);
-  --callout-text: var(--callout);
-}
-
-.md-content .md-callout-title {
-  margin-bottom: 4px;
-  font-weight: 700;
-  color: var(--callout-text);
-}
-
-.md-content hr {
-  margin: 12px 0 28px;
-  border: 0;
-  border-top: 1px solid var(--border);
-}
-
-.md-content :is(img, svg) {
-  max-width: 100%;
-  height: auto;
-}
-
-.md-image-broken {
-  display: inline-block;
-  padding: 8px 12px;
-  border: 1px dashed var(--text-muted);
-  border-radius: 8px;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-/* Tablas */
-.md-table {
-  margin: 0 0 16px;
-  overflow-x: auto;
-}
-
-.md-content table {
-  border-collapse: collapse;
-}
-
-.md-content :is(th, td) {
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-}
-
-.md-content th {
-  background: var(--surface-subtle);
-}
-
-.md-content th:not([class]) {
-  text-align: left;
-}
-
-/* Con !important ningún tema anula la alineación que pide el documento. */
-.md-align-left {
-  text-align: left !important;
-}
-
-.md-align-center {
-  text-align: center !important;
-}
-
-.md-align-right {
-  text-align: right !important;
-}
-
-/* Código */
-.md-content :is(code, kbd, samp, pre) {
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-}
-
-.md-content :not(pre) > code {
-  padding: 2px 5px;
-  border-radius: 5px;
-  background: var(--surface-subtle);
-  color: var(--syntax-code);
-}
-
-.md-code {
-  margin: 0 0 16px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-subtle);
 }
 
 .md-code-actions {
@@ -229,93 +20,17 @@
 }
 
 .md-copy {
+  color: var(--text);
   display: flex;
   align-items: center;
   gap: 6px;
   font-size: 13px;
 }
 
-.md-content pre {
-  margin: 0;
-  padding: 8px 16px 16px;
-  overflow-x: auto;
-  line-height: 1.55;
-}
-
-.md-content pre code {
-  font-size: inherit;
-}
-
-.tok-keyword,
-.tok-operatorKeyword,
-.tok-modifier {
-  color: var(--syntax-keyword);
-}
-
-.tok-string,
-.tok-string2 {
-  color: var(--syntax-string);
-}
-
-.tok-number,
-.tok-bool,
-.tok-atom {
-  color: var(--syntax-number);
-}
-
-.tok-comment,
-.tok-meta {
-  color: var(--text-muted);
-}
-
-.tok-comment {
-  font-style: italic;
-}
-
-.tok-typeName,
-.tok-className {
-  color: var(--syntax-type);
-}
-
-.tok-definition,
-.tok-propertyName {
-  color: var(--syntax-name);
-}
-
-/* Fórmulas, diagramas y notas */
-.md-math-display {
-  display: block;
-  margin: 0 0 16px;
-  overflow: auto hidden;
-}
-
-/* KaTeX coloca partes con posición absoluta: no deben salir de la fórmula. */
-.md-math {
-  position: relative;
-}
-
-.md-diagram-frame {
-  margin: 0 0 16px;
-}
-
-.md-diagram {
-  display: flex;
-  justify-content: center;
-}
-
 .md-diagram-error {
   color: var(--warning);
 }
 
-.md-footnotes {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-  font-size: 0.9em;
-}
-
-.md-footnote-back {
-  display: inline-block;
-  min-width: 24px;
-  text-align: center;
+.md-code-actions + pre {
+  padding-top: 8px;
 }

@@ -12,6 +12,7 @@ import { getPreferences } from '../state/preferences';
 import { createStore } from '../state/store';
 import { isQuotaError, openDatabase } from '../storage/database';
 import { sha256 } from '../storage/hash';
+import { customThemes, loadThemes } from '../themes/library';
 import type { DocumentId, DocumentSummary, MarkdownDocument, SaveState, Sha256 } from '../types';
 import { announceDocuments, onDocumentsChanged, refreshDocuments } from './changes';
 import { clearJournal, readJournals, writeJournal } from './journal';
@@ -336,8 +337,10 @@ export async function startSession(): Promise<void> {
     const doc = await firstDocument();
     if (doc) load(doc);
     void loadLibrary();
+    void loadThemes();
   } catch {
     saveState.set({ kind: 'memory' });
     library.set({ ...library.get(), status: 'unavailable' });
+    customThemes.set([]);
   }
 }

@@ -110,3 +110,14 @@ export const sanitizers = {
   diagram: (html: string) => generatedPurifier.sanitize(html, DIAGRAM),
 };
 export type SafeProfile = keyof typeof sanitizers;
+
+const nodes = (purifier: DOMPurify, html: string, config: Config): DocumentFragment =>
+  purifier.sanitize(html, { ...config, RETURN_DOM_FRAGMENT: true }) ??
+  document.createDocumentFragment();
+
+/** Lo mismo en nodos, para transformar el resultado sin volver a interpretarlo como HTML. */
+export const nodeSanitizers: Record<SafeProfile, (html: string) => DocumentFragment> = {
+  user: (html) => nodes(userPurifier, html, USER),
+  math: (html) => nodes(generatedPurifier, html, MATH),
+  diagram: (html) => nodes(generatedPurifier, html, DIAGRAM),
+};

@@ -23,9 +23,16 @@ WikiLinks, el panel de frontmatter y los atajos de vista (`Ctrl+E`, `Ctrl+1/2/3`
 - Historial de versiones con diferencias, búsqueda global con reemplazo, backup de bóveda, recordatorio y diagnóstico.
 - [ADR 0003](docs/adr/0003-documentos-y-persistencia.md), con las cifras de tamaño y rendimiento.
 
+## Fase 4: temas y exportación (completa)
+
+- Nueve temas del documento, independientes del tema de la aplicación, con miniaturas y selector en la cabecera.
+- Editor de temas propios con vista previa en vivo, aviso de contraste, importación y exportación en JSON.
+- Exportación a `.md`, `.html` autocontenido y PDF, con progreso y cancelación.
+- El backup importa los temas propios.
+- [ADR 0004](docs/adr/0004-temas-y-exportacion.md), con las cifras de tamaño y rendimiento.
+
 ## Pendiente
 
-- Fase 4: temas y exportación. Incluye validar los temas que traiga un backup: hoy se cuentan como no leídos.
 - Fase 5: PWA, "Abrir con", offline y rendimiento. La pulsación con 100 KB y CPU 4x tarda unos 37 ms (p95) y el objetivo es 16 ms; ya ocurría en la Fase 1. Faltan también los registros y métricas de `Diagnóstico`.
 - Fase 6: paleta, apertura rápida, índice, WikiLinks, frontmatter y Google Drive, con las reglas de lápidas ajenas.
 - Fase 7: verificación final y `README.md`.
@@ -40,3 +47,4 @@ WikiLinks, el panel de frontmatter y los atajos de vista (`Ctrl+E`, `Ctrl+1/2/3`
 - Sin service worker hasta la Fase 5, la aplicación necesita conexión para abrirse, aunque los documentos estén en el dispositivo.
 - El agotamiento de la cuota se ha probado simulando el error, no llenando un dispositivo.
 - El control real con lectores de pantalla no se ha verificado: solo axe y pruebas de teclado. Tampoco Firefox ni Safari.
+- La impresión a PDF solo se ha probado en Chromium de escritorio, no en móviles reales.

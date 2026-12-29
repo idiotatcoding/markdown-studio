@@ -10,7 +10,10 @@ import { summarize } from '../documents/model';
 import { markPending, read, write } from '../storage/database';
 import { sha256 } from '../storage/hash';
 import { clearDatabase, DAY, seed } from '../test/database';
-import type { MarkdownDocument } from '../types';
+import { saveTheme } from '../themes/actions';
+import { loadThemes } from '../themes/library';
+import { PRESETS } from '../themes/presets';
+import type { DocumentTheme, MarkdownDocument } from '../types';
 import { type ParsedBackup, parseBackup, serializeBackup } from './format';
 import {
   getReminder,
@@ -178,7 +181,12 @@ describe('backup de bóveda', () => {
     );
     expect(backup.documents.map(({ doc }) => [doc.id, doc.etiquetas])).toEqual([['ok', ['b']]]);
     expect(backup.documents[0]?.doc).not.toHaveProperty('extra');
-    expect([backup.tombstones, backup.assets, backup.settings]).toEqual([[], [], null]);
+    expect([backup.tombstones, backup.assets, backup.themes, backup.settings]).toEqual([
+      [],
+      [],
+      [],
+      null,
+    ]);
     expect(backup.unreadable).toBe(6);
   });
 
@@ -208,6 +216,39 @@ describe('backup de bóveda', () => {
     expect(new Uint8Array((await assets[0]?.data.arrayBuffer()) ?? [])).toEqual(bytes);
     const damaged = await parsed(text.replace('"hash":"sha256:', '"hash":"sha256:0'));
     expect(damaged.assets).toEqual([]);
+  });
+
+  it('incluye los temas propios y no sustituye los del dispositivo', async () => {
+    const theme = await saveTheme({ ...(PRESETS[0] as DocumentTheme), nombre: 'Mío' });
+    if (!theme) throw new Error('No se ha guardado');
+    const doc = await seed({ temaId: theme.id });
+    const { text } = await createBackup();
+    const themes = () => read((tx) => tx.objectStore('themes').getAll());
+
+    await clearDatabase();
+    expect((await restore(text)).themes).toEqual({ added: 1, conflicts: 0 });
+    expect(await themes()).toEqual([theme]);
+    expect((await getDocument(doc.id))?.temaId).toBe(theme.id);
+    expect((await restore(text)).themes).toEqual({ added: 0, conflicts: 0 });
+
+    // Mismo tema con otros valores aquí: se quedan los dos y el documento conserva el suyo.
+    await clearDatabase();
+    await loadThemes();
+    await saveTheme({ ...theme, headingStyle: 'line' }, theme.id);
+    expect((await restore(text)).themes).toEqual({ added: 0, conflicts: 1 });
+    const copy = (await themes()).find(({ id }) => id !== theme.id);
+    expect(copy).toMatchObject({ nombre: 'Mío (2)', headingStyle: 'plain' });
+    expect((await getDocument(doc.id))?.temaId).toBe(copy?.id);
+    expect((await restore(text)).themes).toEqual({ added: 0, conflicts: 0 });
+    expect(await themes()).toHaveLength(2);
+  });
+
+  it('un tema del backup no puede hacerse pasar por uno de serie', async () => {
+    const { text } = await createBackup();
+    const json = JSON.parse(text) as { payload: { themes: unknown[] } };
+    json.payload.themes = [{ ...PRESETS[0], id: 'things' }];
+    const backup = await parsed(JSON.stringify(json));
+    expect([backup.themes, backup.unreadable]).toEqual([[], 1]);
   });
 
   it('aplica los ajustes solo si se pide', async () => {

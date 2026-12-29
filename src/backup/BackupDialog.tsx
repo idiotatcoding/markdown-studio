@@ -35,6 +35,8 @@ function Report({ report }: { report: BackupReport }) {
       <ul>
         <li>{v.assetsAdded(report.assets.added)}</li>
         {report.assets.conflicts > 0 && <li>{v.assetConflicts(report.assets.conflicts)}</li>}
+        {report.themes.added > 0 && <li>{v.themesAdded(report.themes.added)}</li>}
+        {report.themes.conflicts > 0 && <li>{v.themeConflicts(report.themes.conflicts)}</li>}
         {report.unreadable > 0 && <li>{v.unreadable(report.unreadable)}</li>}
       </ul>
     </section>

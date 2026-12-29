@@ -14,6 +14,12 @@ export const es = {
   themeDark: 'Oscuro',
   themeSystem: 'Sistema',
   language: 'Idioma',
+  documentTheme: 'Tema del documento',
+  documentThemeName: (name: string) => `Tema: ${name}`,
+  customThemes: 'Temas propios',
+  customizeTheme: 'Personalizar tema',
+  deleteTheme: 'Eliminar tema',
+  export: 'Exportar',
 
   openMenu: 'Abrir menú',
   showSidebar: 'Mostrar barra lateral',

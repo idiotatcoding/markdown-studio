@@ -97,7 +97,7 @@ export function App() {
           {mode !== 'preview' && !readOnly && <Toolbar />}
           <div className="panes" data-mode={mode}>
             <EditorPane dark={dark} hidden={mode === 'preview'} />
-            <PreviewPane dark={dark} hidden={mode === 'editor'} split={mode === 'split'} />
+            <PreviewPane hidden={mode === 'editor'} split={mode === 'split'} />
           </div>
         </main>
       </div>

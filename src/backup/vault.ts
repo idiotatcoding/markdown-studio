@@ -11,7 +11,9 @@ import {
   type WriteTx,
 } from '../storage/database';
 import { sha256 } from '../storage/hash';
-import type { MarkdownDocument, PendingChange, Timestamp } from '../types';
+import { COLOR_FIELDS, FONT_FIELDS, SIZE_FIELDS } from '../themes/format';
+import { announceThemes, PRESET_NAMES } from '../themes/library';
+import type { DocumentTheme, MarkdownDocument, PendingChange, Timestamp } from '../types';
 import { downloadBlob } from '../ui/download';
 import { type ParsedBackup, serializeBackup } from './format';
 import { parseReminder, setReminder } from './reminder';
@@ -76,6 +78,8 @@ export type Outcome = 'added' | 'same' | 'kept' | 'conflict' | 'recovered' | 'da
 export interface BackupReport {
   documents: { nombre: string; outcome: Outcome; savedAs?: string }[];
   assets: { added: number; conflicts: number };
+  /** `conflicts`: mismo `id` con otros valores; se conservan los dos. */
+  themes: { added: number; conflicts: number };
   tombstones: number;
   unreadable: number;
 }
@@ -84,6 +88,52 @@ const DATA = ['nombre', 'carpeta', 'favorito', 'enPapelera', 'temaId'] as const;
 
 const sameData = (a: MarkdownDocument, b: MarkdownDocument): boolean =>
   DATA.every((key) => a[key] === b[key]) && a.etiquetas.join('\n') === b.etiquetas.join('\n');
+
+const sameLook = (a: DocumentTheme, b: DocumentTheme): boolean =>
+  a.headingStyle === b.headingStyle &&
+  COLOR_FIELDS.every((field) => a.colors[field] === b.colors[field]) &&
+  [...FONT_FIELDS, ...SIZE_FIELDS].every((field) => a.typography[field] === b.typography[field]);
+
+/** Devuelve el `id` con el que ha quedado cada tema que ha tenido que cambiarlo. */
+async function importThemes(
+  tx: WriteTx,
+  themes: DocumentTheme[],
+  report: BackupReport['themes'],
+): Promise<Map<string, string>> {
+  const store = tx.objectStore('themes');
+  const known = await store.getAll();
+  const moved = new Map<string, string>();
+  for (const theme of themes) {
+    const existing = known.find(({ id }) => id === theme.id);
+    if (existing && existing.nombre === theme.nombre && sameLook(existing, theme)) continue;
+    if (existing) {
+      // Al importar dos veces el mismo archivo, la copia de la primera vez ya está.
+      const copy = known.find(
+        (other) =>
+          sameLook(other, theme) &&
+          (other.nombre === theme.nombre || other.nombre.startsWith(`${theme.nombre} (`)),
+      );
+      if (copy) {
+        moved.set(theme.id, copy.id);
+        continue;
+      }
+      report.conflicts++;
+    } else report.added++;
+    const next: DocumentTheme = {
+      ...theme,
+      id: existing ? crypto.randomUUID() : theme.id,
+      nombre: uniqueName(theme.nombre, [
+        ...Object.values(PRESET_NAMES),
+        ...known.map(({ nombre }) => nombre),
+      ]),
+    };
+    if (existing) moved.set(theme.id, next.id);
+    await store.add(next);
+    await markPending(tx, `theme:${next.id}`);
+    known.push(next);
+  }
+  return moved;
+}
 
 async function importAll(
   tx: WriteTx,
@@ -98,6 +148,7 @@ async function importAll(
   const report: BackupReport = {
     documents: [],
     assets: { added: 0, conflicts: 0 },
+    themes: { added: 0, conflicts: 0 },
     tombstones: 0,
     unreadable: backup.unreadable,
   };
@@ -110,6 +161,7 @@ async function importAll(
     await tombstones.add(tombstone);
     report.tombstones++;
   }
+  const movedThemes = await importThemes(tx, backup.themes, report.themes);
   const purged = new Set((await tombstones.getAllKeys()).map(([docId]) => docId));
 
   for (const { doc, damaged } of backup.documents) {
@@ -139,6 +191,7 @@ async function importAll(
     }
     const next: MarkdownDocument = {
       ...doc,
+      temaId: movedThemes.get(doc.temaId) ?? doc.temaId,
       id: outcome === 'added' ? doc.id : crypto.randomUUID(),
       nombre: doc.enPapelera ? target : uniqueName(target, namesIn(known, doc.carpeta)),
     };
@@ -193,6 +246,7 @@ export async function importBackup(
   const { report, changed } = await withVaultLock(() =>
     write((tx) => importAll(tx, { ...backup, documents }, options)),
   );
+  await announceThemes();
   await announceDocuments(changed);
   if (options.settings && backup.settings) {
     setPreferences(backup.settings.preferences);

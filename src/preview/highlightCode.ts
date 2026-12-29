@@ -43,6 +43,14 @@ async function supportFor(name: string): Promise<LanguageSupport | null> {
   return description?.load() ?? null;
 }
 
+/** Sin repartir el trabajo entre fotogramas: para exportar, donde quien llama ya hace pausas. */
+export async function highlightNow(element: Element, name: string): Promise<void> {
+  const code = element.textContent;
+  if (code.length > MAX_LENGTH) return;
+  const support = await supportFor(name);
+  if (support) paint(element, tokenize(support, code));
+}
+
 const loaded = new Map<string, LanguageSupport | null>();
 
 /**

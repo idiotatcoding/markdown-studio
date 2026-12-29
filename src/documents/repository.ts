@@ -69,7 +69,7 @@ export const addDocuments = (docs: MarkdownDocument[]): Promise<void> =>
   });
 
 type Patch = Partial<
-  Pick<MarkdownDocument, 'nombre' | 'carpeta' | 'etiquetas' | 'favorito' | 'enPapelera'>
+  Pick<MarkdownDocument, 'nombre' | 'carpeta' | 'etiquetas' | 'favorito' | 'enPapelera' | 'temaId'>
 >;
 
 /** Cambia los datos del documento sin tocar el texto, que puede estar guardándose a la vez. */

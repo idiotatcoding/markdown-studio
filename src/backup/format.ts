@@ -1,4 +1,5 @@
 import { parsePreferences } from '../state/preferences';
+import { toBase64 } from '../storage/base64';
 import { sha256 } from '../storage/hash';
 import {
   type Asset,
@@ -10,6 +11,8 @@ import {
   type Tombstone,
 } from '../types';
 import { isSupportedImage, MAX_ASSET_BYTES } from '../storage/assets';
+import { parseTheme } from '../themes/format';
+import { PRESET_NAMES } from '../themes/library';
 import { parseReminder } from './reminder';
 
 const TYPE = 'markdown-studio-backup';
@@ -26,16 +29,6 @@ interface Payload {
 
 export interface VaultContents extends Omit<Payload, 'assets'> {
   assets: Asset[];
-}
-
-async function toBase64(data: Blob): Promise<string> {
-  const bytes = new Uint8Array(await data.arrayBuffer());
-  let binary = '';
-  // Por partes: pasar millones de argumentos a la vez desborda la pila.
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return btoa(binary);
 }
 
 /** JSON con una suma SHA-256 de `payload` tal como lo escribe `JSON.stringify`. */
@@ -129,6 +122,13 @@ async function parseAsset(raw: unknown): Promise<Asset | null> {
   };
 }
 
+/** Los de serie no se guardan: uno con su `id` lo suplantaría. */
+function parseStoredTheme(raw: unknown): DocumentTheme | null {
+  if (!isObject(raw) || !isId(raw.id) || Object.hasOwn(PRESET_NAMES, raw.id)) return null;
+  const fields = parseTheme(raw);
+  return 'error' in fields ? null : { ...fields, id: raw.id };
+}
+
 export interface ParsedBackup {
   createdAt: string;
   /** false si el archivo ha cambiado desde que se creó. */
@@ -136,8 +136,9 @@ export interface ParsedBackup {
   documents: ParsedDocument[];
   tombstones: Tombstone[];
   assets: Asset[];
+  themes: DocumentTheme[];
   settings: { preferences: Preferences; reminder: BackupReminderSettings } | null;
-  /** Elementos ilegibles, o que esta versión todavía no sabe importar. */
+  /** Elementos que faltan o no son válidos. */
   unreadable: number;
 }
 
@@ -157,13 +158,15 @@ export async function parseBackup(text: string): Promise<ParsedBackup | BackupEr
   const documents = await Promise.all(list(payload.documents).map(parseDocument));
   const assets = await Promise.all(list(payload.assets).map(parseAsset));
   const tombstones = list(payload.tombstones).map(parseTombstone);
-  const all = [...documents, ...assets, ...tombstones];
+  const themes = list(payload.themes).map(parseStoredTheme);
+  const all = [...documents, ...assets, ...tombstones, ...themes];
   return {
     createdAt: typeof file.createdAt === 'string' ? file.createdAt : '',
     intact: file.checksum === (await sha256(JSON.stringify(payload))),
     documents: documents.filter((entry) => entry !== null),
     assets: assets.filter((entry) => entry !== null),
     tombstones: tombstones.filter((entry) => entry !== null),
+    themes: themes.filter((entry) => entry !== null),
     settings: isObject(payload.settings)
       ? {
           preferences: parsePreferences(
@@ -173,6 +176,6 @@ export async function parseBackup(text: string): Promise<ParsedBackup | BackupEr
           reminder: parseReminder(payload.settings.reminder),
         }
       : null,
-    unreadable: all.filter((entry) => entry === null).length + list(payload.themes).length,
+    unreadable: all.filter((entry) => entry === null).length,
   };
 }

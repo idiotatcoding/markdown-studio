@@ -1,11 +1,13 @@
-/** Nombre válido en cualquier sistema de archivos. */
+/** Nombre válido en cualquier sistema de archivos, sin extensión. */
 export function safeFileName(name: string): string {
-  const clean = name
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, '-')
-    .replace(/^[.\s]+|[.\s]+$/g, '')
-    .slice(0, 120);
-  return clean || 'markdown-studio';
+  const valid = name.replace(/[\\/:*?"<>|\p{Cc}]+/gu, '-').replace(/[\p{Cf}\p{Cs}]/gu, '');
+  // Por caracteres completos: cortar uno por la mitad lo estropearía.
+  const clean = Array.from(valid)
+    .slice(0, 120)
+    .join('')
+    .replace(/^[.\s]+|[.\s]+$/g, '');
+  // Windows reserva estos nombres, también con extensión.
+  return /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(clean) ? `_${clean}` : clean || 'markdown-studio';
 }
 
 export function downloadBlob(data: Blob, name: string): void {

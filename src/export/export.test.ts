@@ -1,0 +1,152 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PRESETS } from '../themes/presets';
+import { TestWorker } from '../test/worker';
+import type { DocumentTheme } from '../types';
+import { safeFileName } from '../ui/download';
+import { buildContent, type ExportJob } from './blocks';
+import { baseName } from './exportDocument';
+import { htmlFile } from './file';
+import { printContent } from './print';
+import { fileCss } from './styles';
+
+const theme = PRESETS.find(({ id }) => id === 'things') as DocumentTheme;
+const { respond } = TestWorker;
+const page = (n: string, total: string) => `"Página " ${n} " de " ${total}`;
+
+afterEach(() => {
+  TestWorker.respond = respond;
+});
+
+const build = (markdown: string, options: Partial<ExportJob> = {}) =>
+  buildContent({
+    markdown,
+    locale: 'es',
+    theme,
+    target: 'html',
+    signal: new AbortController().signal,
+    onProgress: () => undefined,
+    ...options,
+  });
+
+describe('nombre del archivo', () => {
+  it('se sanea y no repite la extensión', () => {
+    expect(baseName('notas.md')).toBe('notas');
+    expect(baseName(' v1.2 ')).toBe('v1.2');
+    expect(baseName('../../etc/pass:wd?')).toBe('-..-etc-pass-wd-');
+    expect(baseName('.md')).toBe('markdown-studio');
+    expect(safeFileName('CON')).toBe('_CON');
+    expect(safeFileName('nul.txt')).toBe('_nul.txt');
+    expect(safeFileName('factura\u202efdp.exe')).toBe('facturafdp.exe');
+    expect(safeFileName('\u{20000}'.repeat(130))).toBe('\u{20000}'.repeat(120));
+  });
+});
+
+describe('contenido exportado', () => {
+  it('es semántico y no arrastra nada de la aplicación', async () => {
+    const { main } = await build(
+      '# Uno\n\n## Dos\n\n- [x] hecha\n\n[ir](#dos) y nota[^1]\n\n```js\nlet a = 1;\n```\n\n[^1]: pie',
+    );
+    expect(main.querySelector('h2')?.id).toBe('dos');
+    expect(main.querySelector('a')?.getAttribute('href')).toBe('#dos');
+    const back = main.querySelector('.md-footnote-back')?.getAttribute('href')?.slice(1) ?? '';
+    expect(main.querySelector(`[id="${back}"]`)).not.toBeNull();
+    expect(main.querySelector('input')).toBeDisabled();
+    expect(main.querySelector('.tok-keyword')?.textContent).toBe('let');
+    expect(main.querySelector('[data-line], button')).toBeNull();
+  });
+
+  it('sanea el HTML del documento', async () => {
+    const { main } = await build(
+      '<img src=x onerror="alert(1)"><script>alert(1)</script>\n\n<p style="position:fixed">a</p>\n\n' +
+        '<a href="javascript:alert(1)">b</a>\n\n<iframe src="https://example.com"></iframe><form></form>',
+    );
+    expect(main.outerHTML).not.toMatch(/script|onerror|style=|iframe|form/i);
+  });
+
+  it('conserva la alineación de las tablas con clases y su estilo', async () => {
+    const { main } = await build(
+      '| Izquierda | Centro | Derecha |\n|:--|:-:|--:|\n| a | b | c |',
+    );
+    expect([...main.querySelectorAll('td')].map((cell) => cell.outerHTML)).toEqual([
+      '<td class="md-align-left">a</td>',
+      '<td class="md-align-center">b</td>',
+      '<td class="md-align-right">c</td>',
+    ]);
+    const css = fileCss(theme, { title: '', page });
+    for (const side of ['left', 'center', 'right']) {
+      expect(css).toMatch(new RegExp(`\\.md-align-${side}\\s*\\{\\s*text-align:\\s*${side}\\s*!important`));
+    }
+  });
+
+  it('escribe las fórmulas en MathML, sin fuentes externas', async () => {
+    const { main } = await build('$x^2$');
+    expect(main.querySelector('math msup')).not.toBeNull();
+    expect(main.querySelector('.katex-html')).toBeNull();
+  });
+
+  // Las del dispositivo se incrustan: lo cubre Playwright, porque fake-indexeddb no guarda Blob.
+  it('cuenta las imágenes de internet y las que faltan', async () => {
+    const { main, remoteImages, missingImages } = await build(
+      '![web](https://example.com/a.png)\n\n![falta](asset:nada)',
+    );
+    expect(main.querySelector('img')?.getAttribute('src')).toBe('https://example.com/a.png');
+    expect(main.querySelector('.md-image-broken')).toHaveTextContent('falta');
+    expect([remoteImages, missingImages]).toEqual([1, 1]);
+    expect(main.querySelector('[data-asset]')).toBeNull();
+  });
+
+  it('para imprimir abre los detalles y no repite los id de la vista previa', async () => {
+    const { main } = await build('## Dos\n\n<details><summary>a</summary>b</details>', {
+      target: 'print',
+    });
+    expect(main.querySelector('h2')?.id).toBe('print-dos');
+    expect(main.querySelector('details')).toHaveAttribute('open');
+  });
+
+  it('informa del progreso y se cancela aunque el worker no responda', async () => {
+    const steps = new Set<string>();
+    await build('uno\n\n![a](https://example.com/a.png)', { onProgress: (step) => steps.add(step) });
+    expect([...steps]).toEqual(['render', 'blocks', 'images']);
+
+    TestWorker.respond = () => null;
+    const controller = new AbortController();
+    const pending = build('uno', { signal: controller.signal });
+    controller.abort();
+    await expect(pending).rejects.toBe(controller.signal.reason);
+  });
+});
+
+describe('archivo .html', () => {
+  it('lleva su CSP antes que el contenido y escapa el título', () => {
+    const main = document.createElement('main');
+    const title = '</title><script>"&';
+    const css = fileCss(theme, { title: '"} </style><script>', page });
+    const html = htmlFile({ main, title, locale: 'es', css });
+    const parsed = new DOMParser().parseFromString(html, 'text/html');
+    expect(parsed.title).toBe(title);
+    expect(parsed.querySelector('script')).toBeNull();
+    expect(parsed.querySelectorAll('style')).toHaveLength(1);
+    const policy = parsed.querySelector('meta[http-equiv]');
+    expect(policy?.getAttribute('content')).toContain("default-src 'none'");
+    expect(html.indexOf('Content-Security-Policy')).toBeLessThan(html.indexOf('<title>'));
+    expect(html).not.toMatch(/<link|@import|url\(/);
+  });
+});
+
+describe('impresión', () => {
+  it('usa el nombre del archivo como título y se retira al volver a la página', async () => {
+    document.title = 'Antes';
+    Object.defineProperty(document, 'fonts', { value: { ready: Promise.resolve() }, configurable: true });
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {
+      expect(document.title).toBe('Informe');
+      expect(document.querySelector('.print-root main')).not.toBeNull();
+    });
+    const options = { title: 'Informe', css: '', signal: new AbortController().signal };
+    await printContent(document.createElement('main'), options);
+    expect(print).toHaveBeenCalledOnce();
+    expect(document.querySelector('.print-root')).not.toBeNull();
+    window.dispatchEvent(new Event('pointerdown'));
+    expect(document.querySelector('.print-root')).toBeNull();
+    expect(document.title).toBe('Antes');
+  });
+});

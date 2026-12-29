@@ -1,0 +1,302 @@
+import { readFile } from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+const PRESETS = [
+  'Minimal',
+  'GitHub',
+  'Academic',
+  'Notion',
+  'Things',
+  'Typewriter',
+  'Flexoki',
+  'Nord',
+  'Dark',
+];
+const DOCUMENT = `# Informe
+
+## Sección
+
+Texto con **negrita**, [enlace](https://example.com), [interno](#sección) y \`código\`[^1].
+
+[^1]: Nota al pie.
+
+- [x] hecha
+
+> [!WARNING]
+> aviso con [enlace](https://example.com)
+
+> cita
+
+| Izquierda | Centro | Derecha |
+| :-------- | :----: | ------: |
+| a         |   b    |       c |
+
+\`\`\`js
+// comentario
+const suma = (a, b) => a + 10 + "texto";
+class Uno extends Dos {}
+\`\`\`
+
+$$
+\\sqrt{x}
+$$
+
+\`\`\`mermaid
+flowchart LR
+  A[Uno] --> B[Dos]
+\`\`\`
+`;
+
+const editor = (page: Page) => page.getByRole('textbox', { name: 'Editor de Markdown' });
+const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+
+async function write(page: Page, text: string) {
+  await editor(page).focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.waitForTimeout(100);
+  await page.keyboard.insertText(text);
+  await page.waitForTimeout(100);
+}
+
+async function openMenu(page: Page) {
+  if (!isWide(page)) await page.getByRole('button', { name: 'Abrir menú' }).click();
+}
+
+async function openThemes(page: Page) {
+  await openMenu(page);
+  const section = page.locator('.sidebar-themes');
+  if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
+  await expect(page.getByRole('radio', { name: 'Minimal' })).toBeAttached();
+}
+
+async function openExport(page: Page, format: string) {
+  await openMenu(page);
+  await page.getByRole('button', { name: 'Exportar' }).click();
+  await page.getByRole('radio', { name: format }).check();
+}
+
+const runExport = (page: Page) =>
+  page.getByRole('dialog').getByRole('button', { name: 'Exportar' }).click();
+
+async function expectNoViolations(page: Page, include?: string) {
+  const builder = new AxeBuilder({ page }).withTags(WCAG);
+  const { violations } = await (include ? builder.include(include) : builder).analyze();
+  expect(violations).toEqual([]);
+}
+
+let problems: string[] = [];
+
+test.beforeEach(async ({ page }) => {
+  problems = [];
+  page.on('console', (message) => {
+    if (['error', 'warning'].includes(message.type())) problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  await page.goto('/');
+  await expect(editor(page)).toContainText('Te damos la bienvenida');
+});
+
+test.afterEach(() => {
+  expect(problems).toEqual([]);
+});
+
+test('los nueve temas se leen bien y son independientes del tema de la aplicación', async ({
+  page,
+}) => {
+  test.skip(!isWide(page), 'El tema es el mismo en cualquier ancho');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await write(page, DOCUMENT);
+  await expect(page.locator('.md-diagram svg')).toBeVisible();
+  const select = page.getByRole('combobox', { name: 'Tema del documento' });
+  for (const name of PRESETS) {
+    await select.selectOption({ label: name });
+    const dark = ['Nord', 'Dark'].includes(name);
+    await expect(page.locator('.pane-preview')).toHaveCSS('color-scheme', dark ? 'dark' : 'light');
+    await expectNoViolations(page, '.pane-preview');
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.keyboard.press('ControlOrMeta+s');
+  await page.reload();
+  await expect(select).toHaveValue('dark');
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`miniaturas y ventanas sin fallos de accesibilidad (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openThemes(page);
+    await expectNoViolations(page);
+    const contrast = await new AxeBuilder({ page })
+      .include('.sidebar-content')
+      .withRules(['color-contrast-enhanced'])
+      .analyze();
+    expect(contrast.violations).toEqual([]);
+
+    await page.getByRole('button', { name: 'Personalizar tema' }).click();
+    await page.getByRole('textbox', { name: 'Texto', exact: true }).fill('#aaaaaa');
+    await expect(page.getByText(/Contraste bajo en «Texto»/)).toBeVisible();
+    await page.getByRole('textbox', { name: 'Acento', exact: true }).fill('nada');
+    // La muestra tiene a propósito el contraste bajo del que se avisa.
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(WCAG)
+      .exclude('.theme-sample')
+      .analyze();
+    expect(violations).toEqual([]);
+    const overflow = await page
+      .getByRole('dialog')
+      .evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow).toBe(0);
+    await page.keyboard.press('Escape');
+
+    await openExport(page, 'Markdown');
+    await expectNoViolations(page);
+  });
+}
+
+test('un tema propio se guarda, se exporta, se importa y se elimina', async ({ page }) => {
+  await openThemes(page);
+  await page.getByRole('button', { name: 'Personalizar tema' }).click();
+  await page.getByLabel('Nombre').fill('Propio');
+  await page.getByRole('textbox', { name: 'Fondo', exact: true }).fill('rgb(10, 20, 30)');
+  await page.getByRole('textbox', { name: 'Texto', exact: true }).fill('#ffffff');
+  await page.getByLabel('Tamaño del texto').fill('20');
+  await page.getByRole('button', { name: 'Guardar como tema nuevo' }).click();
+  await expect(page.getByText('Tema «Propio» guardado.')).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar JSON' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('Propio.json');
+  const text = await readFile(await file.path(), 'utf8');
+  const upload = (content: string) =>
+    page.getByLabel('Archivo de tema').setInputFiles({
+      name: 'tema.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(content),
+    });
+  await upload(text.replace('#0a141e', '#ffffff'));
+  await expect(page.getByRole('alert')).toContainText('SHA-256');
+  await upload(text);
+  await expect(page.getByText('Tema «Propio (2)» guardado.')).toBeVisible();
+  await page.getByRole('button', { name: 'Eliminar tema' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Eliminar tema' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await openMenu(page);
+  await expect(page.locator('.sidebar-themes summary')).toHaveText('Tema: Things');
+  await openThemesIfClosed(page);
+  await page.locator('.theme-option', { hasText: 'Propio' }).click();
+  await expect(page.locator('.sidebar-themes summary')).toHaveText('Tema: Propio');
+  if (!isWide(page)) {
+    await page.keyboard.press('Escape');
+    await page.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
+  }
+  await expect(page.locator('.pane-preview')).toHaveCSS('background-color', 'rgb(10, 20, 30)');
+  await expect(page.locator('.md-content')).toHaveCSS('font-size', '20px');
+});
+
+async function openThemesIfClosed(page: Page) {
+  const section = page.locator('.sidebar-themes');
+  if ((await section.getAttribute('open')) === null) await section.locator('summary').click();
+}
+
+test('el .html se abre solo, sin conexión ni scripts', async ({ page, browser }) => {
+  await write(page, `${DOCUMENT}\n<script>window.pwned=1</script>\n\nfoto: `);
+  await page.keyboard.press('ControlOrMeta+End');
+  await editor(page).evaluate(async (element) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 8;
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve);
+    });
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File([blob ?? ''], 'foto.png', { type: 'image/png' }));
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(page.getByText('foto.png').or(page.getByText('asset:')).first()).toBeAttached();
+  await openExport(page, 'Página web');
+  await page.getByLabel('Nombre del archivo').fill('mi/informe.md');
+  const download = page.waitForEvent('download');
+  await runExport(page);
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('mi-informe.html');
+  await expect(page.getByText('mi-informe.html exportado.')).toBeVisible();
+
+  const context = await browser.newContext({ offline: true });
+  const other = await context.newPage();
+  const messages: string[] = [];
+  other.on('console', (message) => messages.push(message.text()));
+  other.on('request', (request) => {
+    if (!/^(about|data):/.test(request.url())) messages.push(request.url());
+  });
+  await other.setContent(await readFile(await file.path(), 'utf8'));
+  await expect(other).toHaveTitle('mi-informe');
+  await expect(other.locator('td').nth(1)).toHaveCSS('text-align', 'center');
+  await expect(other.locator('td').nth(2)).toHaveCSS('text-align', 'right');
+  await expect(other.locator('math')).toBeVisible();
+  await expect(other.locator('.md-diagram svg')).toBeVisible();
+  await expect(other.getByRole('img', { name: 'foto' })).toHaveJSProperty('naturalWidth', 8);
+  expect(await other.evaluate(() => 'pwned' in window)).toBe(false);
+  const overflow = await other.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+  await expectNoViolations(other);
+  expect(messages).toEqual([]);
+  await context.close();
+});
+
+test('el PDF solo lleva el documento, en A4 y con texto seleccionable', async ({ page }) => {
+  await write(page, `${DOCUMENT}\n${'Párrafo de relleno.\n\n'.repeat(60)}`);
+  await page.evaluate(() => {
+    window.print = () => {
+      document.documentElement.dataset.printed = document.title;
+    };
+  });
+  await openExport(page, 'PDF');
+  await runExport(page);
+  await expect(page.locator('html')).toHaveAttribute('data-printed', 'Bienvenida');
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.app')).toBeHidden();
+  const printed = page.locator('.print-root');
+  await expect(printed.getByRole('heading', { name: 'Informe' })).toBeVisible();
+  await expect(printed.locator('.md-code')).toHaveCSS('break-inside', 'avoid');
+  // La raíz de KaTeX es un SVG con medidas propias: otra hoja de estilos podría anularlas.
+  const root = await printed.locator('.katex svg').first().boundingBox();
+  expect(root?.height).toBeGreaterThan(10);
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+  const pages = [...pdf.matchAll(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
+  expect(pages.length).toBeGreaterThan(1);
+  for (const [, width, height] of pages) {
+    expect(Number(width)).toBeCloseTo(595, -1);
+    expect(Number(height)).toBeCloseTo(842, -1);
+  }
+  expect(pdf).toContain('/URI (https://example.com/)');
+  expect(pdf).toContain('/Font');
+
+  await page.emulateMedia({ media: 'screen' });
+  await page.keyboard.press('Escape');
+  await expect(printed).toHaveCount(0);
+  await expect(page).toHaveTitle('Bienvenida - Markdown Studio');
+});
+
+test('la exportación de un documento largo se puede cancelar', async ({ page }) => {
+  const code = Array.from({ length: 1000 }, (_, n) => `\`\`\`js\nconst x${n} = ${n};\n\`\`\``);
+  await openMenu(page);
+  await page.locator('input[type=file]').first().setInputFiles({
+    name: 'largo.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from(code.join('\n\n')),
+  });
+  await expect(page).toHaveTitle('largo - Markdown Studio');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await openExport(page, 'Página web');
+  await runExport(page);
+  await page.getByRole('button', { name: 'Cancelar exportación' }).click();
+  await expect(page.getByText('Exportación cancelada.')).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Exportar' })).toBeFocused();
+});

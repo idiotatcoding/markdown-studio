@@ -2,8 +2,9 @@ import { type ReactNode, type SyntheticEvent, useId, useState } from 'react';
 import { useI18n } from '../i18n';
 import { useVaultI18n } from '../i18n/vault';
 import { closeDialog, type DialogRequest } from '../state/dialog';
+import { customThemes } from '../themes/library';
 import type { DocumentSummary } from '../types';
-import { moveDocument, purge, renameDocument, setDocumentTags } from './actions';
+import { attempt, moveDocument, purge, renameDocument, setDocumentTags } from './actions';
 import { countDocuments } from './filters';
 import { library } from './library';
 import { cleanName, MAX_NAME } from './model';
@@ -73,7 +74,7 @@ function TextForm({ label, initial, hint, suggestions = [], required = false, on
 interface ConfirmProps {
   children: ReactNode;
   confirm: string;
-  onConfirm: () => Promise<void>;
+  onConfirm: () => Promise<unknown>;
 }
 
 function Confirm({ children, confirm, onConfirm }: ConfirmProps) {
@@ -170,10 +171,29 @@ function ForDocument({ name, doc }: { name: DialogRequest['name']; doc: Document
   }
 }
 
+function DeleteTheme({ id }: { id: string }) {
+  const t = useI18n();
+  const v = useVaultI18n();
+  const { docs } = library.use();
+  const theme = customThemes.use()?.find((other) => other.id === id);
+  if (!theme) return <p>{v.themeGone}</p>;
+  const used = docs.filter(({ temaId }) => temaId === id).length;
+  const remove = async () => {
+    await (await import('../themes/actions')).deleteTheme(id);
+  };
+  return (
+    <Confirm confirm={t.deleteTheme} onConfirm={() => attempt(remove)}>
+      <p>{v.confirmDeleteTheme(theme.nombre, used)}</p>
+      <p>{v.cannotUndo}</p>
+    </Confirm>
+  );
+}
+
 export default function DocumentForms({ request }: { request: DialogRequest }) {
   const { docs } = library.use();
   const v = useVaultI18n();
   if (request.name === 'emptyTrash') return <EmptyTrash />;
+  if (request.name === 'deleteTheme') return <DeleteTheme id={request.themeId} />;
   const doc = 'docId' in request ? docs.find(({ id }) => id === request.docId) : undefined;
   return doc ? <ForDocument name={request.name} doc={doc} /> : <p>{v.documentGone}</p>;
 }

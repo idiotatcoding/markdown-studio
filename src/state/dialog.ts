@@ -3,13 +3,21 @@ import type { DocumentId } from '../types';
 import { createStore } from './store';
 
 export type PageDialog =
-  'settings' | 'accessibility' | 'about' | 'search' | 'backup' | 'diagnostics';
+  | 'settings'
+  | 'accessibility'
+  | 'about'
+  | 'search'
+  | 'backup'
+  | 'diagnostics'
+  | 'themes'
+  | 'export';
 export type DocumentDialog = 'rename' | 'move' | 'tags' | 'history' | 'purge' | 'acceptDeletion';
 
 export type DialogRequest =
   | { name: PageDialog }
   | { name: DocumentDialog; docId: DocumentId }
   | { name: 'emptyTrash' }
+  | { name: 'deleteTheme'; themeId: string }
   | { name: 'importReport'; report: ImportReport };
 
 /** Ventana abierta. Se puede pedir desde cualquier parte, también con un atajo. */

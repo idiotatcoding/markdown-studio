@@ -157,7 +157,7 @@ test('sin scroll horizontal ni objetivos táctiles pequeños', async ({ page }) 
 });
 
 test('respeta el movimiento reducido', async ({ page }) => {
-  const button = page.getByRole('banner').getByRole('button').first();
+  const button = page.getByRole('banner').locator('.icon-button').first();
   await expect(button).toHaveCSS('transition-duration', '0.12s');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(button).toHaveCSS('transition-duration', '0s');

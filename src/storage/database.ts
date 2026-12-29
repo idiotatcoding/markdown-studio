@@ -86,7 +86,7 @@ export async function write<T>(work: (tx: WriteTx) => Promise<T>): Promise<T> {
 export const isQuotaError = (error: unknown): boolean =>
   error instanceof DOMException && error.name === 'QuotaExceededError';
 
-type PendingKey = `doc:${string}` | `asset:${string}`;
+type PendingKey = `doc:${string}` | `asset:${string}` | `theme:${string}`;
 export const PENDING_PREFIX = 'pending:';
 export const pendingRange = () => IDBKeyRange.bound(PENDING_PREFIX, `${PENDING_PREFIX}\uffff`);
 

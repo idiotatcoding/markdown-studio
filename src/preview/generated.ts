@@ -1,11 +1,17 @@
 // Importados por su nombre y bajo demanda: el presupuesto excluye sus archivos por la ruta.
 
-export async function renderFormula(tex: string, displayMode: boolean): Promise<string> {
+/** `mathml` no necesita ni la hoja de estilos ni las fuentes de KaTeX. */
+export async function renderFormula(
+  tex: string,
+  displayMode: boolean,
+  output: 'html' | 'mathml' | 'htmlAndMathml' = 'htmlAndMathml',
+): Promise<string> {
   const [{ default: katex }] = await Promise.all([
     import('katex'),
-    import('katex/dist/katex.min.css'),
+    output === 'mathml' ? null : import('katex/dist/katex.min.css'),
   ]);
   return katex.renderToString(tex, {
+    output,
     displayMode,
     trust: false,
     throwOnError: false,

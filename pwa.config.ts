@@ -31,13 +31,27 @@ export function pwa(): PluginOption {
       file_handlers: [{ action: '/', accept: { 'text/markdown': ['.md', '.markdown'] } }],
       // Los archivos llegan a la ventana abierta, sin recargarla ni perder el historial de deshacer.
       launch_handler: { client_mode: 'focus-existing' },
+      // Los lee `src/pwa/launch.ts`.
+      shortcuts: [
+        { name: 'Nuevo documento', short_name: 'Nuevo', url: '/?new' },
+        { name: 'Buscar en todo', short_name: 'Buscar', url: '/?search' },
+      ],
+      // Otras aplicaciones le mandan texto. La dirección no sale del dispositivo: la responde el
+      // service worker, que está siempre si la aplicación está instalada.
+      share_target: {
+        action: '/',
+        method: 'GET',
+        enctype: 'application/x-www-form-urlencoded',
+        params: { title: 'title', text: 'text', url: 'url' },
+      },
     },
     workbox: {
       // Todo, también lenguajes, KaTeX y Mermaid: sin conexión no puede faltar ninguna función.
       // De las fuentes basta woff2, que admiten todos los navegadores con service worker.
       globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       navigateFallback: '/index.html',
-      navigateFallbackDenylist: [/\.\w+$/],
+      // Solo la ruta: un texto compartido puede acabar como un nombre de archivo.
+      navigateFallbackDenylist: [/^[^?]*\.\w+(\?|$)/],
       clientsClaim: true,
       cleanupOutdatedCaches: true,
       inlineWorkboxRuntime: true,

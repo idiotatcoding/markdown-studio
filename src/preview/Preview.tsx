@@ -7,9 +7,10 @@ import { useI18n } from '../i18n';
 import { useNavigationI18n } from '../i18n/navigation';
 import { createResolver, followLink } from '../navigation/links';
 import { WIKI_PREFIX } from '../renderer/wikiLinks';
+import { usePreferences } from '../state/preferences';
 import '../themes/install';
 import { useDocumentTheme, useVariables } from '../themes/useDocumentTheme';
-import { diagramColors, themeVariables } from '../themes/variables';
+import { diagramColors, scaleText, themeVariables } from '../themes/variables';
 import { goToAnchor } from './anchor';
 import { lineOf, SCROLLABLE } from './blocks';
 import { showBrokenImage } from './brokenImage';
@@ -85,7 +86,8 @@ export default function Preview({ active, split }: Props) {
   const resolve = useMemo(() => createResolver(docs), [docs]);
   const { theme, waiting } = useDocumentTheme();
   const colors = useMemo(() => diagramColors(theme), [theme]);
-  const variables = useMemo(() => themeVariables(theme), [theme]);
+  const { textSize } = usePreferences();
+  const variables = useMemo(() => themeVariables(scaleText(theme, textSize)), [theme, textSize]);
   useVariables(() => root.current?.closest<HTMLElement>('.pane-preview') ?? null, variables);
 
   useLayoutEffect(() => {

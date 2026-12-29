@@ -5,7 +5,7 @@ const chromium = executablePath ? { launchOptions: { executablePath } } : {};
 
 /** Lo que depende del navegador. El service worker y Drive se prueban en Chromium. */
 const portable = {
-  testMatch: /(shell|navigation|preview|studio|vault)\.spec\.ts/,
+  testMatch: /(shell|navigation|preview|studio|vault|writing)\.spec\.ts/,
   // En la CI, Firefox y WebKit van más despacio.
   timeout: 60_000,
   expect: { timeout: 10_000 },

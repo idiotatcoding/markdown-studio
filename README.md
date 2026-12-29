@@ -4,14 +4,14 @@ Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede inst
 
 ## Qué hace
 
-- **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente, corrector ortográfico del navegador y modos Focus y Typewriter.
-- **Vista previa** sincronizada con el editor: GFM, tareas, notas al pie, avisos, código, fórmulas con KaTeX y diagramas con Mermaid.
+- **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente, corrector ortográfico del navegador y modos Focus y Typewriter. Se puede escribir viendo ya el formato, con las marcas de Markdown solo donde está el cursor, y editar las tablas por celdas.
+- **Vista previa** sincronizada con el editor, con una división que se puede mover: GFM, tareas, notas al pie, avisos, código, fórmulas con KaTeX y diagramas con Mermaid.
 - **Documentos** con carpetas en árbol, orden, selección múltiple, etiquetas, favoritos, papelera, 12 plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
 - **Enlaces entre documentos** con `[[Documento]]`, que se actualizan al cambiar un nombre, enlaces entrantes, índice y propiedades YAML.
 - **Búsqueda** en todos los documentos, con expresiones regulares y reemplazo.
 - **Cinco temas** de documento minimalistas diseñados para esta aplicación (Cuaderno suizo, Grotesco, Mínimo, Imprenta y Alternativo), con versión de día y de noche. Se escribe con la misma letra y el mismo papel con los que se lee. Además, editor de temas propios y tema claro u oscuro de la aplicación.
 - **Imágenes** pegadas, soltadas o elegidas de un archivo, guardadas en el dispositivo.
-- **Exportación** a `.md`, `.html` autocontenido, PDF y `.zip` con las imágenes. También se puede copiar con formato, para pegar en un correo o en Word, y compartir.
+- **Exportación** a `.md`, `.html` autocontenido, PDF y `.zip` con las imágenes, las etiquetas y los favoritos. También se puede copiar con formato, para pegar en un correo o en Word, y compartir.
 - **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.
 - **Sincronización opcional con Google Drive** de los documentos, sus imágenes y los temas propios.
 - Interfaz en español e inglés.
@@ -83,11 +83,12 @@ En macOS, `Cmd` sustituye a `Ctrl`. Si el navegador se queda un atajo, como suel
 | `Ctrl+E` | Alternar editor y vista previa |
 | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Editor, vista previa y dividido |
 | `Ctrl+Z`, `Ctrl+Shift+Z` | Deshacer y rehacer |
-| `Tab`, `Shift+Tab` | Cambiar la sangría |
+| `Tab`, `Shift+Tab` | Cambiar la sangría o, en una tabla, de celda |
+| `Entrar` en una tabla | Celda de debajo. En una fila vacía, salir de la tabla |
 | `Esc` y después `Tab` | Salir del editor con el teclado |
 | `/` al principio de una línea | Insertar un bloque |
 | `[[` | Enlazar otro documento |
-| `Ctrl+clic` en un enlace `[[...]]` | Abrirlo |
+| `Ctrl+clic` en un enlace `[[...]]`, o en cualquiera con el formato a la vista | Abrirlo |
 
 ## Dónde están los datos
 
@@ -112,7 +113,7 @@ Cada instalación usa su propio identificador de cliente de OAuth. No es un secr
 Ten en cuenta que:
 
 - El permiso (`drive.file`) solo alcanza a los archivos que crea la aplicación. Los que añadas a mano a la carpeta no aparecen.
-- Google lo concede durante cerca de una hora. Al caducar, la sincronización se detiene hasta que vuelvas a conectar.
+- Google lo concede durante cerca de una hora. Al caducar, la sincronización se detiene y un aviso permite volver a conectar.
 - Si un documento cambia en dos dispositivos, la aplicación pregunta y conserva los dos textos mientras tanto.
 - Las imágenes se sincronizan si algún documento las usa. Las que llevan 30 días sin uso se retiran de Drive, que las guarda otros 30 en su papelera.
 - Si un tema propio cambia en dos dispositivos a la vez, se conservan los dos.

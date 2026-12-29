@@ -25,11 +25,13 @@ import {
   ScanLine,
   Strikethrough,
   Table,
+  Type,
   Undo2,
   UnfoldVertical,
 } from 'lucide-react';
 import { type ComponentProps, type KeyboardEvent, useState } from 'react';
 import { type Dictionary, useI18n } from '../i18n';
+import { shortcut } from '../navigation/shortcuts';
 import { setPreferences, usePreferences } from '../state/preferences';
 import { IconButton } from '../ui/IconButton';
 import { ICON } from '../ui/icon';
@@ -51,6 +53,7 @@ interface Action {
   label: string;
   icon: LucideIcon;
   run: (view: EditorView) => void;
+  keys?: string;
 }
 
 /** Varias acciones detrás de un botón. */
@@ -70,10 +73,12 @@ function formatGroups(t: Dictionary, table: string): (Action | Group)[][] {
     icon,
     run,
   });
-  const inline = (label: string, icon: LucideIcon, marker: string) =>
-    action(label, icon, (view) => {
+  const inline = (label: string, icon: LucideIcon, marker: string, key?: string): Action => ({
+    ...action(label, icon, (view) => {
       toggleInline(view, marker);
-    });
+    }),
+    ...(key ? { keys: shortcut(key) } : {}),
+  });
   const list = (label: string, icon: LucideIcon, kind: Parameters<typeof toggleList>[1]) =>
     action(label, icon, (view) => {
       toggleList(view, kind);
@@ -93,8 +98,8 @@ function formatGroups(t: Dictionary, table: string): (Action | Group)[][] {
           }),
         ),
       },
-      inline(toolbar.bold, Bold, '**'),
-      inline(toolbar.italic, Italic, '*'),
+      inline(toolbar.bold, Bold, '**', 'B'),
+      inline(toolbar.italic, Italic, '*', 'I'),
     ],
     [
       list(toolbar.bulletList, List, 'bullet'),
@@ -144,13 +149,14 @@ function moveFocus(event: KeyboardEvent<HTMLElement>): void {
 interface Item {
   label: string;
   icon: LucideIcon;
+  keys?: string | undefined;
   props?: Omit<ComponentProps<'button'>, 'aria-label' | 'title' | 'type'>;
   items?: MenuItem[];
 }
 
 export function Toolbar() {
   const t = useI18n();
-  const { locale, focusMode, typewriterMode } = usePreferences();
+  const { locale, focusMode, typewriterMode, formatted } = usePreferences();
   const { view, failed, canUndo, canRedo } = useEditor();
   const [current, setCurrent] = useState(0);
   // Con el editor de emergencia, los botones no tendrían efecto.
@@ -172,14 +178,24 @@ export function Toolbar() {
     ),
   );
   const history = [
-    { label: t.toolbar.undo, icon: Undo2, run: undo, enabled: canUndo },
-    { label: t.toolbar.redo, icon: Redo2, run: redo, enabled: canRedo },
+    { label: t.toolbar.undo, icon: Undo2, keys: shortcut('Z'), run: undo, enabled: canUndo },
+    { label: t.toolbar.redo, icon: Redo2, keys: shortcut('Shift+Z'), run: redo, enabled: canRedo },
   ].map(({ enabled, run: change, ...rest }) => ({
     ...rest,
     // Desactivado pero enfocable: así no se pierde el foco al agotar el historial.
     props: { 'aria-disabled': !enabled, onClick: () => enabled && view && change(view) },
   }));
   const modes = [
+    {
+      label: t.toolbar.formatted,
+      icon: Type,
+      props: {
+        'aria-pressed': formatted,
+        onClick: () => {
+          setPreferences({ formatted: !formatted });
+        },
+      },
+    },
     {
       label: t.toolbar.focusMode,
       icon: ScanLine,
@@ -214,7 +230,7 @@ export function Toolbar() {
     >
       {[...groups, history, modes].map((group, position) => (
         <div key={position} className="toolbar-group">
-          {group.map(({ label, icon: Icon, props, items }: Item) => {
+          {group.map(({ label, icon: Icon, keys, props, items }: Item) => {
             const own = index++;
             const stop = {
               tabIndex: own === current ? 0 : -1,
@@ -240,6 +256,7 @@ export function Toolbar() {
               <IconButton
                 key={label}
                 label={label}
+                keys={keys}
                 {...stop}
                 // El clic no quita el foco ni la selección al editor.
                 onMouseDown={(event) => {

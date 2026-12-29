@@ -9,12 +9,20 @@ import { useVaultI18n, type VaultDictionary } from '../i18n/vault';
 import { closeDialog } from '../state/dialog';
 import { notify } from '../state/notice';
 import { sha256 } from '../storage/hash';
+import type { DocumentId, DocumentSummary } from '../types';
 import type { Fragment, SearchQuery, SearchResult } from './search';
 import { SearchClient, type SearchOutcome } from './searchClient';
 
 const DELAY = 200;
 const SHOWN_DOCUMENTS = 50;
 const SHOWN_FRAGMENTS = 3;
+const SHOWN_RECENT = 8;
+
+async function show(id: DocumentId, fragment?: Fragment): Promise<void> {
+  if (!(await openDocument(id, fragment && { from: fragment.from, to: fragment.to }))) return;
+  closeDialog();
+  focusEditor();
+}
 
 function FragmentText({ fragment, v }: { fragment: Fragment; v: VaultDictionary }) {
   const { before, match, after, replacement } = fragment;
@@ -47,13 +55,7 @@ function Result({ result, name, selected, onSelect }: ResultProps) {
   const [all, setAll] = useState(false);
   const fragments = all ? result.fragments : result.fragments.slice(0, SHOWN_FRAGMENTS);
   const open = (fragment?: Fragment) => () => {
-    void openDocument(result.id, fragment && { from: fragment.from, to: fragment.to }).then(
-      (opened) => {
-        if (!opened) return;
-        closeDialog();
-        focusEditor();
-      },
-    );
+    void show(result.id, fragment);
   };
   return (
     <li className="search-result">
@@ -95,6 +97,31 @@ function Result({ result, name, selected, onSelect }: ResultProps) {
         </button>
       )}
     </li>
+  );
+}
+
+/** Hasta que se escribe algo, los últimos documentos: lo que se busca suele ser reciente. */
+function Recent({ docs }: { docs: readonly DocumentSummary[] }) {
+  const v = useVaultI18n();
+  const recent = docs
+    .filter(({ enPapelera }) => !enPapelera)
+    .sort((a, b) => b.modificado - a.modificado)
+    .slice(0, SHOWN_RECENT);
+  if (recent.length === 0) return null;
+  return (
+    <section>
+      <h3>{v.recent}</h3>
+      <ul className="search-results">
+        {recent.map(({ id, nombre, carpeta }) => (
+          <li key={id} className="search-title">
+            <button type="button" className="link-button" onClick={() => void show(id)}>
+              {nombre}
+            </button>
+            <span>{carpeta}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -278,6 +305,7 @@ export default function SearchDialog() {
       {results.length > SHOWN_DOCUMENTS && (
         <p className="hint">{v.onlyFirst(SHOWN_DOCUMENTS, results.length)}</p>
       )}
+      {!query.text && <Recent docs={docs} />}
       <ul className="search-results">
         {shown.map((result) => (
           <Result

@@ -1,5 +1,6 @@
 import { uniqueName } from '../documents/model';
 import { imageExtension } from '../documents/images';
+import { writeDocumentData } from '../frontmatter/documentData';
 import { getAsset } from '../storage/assets';
 import { createZip, type ZipSource } from '../storage/zip';
 import type { MarkdownDocument } from '../types';
@@ -8,11 +9,13 @@ import { safeFileName } from '../ui/download';
 const IMAGES = 'assets';
 const REFERENCE = /asset:([\w-]+)/g;
 
-type Exported = Pick<MarkdownDocument, 'nombre' | 'carpeta' | 'contenido' | 'modificado'>;
+type Exported = Pick<MarkdownDocument, 'nombre' | 'carpeta' | 'contenido' | 'modificado'> &
+  Partial<Pick<MarkdownDocument, 'etiquetas' | 'favorito'>>;
 
 /**
  * Los documentos en sus carpetas y las imágenes que usan en `assets`, con rutas relativas: se ve
- * igual en otro editor y se puede volver a importar.
+ * igual en otro editor y se puede volver a importar. Las etiquetas y el favorito, si se dan, van en las
+ * propiedades de cada uno.
  */
 export async function markdownZip(
   docs: readonly Exported[],
@@ -28,12 +31,14 @@ export async function markdownZip(
 
   async function* sources(): AsyncGenerator<ZipSource> {
     const taken = new Map<string, string[]>();
-    for (const { nombre, carpeta, contenido, modificado } of docs) {
+    for (const doc of docs) {
+      const { nombre, carpeta, modificado, etiquetas, favorito = false } = doc;
       const folders = carpeta.split('/').filter(Boolean).map(safeFileName);
       const folder = folders.map((part) => `${part}/`).join('');
       const siblings = taken.get(folder.toLowerCase()) ?? [];
       const name = uniqueName(safeFileName(nombre), siblings);
       taken.set(folder.toLowerCase(), [...siblings, name]);
+      const contenido = etiquetas ? writeDocumentData(doc.contenido, { etiquetas, favorito }) : doc.contenido;
       const content = contenido.replace(REFERENCE, (whole, id: string) => {
         const path = paths.get(id);
         if (!path) return whole;

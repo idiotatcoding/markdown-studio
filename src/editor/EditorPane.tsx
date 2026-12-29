@@ -7,6 +7,7 @@ import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ErrorNotice } from '../ui/ErrorNotice';
 import { lazyComponent } from '../ui/lazy';
 import { setEditorFailed } from './activeEditor';
+import { useFormatted } from './formatted/mode';
 import { EDITOR_HELP_ID, MarkdownEditor } from './MarkdownEditor';
 
 const EditorTheme = lazyComponent(() => import('../themes/EditorTheme'));
@@ -37,7 +38,8 @@ function EditorFallback({ readOnly, onRetry }: { readOnly: boolean; onRetry: () 
 
 export function EditorPane({ dark, hidden }: { dark: boolean; hidden: boolean }) {
   const t = useI18n();
-  const { locale, focusMode, typewriterMode, spellcheck } = usePreferences();
+  const { locale, focusMode, typewriterMode, spellcheck, textSize, formatted } = usePreferences();
+  const formatting = useFormatted(formatted);
   const { epoch, selection } = session.use();
   const readOnly = useReadOnly();
   const [darkPaper, setDarkPaper] = useState<boolean | null>(null);
@@ -63,6 +65,8 @@ export function EditorPane({ dark, hidden }: { dark: boolean; hidden: boolean })
           focus={focusMode}
           typewriter={typewriterMode}
           spellcheck={spellcheck}
+          textSize={textSize}
+          formatted={formatting}
         />
       </ErrorBoundary>
     </section>

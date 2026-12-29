@@ -6,6 +6,9 @@ export const PREFERENCES_KEY = 'markdown-studio:preferences';
 const THEMES: readonly AppTheme[] = ['light', 'dark', 'system'];
 const LOCALES: readonly Locale[] = ['es', 'en'];
 const VIEW_MODES: readonly ViewMode[] = ['editor', 'preview', 'split'];
+export const TEXT_SIZES: readonly number[] = [80, 90, 100, 110, 125, 150, 175, 200];
+export const DEFAULT_SPLIT = 51;
+export const SPLIT_LIMITS = [20, 80] as const;
 const ORDERS: readonly ListOrder[] = ['modified', 'created', 'name'];
 
 function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {
@@ -30,6 +33,12 @@ export function parsePreferences(raw: string | null, language: string): Preferen
     focusMode: oneOf([true, false], stored.focusMode, false),
     typewriterMode: oneOf([true, false], stored.typewriterMode, false),
     spellcheck: oneOf([true, false], stored.spellcheck, true),
+    formatted: oneOf([true, false], stored.formatted, false),
+    textSize: oneOf(TEXT_SIZES, stored.textSize, 100),
+    split:
+      typeof stored.split === 'number' && stored.split >= SPLIT_LIMITS[0] && stored.split <= SPLIT_LIMITS[1]
+        ? stored.split
+        : DEFAULT_SPLIT,
     order: oneOf(ORDERS, stored.order, 'modified'),
     folderTree: oneOf([true, false], stored.folderTree, true),
     closedFolders: Array.isArray(stored.closedFolders)

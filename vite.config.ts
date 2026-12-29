@@ -54,7 +54,7 @@ function lazyHtmlGrammar(): Plugin {
 }
 
 const SHARED =
-  /[\\/]src[\\/](state[\\/]|storage[\\/](database|hash)|i18n[\\/](index|es)\.|documents[\\/](actions|changes|filters|library|model|repository|session)\.|navigation[\\/]shortcuts|sync[\\/]state|themes[\\/]library|ui[\\/](Dialog|IconButton|download|icon|lazy)\.)/;
+  /[\\/]src[\\/](state[\\/]|storage[\\/](database|hash)|i18n[\\/](index|es)\.|documents[\\/](actions|changes|filters|library|model|repository|selection|session)\.|navigation[\\/]shortcuts|sync[\\/]state|themes[\\/]library|ui[\\/](Dialog|IconButton|Menu|download|icon|lazy)\.|editor[\\/](slashCommands|wikiLinks)|frontmatter[\\/]block|shell[\\/]PreferenceSelects)/;
 
 export default defineConfig({
   plugins: [react(), cspMeta(), lazyHtmlGrammar(), leanLanguages(), pwa()],

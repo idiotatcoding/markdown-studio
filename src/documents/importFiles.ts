@@ -1,3 +1,4 @@
+import { readDocumentData } from '../frontmatter/documentData';
 import { MAX_ASSET_BYTES, saveAsset } from '../storage/assets';
 import { readZip } from '../storage/zip';
 import type { DocumentId, MarkdownDocument } from '../types';
@@ -182,9 +183,11 @@ export async function importMarkdown(
     else {
       try {
         const modificado = file.lastModified || Date.now();
+        const text = decodeText(await file.arrayBuffer());
         const doc = await buildDocument({
+          ...readDocumentData(text),
           nombre: cleanName(file.name.replace(MARKDOWN, '')) || file.name,
-          contenido: await replaceImages(decodeText(await file.arrayBuffer()), (target, wiki) =>
+          contenido: await replaceImages(text, (target, wiki) =>
             images.find(target, folder, wiki),
           ),
           carpeta: cleanFolder(`${into}/${folder}`),

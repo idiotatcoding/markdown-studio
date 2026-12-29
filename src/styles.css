@@ -156,7 +156,8 @@ main:focus {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: 100dvh;
+  height: var(--visible-height, 100dvh);
+  margin-top: var(--visible-top, 0);
 }
 
 .header {
@@ -268,6 +269,7 @@ button.doc-title:hover {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   min-height: 0;
+  position: relative;
 }
 
 .pane {
@@ -350,49 +352,6 @@ button.doc-title:hover {
 
 .properties summary:focus-visible {
   outline-offset: -2px;
-}
-
-/* Deja sitio al documento, también con muchas propiedades. */
-.properties-body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  max-height: 40dvh;
-  padding: 4px 12px 12px;
-  overflow-y: auto;
-}
-
-.property {
-  display: grid;
-  grid-template-columns: minmax(80px, 160px) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 12px;
-  width: min(100%, 760px);
-}
-
-.property label {
-  overflow-wrap: anywhere;
-}
-
-.property-add,
-.property-raw {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  width: min(100%, 760px);
-}
-
-.property-add .input {
-  flex: 1 1 120px;
-  width: auto;
-}
-
-.property-raw .input,
-.property textarea {
-  padding: 8px 12px;
-  font-family: var(--font-mono);
 }
 
 .field-error {
@@ -1425,7 +1384,7 @@ del {
   }
 
   .panes[data-mode='split'] {
-    grid-template-columns: minmax(0, 42fr) minmax(0, 40fr);
+    grid-template-columns: minmax(0, var(--split)) minmax(0, 1fr);
   }
 
   .panes[data-mode='split'] .pane-preview {
@@ -1435,6 +1394,24 @@ del {
   .pane-preview {
     padding: 40px;
   }
+}
+
+/* En un móvil, al alcance del pulgar y justo encima del teclado. */
+@media (pointer: coarse) and (max-width: 1023px) {
+  .main > .toolbar {
+    order: 1;
+    border-top: 1px solid var(--border);
+    border-bottom: 0;
+  }
+
+  .notices {
+    bottom: 104px;
+  }
+}
+
+/* Con el teclado abierto, el sitio es para el texto. */
+[data-typing] .status-bar {
+  display: none;
 }
 
 /* Con poca altura, las etiquetas van en una línea que se desplaza: el sitio es para la lista. */
@@ -1458,15 +1435,6 @@ del {
 }
 
 @media (max-width: 479px) {
-  /* El nombre, encima de su campo. */
-  .property {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .property label {
-    grid-column: 1 / -1;
-  }
-
   /* El sitio es para el nombre del documento. */
   .logo {
     display: none;

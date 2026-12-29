@@ -1,0 +1,27 @@
+/* Una línea fina con una zona cómoda para arrastrarla. */
+.split-handle {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--split) - 6px);
+  width: 13px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.split-handle::after {
+  content: '';
+  position: absolute;
+  inset: 0 5px;
+  background: transparent;
+  transition: background-color 120ms;
+}
+
+.split-handle:is(:hover, :active, :focus-visible)::after {
+  background: var(--focus);
+}
+
+.split-handle:focus-visible {
+  outline-offset: -2px;
+}

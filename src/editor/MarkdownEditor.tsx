@@ -28,6 +28,10 @@ interface Props {
   focus: boolean;
   typewriter: boolean;
   spellcheck: boolean;
+  /** En tanto por ciento del habitual. */
+  textSize: number;
+  /** Muestra el formato y oculta las marcas de Markdown. null si no se ha pedido. */
+  formatted: Extension | null;
   readOnly: boolean;
   /** Texto que se selecciona y se muestra al abrir. */
   selection: { from: number; to: number } | null;
@@ -65,14 +69,22 @@ const highlight = HighlightStyle.define([
   },
 ]);
 
-function appearance(dark: boolean): Extension {
+function appearance(dark: boolean, textSize: number): Extension {
   return EditorView.theme(
     {
       '&': { height: '100%', color: 'var(--text)', backgroundColor: 'var(--surface)' },
-      '.cm-scroller': { fontFamily: 'var(--md-body-font)', lineHeight: '1.75' },
-      '.cm-content': { caretColor: 'var(--accent)', padding: '40px 0' },
+      '.cm-scroller': {
+        fontFamily: 'var(--md-body-font)',
+        fontSize: `${textSize}%`,
+        lineHeight: '1.75',
+      },
+      '.cm-content': {
+        '--page-margin': `max(16px, (100% - ${(540 * textSize) / 100}px) / 2)`,
+        caretColor: 'var(--accent)',
+        padding: '40px 0',
+      },
       // El margen va en las líneas: se puede pulsar en él y la selección no lo pinta.
-      '.cm-line': { padding: '0 max(16px, (100% - 540px) / 2)' },
+      '.cm-line': { padding: '0 var(--page-margin)' },
       '.cm-code': { fontFamily: 'var(--font-mono)', fontSize: '0.9em' },
       '.cm-code *': { fontSize: 'inherit' },
       '.cm-cursor': { borderLeft: '2px solid var(--accent)' },
@@ -90,9 +102,10 @@ function appearance(dark: boolean): Extension {
   );
 }
 
-const modes = (focus: boolean, typewriter: boolean): Extension => [
+const modes = (focus: boolean, typewriter: boolean, formatted: Extension | null): Extension => [
   focus ? focusMode : [],
   typewriter ? typewriterMode : [],
+  formatted ?? [],
 ];
 
 /** Escape y después Tab sale siempre del editor, aunque Escape cierre también una sugerencia. */
@@ -226,7 +239,8 @@ const createCompartments = () => ({
 type Compartments = ReturnType<typeof createCompartments>;
 
 function createState(props: Props, compartments: Compartments, text: string): EditorState {
-  const { onChange, locale, dark, focus, typewriter, spellcheck, readOnly, selection } = props;
+  const { onChange, locale, dark, focus, typewriter, spellcheck, textSize, formatted, readOnly, selection } =
+    props;
   return EditorState.create({
     doc: text,
     ...(selection ? { selection: { anchor: selection.from, head: selection.to } } : {}),
@@ -246,8 +260,8 @@ function createState(props: Props, compartments: Compartments, text: string): Ed
       codeLines,
       EditorView.lineWrapping,
       compartments.locale.of(localized(locale)),
-      compartments.appearance.of(appearance(dark)),
-      compartments.modes.of(modes(focus, typewriter)),
+      compartments.appearance.of(appearance(dark, textSize)),
+      compartments.modes.of(modes(focus, typewriter, formatted)),
       compartments.spelling.of(spelling(spellcheck)),
       compartments.readOnly.of(readOnly ? readOnlyEditor : []),
       EditorView.updateListener.of((update) => {
@@ -269,7 +283,7 @@ function prepare(props: Props) {
 
 /** No controlado: CodeMirror es dueño del texto y avisa de cada cambio. */
 export function MarkdownEditor(props: Props) {
-  const { locale, dark, focus, typewriter, spellcheck, readOnly } = props;
+  const { locale, dark, focus, typewriter, spellcheck, textSize, formatted, readOnly } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const fresh = useRef(false);
@@ -315,13 +329,13 @@ export function MarkdownEditor(props: Props) {
     view.current?.dispatch({
       effects: [
         compartments.locale.reconfigure(localized(locale)),
-        compartments.appearance.reconfigure(appearance(dark)),
-        compartments.modes.reconfigure(modes(focus, typewriter)),
+        compartments.appearance.reconfigure(appearance(dark, textSize)),
+        compartments.modes.reconfigure(modes(focus, typewriter, formatted)),
         compartments.spelling.reconfigure(spelling(spellcheck)),
         compartments.readOnly.reconfigure(readOnly ? readOnlyEditor : []),
       ],
     });
-  }, [compartments, locale, dark, focus, typewriter, spellcheck, readOnly]);
+  }, [compartments, locale, dark, focus, typewriter, spellcheck, textSize, formatted, readOnly]);
 
   return <div ref={host} className="editor-host" />;
 }

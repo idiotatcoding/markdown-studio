@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useState } from 'react';
 import { listenToDrops } from './documents/importing';
 import { listenToPage, session, useReadOnly } from './documents/session';
 import { EditorPane } from './editor/EditorPane';
@@ -16,6 +16,7 @@ import { dialog, openDialog } from './state/dialog';
 import { usePreferences } from './state/preferences';
 import { useDark } from './state/useDark';
 import { useMediaQuery, WIDE_LAYOUT } from './state/useMediaQuery';
+import { syncStatus } from './sync/state';
 import { Dialog } from './ui/Dialog';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 import { ErrorNotice } from './ui/ErrorNotice';
@@ -24,17 +25,20 @@ import { Notice } from './ui/Notice';
 
 const UpdateNotice = lazyComponent(() => import('./pwa/UpdateNotice'));
 const SidePanel = lazyComponent(() => import('./navigation/SidePanel'));
+const SplitHandle = lazyComponent(() => import('./shell/SplitHandle'));
+const ReconnectNotice = lazyComponent(() => import('./sync/ReconnectNotice'));
 const BackupReminder = lazyComponent(() => import('./backup/BackupReminder'));
 
 export function App() {
   const t = useI18n();
-  const { locale, viewMode, sidebarOpen, panelOpen } = usePreferences();
+  const { locale, viewMode, sidebarOpen, panelOpen, split } = usePreferences();
   const wide = useMediaQuery(WIDE_LAYOUT);
   const dark = useDark();
   const [menuOpen, setMenuOpen] = useState(false);
   const request = dialog.use();
   const { doc } = session.use();
   const readOnly = useReadOnly();
+  const sync = syncStatus.use();
   const title = doc?.nombre;
 
   // En una columna no cabe Dividido: se muestra el editor sin perder la preferencia.
@@ -89,9 +93,18 @@ export function App() {
           {/* En solo lectura, sus botones no tendrían efecto. */}
           {mode !== 'preview' && !readOnly && <Toolbar />}
           <PropertiesRow />
-          <div className="panes" data-mode={mode}>
+          <div
+            className="panes"
+            data-mode={mode}
+            style={{ '--split': `${split}%` } as CSSProperties}
+          >
             <EditorPane dark={dark} hidden={mode === 'preview'} />
             <PreviewPane hidden={mode === 'editor'} split={mode === 'split'} />
+            {mode === 'split' && (
+              <ErrorBoundary fallback={() => null}>
+                <SplitHandle />
+              </ErrorBoundary>
+            )}
           </div>
         </main>
         {wide && panelOpen && (
@@ -112,6 +125,11 @@ export function App() {
         {doc && (
           <ErrorBoundary fallback={() => null}>
             <BackupReminder />
+          </ErrorBoundary>
+        )}
+        {sync.kind === 'paused' && sync.reason === 'token-expired' && (
+          <ErrorBoundary fallback={() => null}>
+            <ReconnectNotice />
           </ErrorBoundary>
         )}
         <Notice />

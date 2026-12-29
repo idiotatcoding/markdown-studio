@@ -54,6 +54,12 @@ export interface Preferences {
   typewriterMode: boolean;
   /** Corrector ortográfico y autocorrección del navegador en el editor. */
   spellcheck: boolean;
+  /** Mostrar el formato en el editor y ocultar las marcas de Markdown. */
+  formatted: boolean;
+  /** Tamaño del texto del documento, en tanto por ciento del que pide su tema. */
+  textSize: number;
+  /** Ancho del editor en la vista dividida, en tanto por ciento. */
+  split: number;
   /** Orden de la lista de documentos. */
   order: ListOrder;
   /** Ver las carpetas como un árbol. */

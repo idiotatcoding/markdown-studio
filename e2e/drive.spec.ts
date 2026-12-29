@@ -281,6 +281,27 @@ test('las imágenes y los temas propios llegan con el documento', async ({ brows
   await expect(two.getByRole('dialog').getByLabel('Nombre')).toHaveValue('Propio');
 });
 
+test('cuando caduca el permiso, un aviso permite volver a conectar', async ({ browser }) => {
+  const drive = new DriveServer();
+  const page = await device(browser, drive);
+  await connect(page);
+  await page.keyboard.press('Escape');
+  // El permiso se guarda en la pestaña: sin él, es como si hubiera pasado una hora.
+  await page.evaluate(() => {
+    sessionStorage.clear();
+  });
+  await page.reload();
+  const notice = page.locator('.notice', { hasText: 'su permiso ha caducado' });
+  await expect(notice).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).include('.notices').analyze();
+  expect(violations).toEqual([]);
+  await notice.getByRole('button', { name: 'Volver a conectar' }).click();
+  await expect(notice).toHaveCount(0);
+  await write(page, 'después de reconectar');
+  await sync(page);
+  await uploaded(drive, 'después de reconectar');
+});
+
 test('al desactivarla se retira el permiso y los documentos siguen', async ({ browser }) => {
   const drive = new DriveServer();
   const page = await device(browser, drive);

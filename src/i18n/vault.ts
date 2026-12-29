@@ -26,6 +26,10 @@ const es = {
     created: 'Ordenar por fecha de creación',
     name: 'Ordenar por nombre',
   },
+  textSize: 'Tamaño del texto del documento',
+  normalSize: 'El del tema',
+  splitHandle: 'Ancho del editor',
+  splitHint: 'Arrastra para cambiar el ancho. Doble clic para volver al original.',
   folderTree: 'Agrupar por carpetas',
   closeFolders: 'Plegar las carpetas',
   openFolders: 'Desplegar las carpetas',
@@ -74,6 +78,7 @@ const es = {
   skippedLines: (n: number) => (n === 1 ? '1 línea más' : `${n} líneas más`),
   restoreVersion: 'Restaurar esta versión',
 
+  recent: 'Recientes',
   searchFor: 'Buscar en nombre, contenido y etiquetas',
   regex: 'Expresión regular',
   matchCase: 'Distinguir mayúsculas',
@@ -126,7 +131,7 @@ const es = {
   importHint: 'Añade lo que falte. No sobrescribe ni elimina nada de este dispositivo.',
   markdownZip: 'Todo en Markdown',
   markdownZipHint:
-    'Un .zip con los documentos en sus carpetas y sus imágenes, para usarlos en otro programa. No sustituye al backup: no lleva la papelera, los favoritos, las etiquetas ni los temas.',
+    'Un .zip con los documentos en sus carpetas y sus imágenes, para usarlos en otro programa. Las etiquetas y los favoritos van en las propiedades de cada documento. No sustituye al backup: no lleva la papelera, las versiones ni los temas.',
   downloadZip: 'Descargar .zip',
   backupFile: 'Archivo de backup',
   backupErrors: {
@@ -279,6 +284,10 @@ const en: VaultDictionary = {
     created: 'Sort by creation date',
     name: 'Sort by name',
   },
+  textSize: 'Document text size',
+  normalSize: 'As the theme',
+  splitHandle: 'Editor width',
+  splitHint: 'Drag to change the width. Double-click to reset it.',
   folderTree: 'Group by folder',
   closeFolders: 'Collapse folders',
   openFolders: 'Expand folders',
@@ -327,6 +336,7 @@ const en: VaultDictionary = {
   skippedLines: (n) => (n === 1 ? '1 more line' : `${n} more lines`),
   restoreVersion: 'Restore this version',
 
+  recent: 'Recent',
   searchFor: 'Search in name, content and tags',
   regex: 'Regular expression',
   matchCase: 'Match case',
@@ -379,7 +389,7 @@ const en: VaultDictionary = {
   importHint: 'Adds what is missing. It does not overwrite or delete anything on this device.',
   markdownZip: 'Everything as Markdown',
   markdownZipHint:
-    'A .zip with the documents in their folders and their images, to use them in another program. It does not replace the backup: it leaves out the trash, favorites, tags and themes.',
+    'A .zip with the documents in their folders and their images, to use them in another program. Tags and favorites go in the properties of each document. It does not replace the backup: it leaves out the trash, versions and themes.',
   downloadZip: 'Download .zip',
   backupFile: 'Backup file',
   backupErrors: {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../storage/database';
+import { markdownZip } from '../export/markdownZip';
 import { createZip } from '../storage/zip';
 import { clearDatabase, seed } from '../test/database';
 import { decodeText, fromDrop, fromPicker, importMarkdown, MAX_IMPORT_BYTES } from './importFiles';
@@ -95,6 +96,20 @@ describe('importación de archivos', () => {
     expect((await getAllDocuments())[0]?.contenido).toBe(`![x](asset:${asset?.id ?? ''})`);
     const broken = await importMarkdown(fromPicker([file('roto.zip', 'no')]), '');
     expect(broken?.skipped).toEqual([{ name: 'roto.zip', reason: 'read' }]);
+  });
+
+  it('recupera las etiquetas y los favoritos de un .zip con todo', async () => {
+    const { file: zip } = await markdownZip([
+      { nombre: 'A', carpeta: 'x', contenido: 'texto', modificado: 0, etiquetas: ['uno'], favorito: true },
+    ]);
+    await importMarkdown(fromPicker([file('todo.zip', zip)]), '');
+    expect((await getAllDocuments())[0]).toMatchObject({
+      nombre: 'A',
+      carpeta: 'x',
+      etiquetas: ['uno'],
+      favorito: true,
+      contenido: '---\ntags: [uno]\nfavorite: true\n---\n\ntexto',
+    });
   });
 
   it('entra en la carpeta que se está viendo y rechaza archivos enormes', async () => {

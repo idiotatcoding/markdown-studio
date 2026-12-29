@@ -1,70 +1,16 @@
 import { useI18n } from '../i18n';
 import { Dialog } from '../ui/Dialog';
 import { type ComponentType } from 'react';
-import { closeDialog, type DialogRequest, openDialog } from '../state/dialog';
-import { setPreferences, usePreferences } from '../state/preferences';
-import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { closeDialog, type DialogRequest } from '../state/dialog';
 import { lazyComponent } from '../ui/lazy';
-import { LocaleSelect, ThemeSelect } from './PreferenceSelects';
 
-const ReminderSettings = lazyComponent(() => import('../backup/ReminderSettings'));
 const ConflictDialog = lazyComponent(() => import('../sync/ConflictDialog'));
 const DocumentForms = lazyComponent(() => import('../documents/DocumentForms'));
 const HistoryDialog = lazyComponent(() => import('../documents/HistoryDialog'));
-const SyncSettings = lazyComponent(() => import('../sync/SyncSettings'));
 const ImportReportView = lazyComponent(() => import('../documents/ImportReportView'));
 
-/** Se consultan poco: aquí no quitan sitio a los documentos en la barra lateral. */
-const MORE = ['diagnostics', 'accessibility', 'about'] as const;
-
-function SettingsContent() {
-  const t = useI18n();
-  const { spellcheck } = usePreferences();
-  return (
-    <>
-      <div className="fields">
-        <label htmlFor="settings-theme">{t.appTheme}</label>
-        <ThemeSelect id="settings-theme" />
-        <label htmlFor="settings-locale">{t.language}</label>
-        <LocaleSelect id="settings-locale" />
-        <label htmlFor="settings-spellcheck">{t.spellcheck}</label>
-        <input
-          id="settings-spellcheck"
-          type="checkbox"
-          checked={spellcheck}
-          onChange={(event) => {
-            setPreferences({ spellcheck: event.target.checked });
-          }}
-        />
-      </div>
-      {/* Aparte: si no se puede descargar, el resto de los ajustes sigue. */}
-      <ErrorBoundary fallback={() => null}>
-        <ReminderSettings />
-      </ErrorBoundary>
-      <ErrorBoundary fallback={() => null}>
-        <SyncSettings />
-      </ErrorBoundary>
-      <div className="settings-more">
-        {MORE.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="button"
-            aria-haspopup="dialog"
-            onClick={() => {
-              openDialog({ name });
-            }}
-          >
-            {t[name]}
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
 const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
-  settings: SettingsContent,
+  settings: lazyComponent(() => import('./SettingsDialog')),
   accessibility: lazyComponent(() => import('./AccessibilityDialog')),
   about: lazyComponent(() => import('./AboutDialog')),
   search: lazyComponent(() => import('../search/SearchDialog')),

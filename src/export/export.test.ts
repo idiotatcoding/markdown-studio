@@ -117,6 +117,36 @@ describe('contenido exportado', () => {
   });
 });
 
+describe('contenido para pegar en otra aplicación', () => {
+  const paste = async (markdown: string) =>
+    (await build(markdown, { target: 'paste' })).main.innerHTML;
+
+  it('va sin nada de la aplicación y con el aspecto en cada elemento', async () => {
+    const html = await paste(
+      '# Uno\n\n[ir](#uno) y [web](https://example.com) y nota[^1]\n\n- [x] hecha\n- [ ] falta\n\n' +
+        '| a |\n|--:|\n| 1 |\n\n```js\nlet a = 1;\n```\n\n> [!NOTE]\n> aviso\n\n[^1]: pie',
+    );
+    expect(html).not.toMatch(/ (class|id|target|data-\w+)=|<input|href="#/);
+    expect(html).toContain('<h1>Uno</h1>');
+    expect(html).toContain('<a href="https://example.com">web</a>');
+    expect(html).toMatch(/\[x\]\s*hecha/);
+    expect(html).toMatch(/\[ \]\s*falta/);
+    expect(html).toMatch(/<td style="[^"]*border: 1px solid[^"]*text-align: right/);
+    expect(html).toMatch(/<pre style="[^"]*monospace[^"]*"><code[^>]*>let a = 1;/);
+    expect(html).toMatch(/border-left: 3px solid[^>]*>\s*<p style="font-weight: bold;?">/);
+  });
+
+  it('deja las fórmulas en su código', async () => {
+    expect(await paste('Área $a^2$\n\n$$\nb^2\n$$')).toMatch(/Área \$a\^2\$[^]*\$\$b\^2\$\$/);
+  });
+
+  it('sigue saneado', async () => {
+    expect(await paste('<img src=x onerror="alert(1)"><script>alert(1)</script>')).not.toMatch(
+      /script|onerror/,
+    );
+  });
+});
+
 describe('estructura y fuentes del tema', () => {
   it('el documento lleva la estructura y el archivo, solo la suya', async () => {
     const { main } = await build('# Uno');

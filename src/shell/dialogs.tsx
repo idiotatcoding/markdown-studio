@@ -112,7 +112,7 @@ export function AppDialog({ request }: { request: DialogRequest }) {
     backup: t.backup,
     diagnostics: t.diagnostics,
     themes: t.customizeTheme,
-    export: t.export,
+    export: t.exportAndShare,
     commands: t.commands,
     documents: t.openDocument,
     headings: t.outline,

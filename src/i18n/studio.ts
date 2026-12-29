@@ -120,6 +120,12 @@ const es = {
       : `${n} imágenes de internet no van dentro del archivo: necesitan conexión para verse.`,
   missingImages: (n: number) =>
     n === 1 ? '1 imagen no estaba disponible.' : `${n} imágenes no estaban disponibles.`,
+  copyFormatted: 'Copiar con formato',
+  copyFormattedHint: 'Para pegarlo en Word, en Google Docs o en un correo.',
+  copied: 'Copiado. Ya puedes pegarlo.',
+  share: 'Compartir',
+  shareReady: 'El archivo está listo. Pulsa «Compartir» otra vez.',
+  shareFailed: 'No se ha podido compartir. Prueba a exportarlo.',
   page: (page: string, pages: string) => `"Página " ${page} " de " ${pages}`,
 };
 
@@ -233,6 +239,12 @@ const en: StudioDictionary = {
       ? '1 image from the internet is not inside the file: it needs a connection to be shown.'
       : `${n} images from the internet are not inside the file: they need a connection to be shown.`,
   missingImages: (n) => (n === 1 ? '1 image was not available.' : `${n} images were not available.`),
+  copyFormatted: 'Copy with formatting',
+  copyFormattedHint: 'To paste it in Word, Google Docs or an email.',
+  copied: 'Copied. You can paste it now.',
+  share: 'Share',
+  shareReady: 'The file is ready. Press “Share” again.',
+  shareFailed: 'Could not share. Try exporting it.',
   page: (page, pages) => `"Page " ${page} " of " ${pages}`,
 };
 

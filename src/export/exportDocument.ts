@@ -1,10 +1,11 @@
 import { studioDictionaries } from '../i18n/studio';
-import { downloadBlob, downloadMarkdown, safeFileName } from '../ui/download';
+import { downloadBlob, safeFileName } from '../ui/download';
 import { buildContent, type ExportedContent, type ExportJob } from './blocks';
 import { htmlFile } from './file';
 import { markdownZip } from './markdownZip';
 import { printContent } from './print';
 import { fontsFor } from './fonts';
+import { fileOf } from './share';
 import { fileCss, printCss } from './styles';
 
 export type ExportFormat = 'md' | 'zip' | 'html' | 'pdf';
@@ -15,33 +16,40 @@ export const baseName = (name: string): string =>
 
 type Options = Omit<ExportJob, 'target'> & { name: string; format: ExportFormat };
 
-/** Devuelve lo que no ha podido ir dentro, o null con Markdown, que va siempre tal cual. */
-export async function exportDocument({
+type Images = Omit<ExportedContent, 'main'>;
+
+/** El archivo, sin descargarlo, y lo que no ha podido ir dentro. */
+export async function createFile({
   name,
   format,
   ...job
-}: Options): Promise<Omit<ExportedContent, 'main'> | null> {
+}: Options & { format: Exclude<ExportFormat, 'pdf'> }): Promise<{ file: File } & Images> {
   const title = baseName(name);
   if (format === 'md') {
-    downloadMarkdown(job.markdown, title);
-    return null;
+    return { file: fileOf(job.markdown, title, format), remoteImages: 0, missingImages: 0 };
   }
   if (format === 'zip') {
     const doc = { nombre: title, carpeta: '', contenido: job.markdown, modificado: Date.now() };
     const { file, missingImages } = await markdownZip([doc]);
-    downloadBlob(file, `${title}.zip`);
-    return { remoteImages: 0, missingImages };
+    return { file: fileOf(file, title, format), remoteImages: 0, missingImages };
   }
   const { page } = studioDictionaries[job.locale];
-  const target = format === 'pdf' ? 'print' : 'html';
-  const { main, ...images } = await buildContent({ ...job, target });
-  if (target === 'print') {
-    await printContent(main, { title, css: printCss(job.theme, { title, page }), signal: job.signal });
-  } else {
-    const fonts = await fontsFor(main, job.theme);
-    const css = fileCss(job.theme, { title, page }, fonts);
-    const text = htmlFile({ main, title, locale: job.locale, css });
-    downloadBlob(new Blob([text], { type: 'text/html' }), `${title}.html`);
+  const { main, ...images } = await buildContent({ ...job, target: 'html' });
+  const css = fileCss(job.theme, { title, page }, await fontsFor(main, job.theme));
+  const text = htmlFile({ main, title, locale: job.locale, css });
+  return { file: fileOf(text, title, format), ...images };
+}
+
+export async function exportDocument({ format, ...options }: Options): Promise<Images> {
+  if (format !== 'pdf') {
+    const { file, ...images } = await createFile({ ...options, format });
+    downloadBlob(file, file.name);
+    return images;
   }
+  const { name, ...job } = options;
+  const title = baseName(name);
+  const { page } = studioDictionaries[job.locale];
+  const { main, ...images } = await buildContent({ ...job, target: 'print' });
+  await printContent(main, { title, css: printCss(job.theme, { title, page }), signal: job.signal });
   return images;
 }

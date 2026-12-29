@@ -89,7 +89,7 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
       : ([
           { name: 'commands', label: t.commands, Icon: Command },
           { name: 'headings', label: t.outline, Icon: TableOfContents },
-          { name: 'export', label: t.export, Icon: Download },
+          { name: 'export', label: t.exportAndShare, Icon: Download },
         ] as const)),
     { name: 'settings', label: t.settingsAndSync, Icon: Settings },
     { name: 'backup', label: t.backup, Icon: Archive },

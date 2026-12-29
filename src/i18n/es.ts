@@ -20,6 +20,7 @@ export const es = {
   customThemes: 'Temas propios',
   customizeTheme: 'Personalizar tema',
   deleteTheme: 'Eliminar tema',
+  exportAndShare: 'Exportar y compartir',
   export: 'Exportar',
 
   openMenu: 'Abrir menú',

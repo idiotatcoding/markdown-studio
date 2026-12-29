@@ -22,6 +22,7 @@ export const en: Dictionary = {
   customThemes: 'Custom themes',
   customizeTheme: 'Customize theme',
   deleteTheme: 'Delete theme',
+  exportAndShare: 'Export and share',
   export: 'Export',
 
   openMenu: 'Open menu',

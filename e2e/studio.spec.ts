@@ -319,6 +319,62 @@ test('el PDF solo lleva el documento, en A4 y con texto seleccionable', async ({
   await expect(page).toHaveTitle('Bienvenida - Markdown Studio');
 });
 
+test('copia con formato, con el diagrama como imagen, y en Markdown', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Solo Chromium deja leer el portapapeles en las pruebas');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const text = '# Hola\n\nEn **negrita**.\n\n```mermaid\nflowchart LR\n A --> B\n```\n';
+  await write(page, text);
+  await openExport(page, 'Página web');
+  await page.getByRole('button', { name: 'Copiar con formato' }).click();
+  await expect(page.getByText('Copiado. Ya puedes pegarlo.')).toBeVisible();
+  const [html, plain] = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    const read = async (type: string) => (await item?.getType(type))?.text();
+    return [await read('text/html'), await read('text/plain')];
+  });
+  expect(html).toContain('<strong>negrita</strong>');
+  expect(html).toMatch(/<img[^>]+src="data:image\/png;base64,/);
+  expect(plain?.trim()).toBe(text.trim());
+});
+
+test('comparte el archivo y, si el permiso caduca, espera a otra pulsación', async ({ page }) => {
+  await page.evaluate(() => {
+    const shared: unknown[] = [];
+    let attempts = 0;
+    Object.assign(window, { shared });
+    // Las pruebas no abren el diálogo del sistema. Como Chrome, sin archivos `.md`.
+    Object.defineProperty(navigator, 'canShare', {
+      value: ({ files }: ShareData) => !files?.some(({ name }) => !name.endsWith('.html')),
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: ({ files, text }: ShareData) => {
+        if (attempts++ === 0) return Promise.reject(new DOMException('', 'NotAllowedError'));
+        shared.push(text ?? files?.map(({ name, type }) => `${name} ${type}`));
+        return Promise.resolve();
+      },
+    });
+  });
+  await write(page, '# Para enviar');
+  await openExport(page, 'Página web');
+  const dialog = page.getByRole('dialog');
+  const share = dialog.getByRole('button', { name: 'Compartir' });
+  await share.click();
+  await expect(page.getByText(/El archivo está listo/)).toBeVisible();
+  await share.click();
+  await expect(page.getByText(/El archivo está listo/)).toHaveCount(0);
+  await dialog.getByRole('radio', { name: /Markdown \(\.md\)/ }).check();
+  await share.click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { shared: unknown[] }).shared))
+    .toEqual([['Bienvenida.html text/html'], '# Para enviar']);
+  await dialog.getByRole('radio', { name: 'PDF' }).check();
+  await expect(share).toHaveCount(0);
+});
+
 test('la exportación de un documento largo se puede cancelar', async ({ page }) => {
   const code = Array.from({ length: 1000 }, (_, n) => `\`\`\`js\nconst x${n} = ${n};\n\`\`\``);
   await openMenu(page);

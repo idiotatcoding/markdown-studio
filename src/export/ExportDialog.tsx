@@ -9,7 +9,9 @@ import { customThemes } from '../themes/library';
 import { resolveTheme } from '../themes/presets';
 import type { ExportStep } from './blocks';
 import './export.css';
-import { baseName, exportDocument, type ExportFormat } from './exportDocument';
+import { copyFormatted } from './copy';
+import { baseName, createFile, exportDocument, type ExportFormat } from './exportDocument';
+import { isShareable, shareData } from './share';
 
 const FORMATS: readonly ExportFormat[] = ['md', 'zip', 'html', 'pdf'];
 
@@ -23,8 +25,11 @@ export default function ExportDialog() {
   const [name, setName] = useState(doc?.nombre ?? t.untitled);
   const [format, setFormat] = useState<ExportFormat>('html');
   const [progress, setProgress] = useState<{ step: ExportStep; value: number } | null>(null);
-  const [status, setStatus] = useState<string[]>([]);
-  const [failed, setFailed] = useState(false);
+  const [status, setStatus] = useState<readonly string[]>([]);
+  /** Explicación del fallo, o vacío. */
+  const [failure, setFailure] = useState('');
+  /** Preparado, a la espera de otra pulsación: el navegador solo comparte justo después de una. */
+  const [ready, setReady] = useState<ShareData | null>(null);
   const running = useRef<AbortController>(null);
   // Al cerrar la ventana se cancela.
   useEffect(() => () => running.current?.abort(), []);
@@ -32,18 +37,17 @@ export default function ExportDialog() {
   const fileName = `${baseName(name)}.${format}`;
   const hasAssets = /asset:[\w-]/.test(getDraftText());
 
-  const submit = async (event: SyntheticEvent) => {
-    event.preventDefault();
-    if (running.current) {
-      running.current.abort();
-      return;
-    }
+  /** Mismo recorrido para exportar y para compartir: progreso, cancelación y lo que ha faltado. */
+  const work = async (
+    failed: string,
+    task: (options: Parameters<typeof exportDocument>[0]) => Promise<readonly string[]>,
+  ) => {
     const controller = new AbortController();
     running.current = controller;
     setStatus([]);
-    setFailed(false);
+    setFailure('');
     try {
-      const images = await exportDocument({
+      const lines = await task({
         name,
         format,
         markdown: getDraftText(),
@@ -54,24 +58,74 @@ export default function ExportDialog() {
           if (!controller.signal.aborted) setProgress({ step, value: done / total });
         },
       });
-      const { remoteImages = 0, missingImages = 0 } = images ?? {};
-      setStatus([
-        // Del PDF no se sabe si se ha llegado a guardar.
-        ...(format === 'pdf' ? [] : [s.exported(fileName)]),
-        ...(format === 'html' && remoteImages > 0 ? [s.remoteImages(remoteImages)] : []),
-        ...(missingImages > 0 ? [s.missingImages(missingImages)] : []),
-      ]);
+      setStatus(lines);
     } catch {
       if (controller.signal.aborted) setStatus([s.exportCancelled]);
-      else setFailed(true);
+      else setFailure(failed);
     } finally {
       running.current = null;
       setProgress(null);
     }
   };
+  const missing = ({ remoteImages = 0, missingImages = 0 }) => [
+    ...(format === 'html' && remoteImages > 0 ? [s.remoteImages(remoteImages)] : []),
+    ...(missingImages > 0 ? [s.missingImages(missingImages)] : []),
+  ];
+
+  const submit = (event: SyntheticEvent) => {
+    event.preventDefault();
+    if (running.current) {
+      running.current.abort();
+      return;
+    }
+    void work(s.exportFailed, async (options) => [
+      // Del PDF no se sabe si se ha llegado a guardar.
+      ...(format === 'pdf' ? [] : [s.exported(fileName)]),
+      ...missing(await exportDocument(options)),
+    ]);
+  };
+
+  const send = async (data: ShareData): Promise<readonly string[]> => {
+    setReady(null);
+    try {
+      await navigator.share(data);
+    } catch (error) {
+      const { name: reason } = error as DOMException;
+      if (reason === 'NotAllowedError') {
+        setReady(data);
+        return [s.shareReady];
+      }
+      if (reason !== 'AbortError') throw error; // Lo ha cerrado la persona.
+    }
+    return [];
+  };
+  const share = () =>
+    work(s.shareFailed, async (options) => {
+      if (ready) return send(ready);
+      if (format === 'pdf') return [];
+      const { file, ...images } = await createFile({ ...options, format });
+      return [...missing(images), ...(await send(await shareData(file)))];
+    });
+
+  const copy = () => {
+    setStatus([]);
+    setFailure('');
+    copyFormatted().then(
+      (images) => {
+        setStatus([s.copied, ...(images > 0 ? [s.missingImages(images)] : [])]);
+      },
+      () => {
+        setFailure(t.copyFailed);
+      },
+    );
+  };
 
   return (
-    <form className="form" onSubmit={(event) => void submit(event)}>
+    <form className="form" onSubmit={submit}>
+      <button type="button" className="button" disabled={progress !== null} onClick={copy}>
+        {s.copyFormatted}
+      </button>
+      <p className="hint">{s.copyFormattedHint}</p>
       <fieldset className="export-fields" disabled={progress !== null}>
         <label htmlFor={`${id}-name`}>{s.fileName}</label>
         <input
@@ -83,6 +137,7 @@ export default function ExportDialog() {
           aria-describedby={`${id}-saved-as`}
           onChange={(event) => {
             setName(event.target.value);
+            setReady(null);
           }}
         />
         <p id={`${id}-saved-as`} className="hint">
@@ -98,6 +153,7 @@ export default function ExportDialog() {
                 checked={format === value}
                 onChange={() => {
                   setFormat(value);
+                  setReady(null);
                 }}
               />
               <span>
@@ -120,8 +176,18 @@ export default function ExportDialog() {
           <p key={line}>{line}</p>
         ))}
       </div>
-      {failed && <p role="alert">{s.exportFailed}</p>}
+      {failure && <p role="alert">{failure}</p>}
       <div className="dialog-actions">
+        {isShareable(format) && (
+          <button
+            type="button"
+            className="button"
+            disabled={progress !== null}
+            onClick={() => void share()}
+          >
+            {s.share}
+          </button>
+        )}
         {/* El mismo botón exporta y cancela: el foco no se pierde. */}
         <button type="submit" className="button button-primary">
           {progress ? s.cancelExport : t.export}

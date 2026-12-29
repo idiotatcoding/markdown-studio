@@ -216,6 +216,9 @@ test('los modos Focus y Typewriter actúan y se recuerdan', async ({ page }) => 
   await editor(page).fill(Array.from({ length: 80 }, (_, n) => `párrafo ${n}`).join('\n\n'));
   await page.getByRole('button', { name: /Focus/ }).click();
   await page.getByRole('button', { name: /Typewriter/ }).click();
+  // `fill` selecciona todo de forma nativa. En Android, CodeMirror lo toma por un arrastre de los
+  // tiradores y durante un segundo no escribe la selección en el DOM (`scheduleAndroidSelectionEnd`).
+  await page.waitForTimeout(1500);
   await editor(page).focus();
   await page.keyboard.press('ControlOrMeta+Home');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');

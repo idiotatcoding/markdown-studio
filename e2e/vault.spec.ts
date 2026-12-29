@@ -262,6 +262,8 @@ test('el backup recupera documentos e imágenes en otro dispositivo', async ({ p
   await openMenu(other);
   await list(other).getByRole('button', { name: 'Bienvenida (2)', exact: true }).click();
   if (!isWide(other)) {
+    // El menú se cierra cuando el documento ya está leído; hasta entonces tapa el resto.
+    await expect(other.getByRole('dialog')).toHaveCount(0);
     await other.getByRole('radio', { name: 'Vista previa' }).check({ force: true });
   }
   await expect(other.getByRole('img', { name: 'foto' })).toHaveAttribute('src', /^blob:/);

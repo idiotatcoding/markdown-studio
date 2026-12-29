@@ -8,8 +8,8 @@ import type { DocumentSummary } from '../types';
 
 type Target = Pick<DocumentSummary, 'id' | 'nombre' | 'carpeta' | 'enPapelera'>;
 
-const pathOf = ({ carpeta, nombre }: Target) => (carpeta ? `${carpeta}/${nombre}` : nombre);
-const keyOf = (text: string) => cleanFolder(text).normalize('NFC').toLowerCase();
+export const pathOf = ({ carpeta, nombre }: Target) => (carpeta ? `${carpeta}/${nombre}` : nombre);
+export const keyOf = (text: string) => cleanFolder(text).normalize('NFC').toLowerCase();
 /** Igual en todos los dispositivos, aunque haya nombres repetidos. */
 const inOrder = (a: Target, b: Target) =>
   a.carpeta.localeCompare(b.carpeta) || (a.id < b.id ? -1 : 1);

@@ -166,6 +166,28 @@ describe('enlaces a otros documentos', () => {
     ]);
     expect(found.map(({ from, to }) => text.slice(from, to))).toEqual(['[[A]]', '[[B|b]]', '[[A]]']);
   });
+
+  it('su posición es la del enlace aunque se repita en el código, en una tabla o en una nota', () => {
+    const text = [
+      'Uno[^n] `[[A]]` y [[A]]^[dos `[[A]]` y [[A]]]',
+      '',
+      '[^n]: Nota con [[A|x]]',
+      '',
+      '| `[[A]]` | [[B]] |',
+      '| --- | --- |',
+      '| | `[[A\\|t]]` [[A\\|t]] |',
+      '| [[A]] | [[A]] |',
+      '',
+      '> - `[[A]]`',
+      '>   [[A]]',
+    ].join('\n');
+    const found = findWikiLinks(text);
+    // Todo lo que está en código se borra: lo que queda son exactamente los enlaces.
+    const bare = text.replace(/`[^`]*`/g, (code) => ' '.repeat(code.length));
+    const expected = [...bare.matchAll(/\[\[[^\]]*\]\]/g)].map(({ index, 0: link }) => [index, link]);
+    expect(found.map(({ from, to }) => [from, text.slice(from, to)])).toEqual(expected);
+    expect(expected).toHaveLength(8);
+  });
 });
 
 describe('índice', () => {

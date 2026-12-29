@@ -6,7 +6,22 @@ export type WikiToken = {
   target: string;
   /** Lo mismo, tal como está escrito. */
   source: string;
+  /** Cuántas veces aparece antes lo mismo en el bloque, por ejemplo como código. */
+  before: number;
+  block: Block;
 };
+
+/** Texto en el que está. Una nota al pie en línea acaba lejos del suyo. */
+interface Block {
+  line: number;
+  /** Texto de las celdas de la misma fila, si es una tabla, y cuántas van antes. */
+  cells: string[];
+  cell: number;
+}
+
+interface BlockEnv {
+  block?: Block;
+}
 
 /** Destino interno de un enlace a otro documento. La vista previa lo abre sin salir de la aplicación. */
 export const WIKI_PREFIX = '#wiki/';
@@ -16,6 +31,24 @@ export const WIKI_PREFIX = '#wiki/';
  * enlace normal de Markdown.
  */
 export function wikiLinks(md: MarkdownIt): void {
+  // La regla de siempre, que además anota qué bloque se está leyendo.
+  md.core.ruler.at('inline', (state) => {
+    const env = state.env as BlockEnv;
+    let line = 0;
+    let cells: string[] = [];
+    for (const token of state.tokens) {
+      if (token.map && token.nesting >= 0) {
+        [line] = token.map;
+        cells = [];
+      }
+      if (token.type !== 'inline') continue;
+      env.block = { line, cells, cell: cells.length };
+      cells.push(token.content);
+      token.children ??= [];
+      state.md.inline.parse(token.content, state.md, state.env, token.children);
+    }
+  });
+
   md.inline.ruler.before('link', 'wikilink', (state, silent) => {
     const { src, pos, posMax } = state;
     if (!src.startsWith('[[', pos)) return false;
@@ -28,7 +61,9 @@ export function wikiLinks(md: MarkdownIt): void {
     if (!silent) {
       const token = state.push('wikilink', 'a', 0);
       token.content = alias.join('|').trim() || target;
-      token.meta = { target, source } satisfies WikiToken;
+      const { block = { line: 0, cells: [], cell: 0 } } = state.env as BlockEnv;
+      const before = src.slice(0, pos).split(`[[${source}`).length - 1;
+      token.meta = { target, source, before, block } satisfies WikiToken;
     }
     state.pos = end + 2;
     return true;

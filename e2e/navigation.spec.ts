@@ -182,6 +182,21 @@ test('WikiLinks: autocompletado, navegación, creación y enlaces entrantes', as
   await expect(page).toHaveTitle('Bienvenida - Markdown Studio');
 });
 
+test('al renombrar un documento, los enlaces lo siguen', async ({ page }) => {
+  await createBlank(page, 'Origen');
+  await write(page, 'Ver [[Bienvenida|la portada]] y `[[Bienvenida]]`');
+  await pressMod(page, 'p');
+  await page.getByRole('option').filter({ hasText: 'Bienvenida' }).first().click();
+  await expect(page).toHaveTitle('Bienvenida - Markdown Studio');
+  await command(page, 'renombrar');
+  await page.getByLabel('Nombre').fill('Portada');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Se han actualizado los enlaces de 1 documento.')).toBeVisible();
+  await command(page, 'enlaces entrantes');
+  await page.getByRole('button', { name: 'Ver [[Portada|la portada]] y `[[Bienvenida]]`' }).click();
+  await expect(page).toHaveTitle('Origen - Markdown Studio');
+});
+
 test('las propiedades cambian el documento, se deshacen y no salen en la vista previa', async ({ page }) => {
   // Corto: CodeMirror solo dibuja las líneas que se ven.
   await write(page, '---\ntitle: Viaje\ntags: [mar, 2026]\n---\n\n# Viaje');

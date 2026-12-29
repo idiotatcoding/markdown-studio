@@ -89,23 +89,41 @@ export async function duplicateDocument(id: DocumentId): Promise<void> {
   });
 }
 
-async function patch(id: DocumentId, change: Parameters<typeof patchDocument>[1]): Promise<void> {
-  await attempt(async () => {
-    await patchDocument(id, change);
+type Change = Parameters<typeof patchDocument>[1];
+
+async function patch(id: DocumentId, change: Change): Promise<boolean> {
+  const done = await attempt(async () => {
+    const found = await patchDocument(id, change);
     await announceDocuments([id]);
+    return found;
   });
+  return done ?? false;
 }
 
 /** Como `patch`, pero sin repetir un nombre en la carpeta: un enlace `[[...]]` solo llegaría a uno. */
-async function place(id: DocumentId, change: Parameters<typeof patchDocument>[1]): Promise<void> {
+async function place(id: DocumentId, change: Change): Promise<void> {
   const { docs } = library.get();
   const doc = docs.find((other) => other.id === id);
-  if (!doc) return patch(id, change);
+  if (!doc) {
+    await patch(id, change);
+    return;
+  }
   const { nombre, carpeta } = { ...doc, ...change };
   const others = docs.filter((other) => other.id !== id);
   const name = uniqueName(nombre, namesIn(others, carpeta));
-  await patch(id, name === doc.nombre ? change : { ...change, nombre: name });
-  if (name !== nombre) notify(t().nameTaken(nombre, name));
+  const saved = await patch(id, name === doc.nombre ? change : { ...change, nombre: name });
+  if (!saved) return;
+  const notice = name === nombre ? '' : t().nameTaken(nombre, name);
+  if (notice) notify(notice);
+  if (doc.enPapelera || (name === doc.nombre && carpeta === doc.carpeta)) return;
+  // No se espera: con muchos documentos tarda, y el cambio de nombre ya está hecho.
+  const after = docs.map((other) => (other === doc ? { ...doc, nombre: name, carpeta } : other));
+  void import('../navigation/renameLinks').then(
+    ({ updateLinks }) => updateLinks(docs, after, notice),
+    () => {
+      notify(t().loadFailed);
+    },
+  );
 }
 
 export async function renameDocument(id: DocumentId, name: string): Promise<void> {

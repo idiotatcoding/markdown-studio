@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { leanLanguages } from './languages.config.ts';
 import { pwa } from './pwa.config.ts';
 
 // CodeMirror inyecta hojas de estilo en tiempo de ejecución: style-src necesita 'unsafe-inline'.
@@ -55,11 +56,8 @@ function lazyHtmlGrammar(): Plugin {
 const SHARED =
   /[\\/]src[\\/](state[\\/]|storage[\\/](database|hash)|i18n[\\/](index|es)\.|documents[\\/](actions|changes|filters|library|model|repository|session)\.|navigation[\\/]shortcuts|sync[\\/]state|themes[\\/]library|ui[\\/](Dialog|IconButton|download|icon|lazy)\.)/;
 
-const RARE_LANGUAGES =
-  /legacy-modes[\\/]mode[\\/](?!(clike|clojure|cmake|css|diff|dockerfile|erlang|fortran|groovy|haskell|http|javascript|jinja2|julia|lua|mathematica|nginx|octave|pascal|perl|powershell|properties|protobuf|python|r|ruby|sas|sass|scheme|shell|simple-mode|sql|stex|swift|tcl|toml|verilog|vb|vhdl|xml|yaml)\.)/;
-
 export default defineConfig({
-  plugins: [react(), cspMeta(), lazyHtmlGrammar(), pwa()],
+  plugins: [react(), cspMeta(), lazyHtmlGrammar(), leanLanguages(), pwa()],
   build: {
     manifest: true,
     rolldownOptions: {
@@ -68,8 +66,6 @@ export default defineConfig({
           groups: [
             // Lo que comparten la entrada y casi todo lo demás: junto se comprime mejor.
             { name: 'app', test: SHARED },
-            // Lo mismo con los lenguajes que casi nadie usa. Los habituales van cada uno aparte.
-            { name: 'rare-languages', test: RARE_LANGUAGES },
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
             { name: 'dompurify', test: /node_modules[\\/]dompurify[\\/]/ },

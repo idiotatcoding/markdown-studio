@@ -4,7 +4,7 @@ Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede inst
 
 ## Qué hace
 
-- **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente y modos Focus y Typewriter.
+- **Editor** con resaltado, plegado, autocompletado, barra de formato, comandos con `/`, pegado inteligente, corrector ortográfico del navegador y modos Focus y Typewriter.
 - **Vista previa** sincronizada con el editor: GFM, tareas, notas al pie, avisos, código, fórmulas con KaTeX y diagramas con Mermaid.
 - **Documentos** con carpetas, etiquetas, favoritos, papelera, 12 plantillas, historial de versiones e importación de archivos `.md`, carpetas y `.zip` con imágenes.
 - **Enlaces entre documentos** con `[[Documento]]`, que se actualizan al cambiar un nombre, enlaces entrantes, índice y propiedades YAML.
@@ -96,7 +96,7 @@ Los documentos, las imágenes y los temas propios se guardan en IndexedDB, y las
 - **El backup** incluye documentos, imágenes, temas propios, ajustes y registro de borrados. El historial de versiones y la contraseña son opcionales. Con contraseña va cifrado, y sin ella no se puede abrir: la aplicación no la guarda. Al importarlo no se sobrescribe ni se elimina nada.
 - **Safari borra lo que guarda una página** tras [siete días de uso sin abrirla](https://webkit.org/?p=10218). La aplicación avisa una vez. Protegen de ello un backup, la sincronización o añadirla a la pantalla de inicio, donde empieza vacía: hay que importar en ella un backup.
 - **Borrar un documento de la papelera** es definitivo. Queda una marca sin nombre ni contenido, que evita que otro dispositivo o un backup antiguo lo devuelva sin avisar.
-- **La aplicación no envía datos a nadie**, salvo a tu Google Drive si lo activas. Si un documento contiene imágenes de internet, el navegador las pide a su servidor al mostrarlas.
+- **La aplicación no envía datos a nadie**, salvo a tu Google Drive si lo activas. Si un documento contiene imágenes de internet, el navegador las pide a su servidor al mostrarlas. El corrector es el del navegador: si en Chrome has activado la revisión mejorada, Chrome envía a Google el texto que revisa.
 - **Diagnóstico** muestra el espacio usado y los fallos. Su archivo no contiene textos ni nombres de documentos.
 
 ## Google Drive

@@ -129,7 +129,10 @@ test('Imprenta va en dos columnas si caben y no descoloca el scroll', async ({ p
   const columns = () =>
     preview.evaluate((pane) => {
       const blocks = [...pane.querySelectorAll('.md-block')].slice(1, 5);
-      return new Set(blocks.map((block) => Math.round(block.getClientRects()[0]?.left ?? 0))).size;
+      // WebKit añade a veces trozos vacíos en la primera columna: solo cuenta lo que se ve.
+      const left = (block: Element) =>
+        [...block.getClientRects()].find(({ width, height }) => width > 0 && height > 0)?.left ?? 0;
+      return new Set(blocks.map((block) => Math.round(left(block)))).size;
     });
   await expect.poll(columns).toBe(2);
   // El mismo apartado arriba en los dos paneles, aunque los párrafos vuelvan a subir.

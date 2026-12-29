@@ -1,4 +1,5 @@
 import { Download, Menu, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
+import { session } from '../documents/session';
 import { useI18n } from '../i18n';
 import { openDialog } from '../state/dialog';
 import { setPreferences } from '../state/preferences';
@@ -16,6 +17,46 @@ interface Props {
   onOpenSettings: () => void;
 }
 
+/** El documento abierto. Al pulsarlo se cambia su nombre. */
+function DocumentTitle() {
+  const t = useI18n();
+  const { doc } = session.use();
+  if (!doc) {
+    return (
+      <div className="brand">
+        <h1>{t.appName}</h1>
+        <p>{t.appSubtitle}</p>
+      </div>
+    );
+  }
+  const { id, nombre, carpeta, enPapelera } = doc;
+  const name = (
+    <>
+      <span>{nombre}</span>
+      {carpeta && <small>{carpeta}</small>}
+    </>
+  );
+  return (
+    <h1 className="brand">
+      {enPapelera ? (
+        <span className="doc-title">{name}</span>
+      ) : (
+        <button
+          type="button"
+          className="doc-title"
+          title={t.rename}
+          aria-haspopup="dialog"
+          onClick={() => {
+            openDialog({ name: 'rename', docId: id });
+          }}
+        >
+          {name}
+        </button>
+      )}
+    </h1>
+  );
+}
+
 export function Header({ wide, mode, sidebarOpen, onOpenMenu, onOpenSettings }: Props) {
   const t = useI18n();
   const SidebarIcon = sidebarOpen ? PanelLeftClose : PanelLeftOpen;
@@ -30,10 +71,7 @@ export function Header({ wide, mode, sidebarOpen, onOpenMenu, onOpenSettings }: 
         <span className="logo" aria-hidden="true">
           M
         </span>
-        <div className="brand">
-          <h1>{t.appName}</h1>
-          <p>{t.appSubtitle}</p>
-        </div>
+        <DocumentTitle />
       </div>
       <ViewModeControl mode={mode} allowSplit={wide} />
       {wide && (

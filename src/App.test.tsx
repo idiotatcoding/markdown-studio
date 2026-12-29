@@ -2,7 +2,7 @@ import { EditorView } from '@codemirror/view';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { getDraftText } from './state/draft';
 import { getPreferences } from './state/preferences';
@@ -95,17 +95,36 @@ describe('App', () => {
   it('abre cada ventana desde el menú móvil', async () => {
     setMedia({ wide: false, dark: false });
     render(<App />);
-    for (const [link, name] of [
-      ['Ajustes y sincronización', 'Ajustes'],
-      ['Accesibilidad', 'Accesibilidad'],
-      ['Acerca de', 'Acerca de'],
-    ] as const) {
+    for (const name of ['Ajustes', 'Diagnóstico', 'Accesibilidad', 'Acerca de']) {
       await userEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
-      await userEvent.click(screen.getByRole('button', { name: link }));
+      await userEvent.click(screen.getByRole('button', { name: 'Ajustes y sincronización' }));
+      // Los demás se abren desde los ajustes.
+      if (name !== 'Ajustes') await userEvent.click(screen.getByRole('button', { name }));
       expect(screen.getAllByRole('dialog')).toHaveLength(1);
       const dialog = screen.getByRole('dialog', { name });
       await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
     }
+  });
+
+  it('el corrector se activa y se desactiva en los ajustes, sin crear el editor de nuevo', async () => {
+    render(<App />);
+    const view = editorView();
+    expect(view.contentDOM).toHaveAttribute('spellcheck', 'true');
+    expect(view.contentDOM).toHaveAttribute('autocapitalize', 'sentences');
+    const [settings] = screen.getAllByRole('button', { name: 'Ajustes' });
+    if (settings) await userEvent.click(settings);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Corregir la ortografía al escribir' }));
+    expect(getPreferences().spellcheck).toBe(false);
+    expect(editorView()).toBe(view);
+    expect(view.contentDOM).toHaveAttribute('spellcheck', 'false');
+    expect(view.contentDOM).toHaveAttribute('autocapitalize', 'off');
+  });
+
+  it('en un iPhone no activa las comillas ni los guiones tipográficos', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone)');
+    render(<App />);
+    expect(editorView().contentDOM).toHaveAttribute('spellcheck', 'false');
+    expect(editorView().contentDOM).toHaveAttribute('autocorrect', 'on');
   });
 
   it('oculta y muestra la barra lateral', async () => {

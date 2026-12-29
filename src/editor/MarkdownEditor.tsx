@@ -15,6 +15,7 @@ import { pendingRanges } from './pendingRanges';
 import { editorSetup } from './setup';
 import { slashCommands } from './slashCommands';
 import { smartPaste } from './smartPaste';
+import { spelling } from './spelling';
 import { wikiLinkEditing } from './wikiLinks';
 
 interface Props {
@@ -26,6 +27,7 @@ interface Props {
   dark: boolean;
   focus: boolean;
   typewriter: boolean;
+  spellcheck: boolean;
   readOnly: boolean;
   /** Texto que se selecciona y se muestra al abrir. */
   selection: { from: number; to: number } | null;
@@ -216,6 +218,7 @@ const createCompartments = () => ({
   appearance: new Compartment(),
   language: new Compartment(),
   modes: new Compartment(),
+  spelling: new Compartment(),
   readOnly: new Compartment(),
   search: new Compartment(),
 });
@@ -223,7 +226,7 @@ const createCompartments = () => ({
 type Compartments = ReturnType<typeof createCompartments>;
 
 function createState(props: Props, compartments: Compartments, text: string): EditorState {
-  const { onChange, locale, dark, focus, typewriter, readOnly, selection } = props;
+  const { onChange, locale, dark, focus, typewriter, spellcheck, readOnly, selection } = props;
   return EditorState.create({
     doc: text,
     ...(selection ? { selection: { anchor: selection.from, head: selection.to } } : {}),
@@ -245,6 +248,7 @@ function createState(props: Props, compartments: Compartments, text: string): Ed
       compartments.locale.of(localized(locale)),
       compartments.appearance.of(appearance(dark)),
       compartments.modes.of(modes(focus, typewriter)),
+      compartments.spelling.of(spelling(spellcheck)),
       compartments.readOnly.of(readOnly ? readOnlyEditor : []),
       EditorView.updateListener.of((update) => {
         // Lo que viene del almacenamiento ya está en el borrador.
@@ -265,7 +269,7 @@ function prepare(props: Props) {
 
 /** No controlado: CodeMirror es dueño del texto y avisa de cada cambio. */
 export function MarkdownEditor(props: Props) {
-  const { locale, dark, focus, typewriter, readOnly } = props;
+  const { locale, dark, focus, typewriter, spellcheck, readOnly } = props;
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const fresh = useRef(false);
@@ -313,10 +317,11 @@ export function MarkdownEditor(props: Props) {
         compartments.locale.reconfigure(localized(locale)),
         compartments.appearance.reconfigure(appearance(dark)),
         compartments.modes.reconfigure(modes(focus, typewriter)),
+        compartments.spelling.reconfigure(spelling(spellcheck)),
         compartments.readOnly.reconfigure(readOnly ? readOnlyEditor : []),
       ],
     });
-  }, [compartments, locale, dark, focus, typewriter, readOnly]);
+  }, [compartments, locale, dark, focus, typewriter, spellcheck, readOnly]);
 
   return <div ref={host} className="editor-host" />;
 }

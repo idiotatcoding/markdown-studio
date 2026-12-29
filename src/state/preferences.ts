@@ -28,6 +28,7 @@ export function parsePreferences(raw: string | null, language: string): Preferen
     panelOpen: oneOf([true, false], stored.panelOpen, false),
     focusMode: oneOf([true, false], stored.focusMode, false),
     typewriterMode: oneOf([true, false], stored.typewriterMode, false),
+    spellcheck: oneOf([true, false], stored.spellcheck, true),
   };
 }
 

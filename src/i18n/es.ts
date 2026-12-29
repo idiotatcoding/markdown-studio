@@ -14,6 +14,7 @@ export const es = {
   themeDark: 'Oscuro',
   themeSystem: 'Sistema',
   language: 'Idioma',
+  spellcheck: 'Corregir la ortografía al escribir',
   documentTheme: 'Tema del documento',
   documentThemeName: (name: string) => `Tema: ${name}`,
   customThemes: 'Temas propios',

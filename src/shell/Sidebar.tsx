@@ -1,13 +1,10 @@
 import {
-  Accessibility,
-  Activity,
   Archive,
   Cloud,
   CloudAlert,
   Command,
   Download,
   FilterX,
-  Info,
   Search,
   Settings,
   TableOfContents,
@@ -89,9 +86,6 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
         ] as const)),
     { name: 'settings', label: t.settingsAndSync, Icon: Settings },
     { name: 'backup', label: t.backup, Icon: Archive },
-    { name: 'diagnostics', label: t.diagnostics, Icon: Activity },
-    { name: 'accessibility', label: t.accessibility, Icon: Accessibility },
-    { name: 'about', label: t.about, Icon: Info },
   ] as const;
 
   return (
@@ -186,17 +180,20 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
               })}
             </ul>
           )}
-          <button
-            type="button"
-            className="sidebar-item"
-            aria-pressed={inTrash}
-            onClick={() => {
-              filters.set({ ...active, scope: inTrash ? 'all' : 'trash', folder: null });
-            }}
-          >
-            <Trash2 {...ICON.button} />
-            <span>{t.count(t.trash, counts.trash)}</span>
-          </button>
+          {/* Vacía no hace falta: sigue en el selector. */}
+          {(inTrash || counts.trash > 0) && (
+            <button
+              type="button"
+              className="sidebar-item"
+              aria-pressed={inTrash}
+              onClick={() => {
+                filters.set({ ...active, scope: inTrash ? 'all' : 'trash', folder: null });
+              }}
+            >
+              <Trash2 {...ICON.button} />
+              <span>{t.count(t.trash, counts.trash)}</span>
+            </button>
+          )}
         </section>
       )}
       <ThemeSection onCustomize={open('themes')} />

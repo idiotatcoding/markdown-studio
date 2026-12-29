@@ -52,6 +52,8 @@ export interface Preferences {
   panelOpen: boolean;
   focusMode: boolean;
   typewriterMode: boolean;
+  /** Corrector ortográfico y autocorrección del navegador en el editor. */
+  spellcheck: boolean;
 }
 
 export interface MetaRecord {

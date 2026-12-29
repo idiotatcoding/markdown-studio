@@ -115,6 +115,8 @@ test('las ventanas devuelven el foco al cerrarse', async ({ page }) => {
 
 test('sin scroll horizontal ni objetivos táctiles pequeños', async ({ page }) => {
   await editor(page).fill('palabra-muy-larga'.repeat(60));
+  // La CI y muchos dispositivos usan fuentes más anchas: el espaciado de WCAG 1.4.12 lo simula.
+  await page.addStyleTag({ content: '* { letter-spacing: 0.12em; word-spacing: 0.16em }' });
   const widths = isWide(page) ? [1024, 1280, 1920] : [320, page.viewportSize()?.width ?? 0];
   for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });

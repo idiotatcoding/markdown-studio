@@ -429,7 +429,8 @@ button.sidebar-item:hover {
 
 .stats {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 0 14px;
   padding: 0;
   list-style: none;
   white-space: nowrap;
@@ -544,8 +545,17 @@ button.sidebar-item:hover {
     clip-path: inset(50%);
   }
 
+  /* Con fuentes anchas, el texto pasa a dos líneas en vez de desbordar la página. */
+  .segmented {
+    flex-shrink: 1;
+  }
+
   .segmented label {
+    min-width: 0;
     padding: 0 10px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
   }
 
   .segmented svg {

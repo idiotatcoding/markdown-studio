@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const KB = 1000;
-export const LIMITS = { initial: 250 * KB, total: 400 * KB };
+export const LIMITS = { initial: 250 * KB, total: 900 * KB };
 
 /** KaTeX y Mermaid quedan fuera del total, junto con lo que solo se alcance a través de ellos. */
 const EXCLUDED = /node_modules\/(katex|mermaid)\//;

@@ -1,6 +1,8 @@
 <contexto>
 Construye desde cero **Markdown Studio 1.0**: una PWA de edición Markdown, gratuita, con licencia MIT y sin backend. La usarán alumnos y profesorado para tomar apuntes, escribir trabajos, presentarlos en clase y repartir ejercicios, en ordenador, tablet y móvil. Debe sentirse como una aplicación comercial bien acabada.
 
+Este documento es la especificación completa. No hay código, documentación ni versiones anteriores que consultar: todo lo que se nombra aquí lo creas tú.
+
 Quien la usa puede no saber Markdown, trabajar en un ordenador compartido, tener mala conexión o depender de un lector de pantalla. Los documentos viven solo en su navegador: no hay servidor desde el que recuperarlos, así que perder texto es el peor fallo posible.
 
 Prioridades cuando dos requisitos compitan:
@@ -15,9 +17,9 @@ Todas las funciones deben ser reales y operativas, sin maquetas, datos simulados
 
 <forma_de_trabajo>
 **Autonomía**
-- Trabaja en el repositorio actual. Si está vacío, créalo todo. Si ya hay trabajo, lee `PROGRESO.md`, los ADR y `git log`, ejecuta las pruebas y continúa donde se quedó.
+- Empieza en un repositorio vacío y créalo todo. Si algo no está definido, decide según las prioridades y anótalo.
 - Decide por tu cuenta lo reversible, anótalo y sigue sin esperar aprobación. Pregunta antes de algo destructivo, de cambiar el alcance o de publicar en un servicio externo.
-- La tarea es larga y puede ocupar varias ventanas de contexto. No la recortes ni la des por terminada por falta de espacio: guarda el estado en `PROGRESO.md` y en git, y continúa.
+- La tarea es larga y puede ocupar varias ventanas de contexto. No la recortes ni la des por terminada por falta de espacio: guarda el estado en `PROGRESO.md` y en git, y continúa. Si retomas tu propio trabajo tras un corte, lee esos dos registros, ejecuta las pruebas y sigue donde lo dejaste.
 
 **Fases**
 - Antes de programar, escribe un ADR breve, el árbol de archivos y los contratos de tipos.
@@ -38,7 +40,7 @@ Todas las funciones deben ser reales y operativas, sin maquetas, datos simulados
 <stack>
 TypeScript 6 (`strict`, `noUncheckedIndexedAccess`), React 19, Vite 8, CodeMirror 6, `markdown-it` con `markdown-it-footnote`, DOMPurify, KaTeX, Mermaid, `idb`, `js-yaml` (solo para leer), `turndown` (HTML pegado), `uqr` (código QR), `lucide-react`, `simple-icons`, fuentes de `@fontsource`, `vite-plugin-pwa` con Workbox, Vitest, Testing Library, `fake-indexeddb`, `jest-axe`, Playwright con `@axe-core/playwright` y Lighthouse CI.
 
-- Son las versiones mayores con las que se construyó la 1.0 en diciembre de 2026. Consulta en el registro la última versión estable y compatible de cada una, respeta las `peerDependencies` y fíjala en el lockfile.
+- Son versiones mayores compatibles entre sí en diciembre de 2026. Consulta en el registro la última versión estable y compatible de cada una, respeta las `peerDependencies` y fíjala en el lockfile.
 - No pases a TypeScript 7 mientras `typescript-eslint` no lo admita.
 - Node.js 26 en CI y 24 como mínimo.
 - Aísla `vite-plugin-pwa` en un solo archivo para poder sustituirlo.
@@ -162,13 +164,13 @@ Enviar a la papelera es un cambio normal del documento (`enPapelera`, `deletedAt
 ## Temas del documento
 Un tema es una composición, no solo una paleta. Cinco temas originales, minimalistas, cada uno con versión de día y de noche que sigue a la aplicación. No copies el aspecto ni el nombre de otros productos.
 
-| Tema | Idea | Lo que lo identifica | Día: fondo, tinta | Letras |
-| --- | --- | --- | --- | --- |
-| Cuaderno suizo (por defecto) | Tipografía suiza | Títulos colgados en una columna estrecha, texto en la ancha y un rojo (`#e0001b`) | `#ffffff`, `#111111` | Hanken Grotesk, JetBrains Mono |
-| Grotesco | Cartel | Titular condensado enorme, texto con remates y filetes gruesos | `#e9e9e6`, `#0c0c0c` | Special Gothic Condensed One, Source Serif 4, DM Mono |
-| Mínimo | Solo tipografía | Tamaño, finura y aire, sin filetes ni colores | `#ffffff`, `#141414` | Mona Sans, JetBrains Mono |
-| Imprenta | Periódico | Cabecera entre filetes, entradilla en cursiva y dos columnas justificadas | `#f4f3ef`, `#161513` | Noto Serif Display, STIX Two Text, Courier Prime |
-| Alternativo | Fanzine fotocopiado | Titulares recortados y torcidos, citas a rotulador y fluorescente | `#f5f5f3`, `#0e0e0e` | Anton, Permanent Marker, Courier Prime |
+| Tema | Idea | Lo que lo identifica | Día: fondo, tinta | Noche: fondo, tinta | Letras |
+| --- | --- | --- | --- | --- | --- |
+| Cuaderno suizo (por defecto) | Tipografía suiza | Títulos colgados en una columna estrecha, texto en la ancha y un rojo (`#e0001b` de día, `#ff5a4f` de noche) | `#ffffff`, `#111111` | `#121212`, `#ededed` | Hanken Grotesk, JetBrains Mono |
+| Grotesco | Cartel | Titular condensado enorme, texto con remates y filetes gruesos | `#e9e9e6`, `#0c0c0c` | `#0c0c0c`, `#e9e9e6` | Special Gothic Condensed One, Source Serif 4, DM Mono |
+| Mínimo | Solo tipografía | Tamaño, finura y aire, sin filetes ni colores | `#ffffff`, `#141414` | `#141414`, `#ececec` | Mona Sans, JetBrains Mono |
+| Imprenta | Periódico | Cabecera entre filetes, entradilla en cursiva y dos columnas justificadas | `#f4f3ef`, `#161513` | `#171614`, `#e4e1da` | Noto Serif Display, STIX Two Text, Courier Prime |
+| Alternativo | Fanzine fotocopiado | Titulares recortados y torcidos, citas a rotulador y fluorescente | `#f5f5f3`, `#0e0e0e` | `#0e0e0e`, `#f0f0ee` | Anton, Permanent Marker, Courier Prime |
 
 - La composición depende del ancho del panel, no de la pantalla: pasa a una columna si no caben dos.
 - Las fuentes van con la aplicación, con su licencia. El navegador solo pide las del tema en uso.
@@ -200,7 +202,7 @@ Nombre editable y saneado. Lo largo muestra progreso y se puede cancelar. Se exp
 - OAuth con Google Identity Services, cargado solo al usarlo, scope `drive.file`, token en `sessionStorage` y revocación. Cada instalación escribe su `clientId` en Ajustes, con una guía de cinco pasos. Sin activarla no se hace ninguna petición a Google, y una prueba lo comprueba.
 - Separa las capas: API de Drive, plan sin efectos, escritura en transacciones y motor. Prueba el motor con un Drive en memoria y varios dispositivos.
 - Documentos como `<docId>.md`, con metadatos en `description`, incluidas las marcas de papelera, con backoff y `AbortController`. Automática cada 5 min mientras el token valga.
-- Una subida pone `max(revisión remota, base) + 1`. `baseRevision` y `baseHash` son la revisión y el `contentHash` de la última versión que el dispositivo sincronizó en la carpeta actual, y se borran al cambiar de cuenta o de carpeta. La subida se anota antes de enviarla (`uploading`), para no crear un conflicto falso si se corta la conexión.
+- Una subida pone `max(revisión remota, base) + 1`. `baseRevision` y `baseHash` son la revisión y el `contentHash` de la última versión que el dispositivo sincronizó en la carpeta actual, y se borran al cambiar de cuenta o de carpeta. `baseData` son los datos que acompañaban a esa versión (nombre, carpeta, etiquetas, favorito, tema y papelera): permite saber qué cambió aquí y qué en otro dispositivo. La subida se anota antes de enviarla (`uploading`), para no crear un conflicto falso si se corta la conexión.
 - Cada lápida se sube como un archivo propio y vacío, `<docId>.deleted`, con sus datos en `description`. Los duplicados son inofensivos.
 - Orden de cada sincronización:
   1. Obtener la lista completa de lápidas y documentos. Si falla o queda incompleta, no se sube ni se elimina nada.
@@ -263,7 +265,7 @@ Nombre editable y saneado. Lo largo muestra progreso y se puede cancelar. Se exp
 - Carga inicial: 250 KB gzip como máximo. Total: 900 KB, con los lenguajes de código y sin contar KaTeX, Mermaid ni las fuentes. Un script lo mide en la CI sobre el manifest de Vite.
 - Lighthouse en móvil y escritorio: Performance 90 o más, y Accessibility, Best Practices y SEO en 100. LCP de 2,5 s en móvil y 1,2 s en escritorio, TBT de 200 ms y CLS de 0,1.
 - Pulsación: p95 inferior a 50 ms con un documento de 100 KB y CPU ralentizada 4x.
-- Claves para que quepa, ya comprobadas:
+- Claves para que quepa:
   - `@codemirror/lang-markdown` importa de forma estática las gramáticas de HTML, CSS y JavaScript (~65 KB). Dale un sustituto mínimo al compilar y descarga la real cuando el documento contenga una etiqueta.
   - Descarga al usarlo todo lo que no haga falta para empezar a escribir: ventanas, vista previa, plantillas, `Ctrl+F`, temas y textos de las ventanas.
   - Agrupa los archivos pequeños comunes y los lenguajes poco habituales con `build.rolldownOptions.output.codeSplitting`.

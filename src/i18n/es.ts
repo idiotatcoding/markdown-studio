@@ -27,6 +27,7 @@ export const es = {
   exportAndShare: 'Exportar y compartir',
   export: 'Exportar',
   present: 'Presentar',
+  coverReview: 'Repasar tapando',
   cheatSheet: 'Chuleta de Markdown',
   /** Para el menú estrecho. Forman parte del nombre completo, que es el accesible. */
   short: { outline: 'Índice', cheatSheet: 'Chuleta', backup: 'Backup' },

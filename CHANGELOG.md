@@ -3,6 +3,9 @@
 ## Sin publicar
 
 - **Repasar**: las líneas `Pregunta :: Respuesta` de un documento son tarjetas. La aplicación las pregunta de una en una, repite las que no se saben y recuerda cuándo toca volver a cada una.
+- **Repasar tapando**: el documento entero con las negritas tapadas. Se destapan al pulsarlas o de una en una con un botón.
+- En el repaso y en la presentación, un lector de pantalla ya lee las fórmulas.
+- Con los colores de alto contraste del sistema ya se lee el texto de lo que está elegido y de los botones principales.
 - Al importar archivos, una imagen que no se puede guardar ya no impide importar los documentos: aparece en el informe.
 - En la presentación, un enlace interno mal codificado ya no provoca un fallo.
 - Al pegar un texto largo en un ordenador lento, el editor ya no se aleja de donde está el cursor.

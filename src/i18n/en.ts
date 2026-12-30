@@ -28,6 +28,7 @@ export const en: Dictionary = {
   exportAndShare: 'Export and share',
   export: 'Export',
   present: 'Present',
+  coverReview: 'Cover and review',
   cheatSheet: 'Markdown cheat sheet',
   short: { outline: 'Outline', cheatSheet: 'Cheat sheet', backup: 'Backup' },
 

@@ -62,6 +62,7 @@ export function useReview(openId: DocumentId | undefined) {
       locale,
       theme,
       target: 'print',
+      screen: true,
       signal,
       onProgress: () => undefined,
     });

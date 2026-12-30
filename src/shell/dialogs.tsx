@@ -8,6 +8,7 @@ import './dialogs.css';
 
 const Presentation = lazyComponent(() => import('../present/Presentation'));
 const Review = lazyComponent(() => import('../review/Review'));
+const Cover = lazyComponent(() => import('../review/Cover'));
 const ConflictDialog = lazyComponent(() => import('../sync/ConflictDialog'));
 const DocumentForms = lazyComponent(() => import('../documents/DocumentForms'));
 const HistoryDialog = lazyComponent(() => import('../documents/HistoryDialog'));
@@ -62,7 +63,8 @@ export default function AppDialog({ request }: { request: DialogRequest }) {
   // Ocupan toda la pantalla: no llevan el marco de las ventanas.
   if (name === 'present') return <Presentation />;
   if (name === 'review') return <Review />;
-  const titles: Record<Exclude<DialogRequest['name'], 'present' | 'review'>, string> = {
+  if (name === 'cover') return <Cover />;
+  const titles: Record<Exclude<DialogRequest['name'], 'present' | 'review' | 'cover'>, string> = {
     settings: t.settings,
     accessibility: t.accessibility,
     about: t.about,

@@ -20,6 +20,7 @@ export type PageDialog =
   | 'cheatSheet'
   | 'present'
   | 'review'
+  | 'cover'
   | 'link';
 export type DocumentDialog =
   | 'rename'

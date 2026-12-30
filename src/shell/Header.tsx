@@ -1,4 +1,4 @@
-import { Download, Menu, PanelLeftClose, PanelLeftOpen, Presentation, Settings } from 'lucide-react';
+import { Download, EyeOff, Menu, PanelLeftClose, PanelLeftOpen, Presentation, Settings } from 'lucide-react';
 import { session } from '../documents/session';
 import { useI18n } from '../i18n';
 import { openDialog } from '../state/dialog';
@@ -86,6 +86,15 @@ export function Header({ wide, mode, sidebarOpen, onOpenMenu, onOpenSettings }: 
             }}
           >
             <Presentation {...ICON.header} />
+          </IconButton>
+          <IconButton
+            label={t.coverReview}
+            aria-haspopup="dialog"
+            onClick={() => {
+              openDialog({ name: 'cover' });
+            }}
+          >
+            <EyeOff {...ICON.header} />
           </IconButton>
           <button
             type="button"

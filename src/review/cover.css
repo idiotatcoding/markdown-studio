@@ -1,0 +1,61 @@
+/* El documento entero, con las negritas tapadas. */
+.review-body.cover-body {
+  /* Los temas miden sus títulos y sus columnas con el panel, no con la pantalla. */
+  container-type: inline-size;
+  display: block;
+  padding: 24px 20px;
+  scroll-padding: 24px;
+}
+
+.cover-body > .review-message {
+  margin-top: 15vh;
+}
+
+.cover-word {
+  /* Sin relleno a los lados: separaría el texto de lo que lleva pegado, como un punto. */
+  padding: 0.1em 0;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  text-decoration: underline dashed 1px var(--accent);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+
+.cover-word.is-covered {
+  text-decoration: none;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+/* La que destapa el botón de abajo. */
+.cover-word.is-next {
+  background: var(--accent);
+}
+
+.is-covered > .cover-text {
+  visibility: hidden;
+}
+
+.cover-word:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Los colores del sistema quitan los fondos y las sombras: no se vería que hay algo tapado. */
+@media (forced-colors: active) {
+  .cover-word.is-covered {
+    outline: 2px solid ButtonText;
+    outline-offset: -2px;
+  }
+
+  .cover-word.is-next {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .cover-word.is-covered:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

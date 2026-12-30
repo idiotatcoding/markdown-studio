@@ -56,6 +56,16 @@ The ones you know come back later each time: the next day, after 3 days, after 7
 
 Your progress stays on this device. A backup takes it to another one; Google Drive does not.
 
+## Covering and reviewing
+
+If the important parts of your notes are in bold, you can already study with them. Press **Cover and review** and you will see the whole document with the bold text covered:
+
+1. Read the sentence and say to yourself what is missing.
+2. Press it to check, or use **Uncover the next one**.
+3. When you finish, **Cover all** starts again.
+
+To cover something else, make it bold: `**mitochondria**`. Headings and links are not covered.
+
 ## Handing in an assignment
 
 1. Create the document with the **Assignment** template.

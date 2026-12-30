@@ -1226,6 +1226,9 @@ del {
   .sidebar-current,
   .sidebar-current *,
   .button-primary {
+    /* Sin esto, Chrome pone detrás del texto una banda de su mismo color y no se lee. */
+    forced-color-adjust: none;
+    outline-color: CanvasText;
     color: HighlightText;
     background: Highlight;
   }

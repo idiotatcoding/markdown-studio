@@ -337,3 +337,22 @@ describe('varias pestañas', () => {
     expect(a.notice()).toContain('ya no estaba en la papelera');
   });
 });
+
+it('no pide permiso para conservar los datos con una ventana abierta: cerraría la presentación', async () => {
+  const persist = vi.fn(() => Promise.resolve(true));
+  // jsdom no tiene `storage`.
+  Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true });
+  const tab = await openTab();
+  const { closeDialog, openDialog } = await import('../state/dialog');
+
+  openDialog({ name: 'present' });
+  tab.setDraftText('uno');
+  await tab.flush();
+  expect(persist).not.toHaveBeenCalled();
+
+  closeDialog();
+  tab.setDraftText('dos');
+  await tab.flush();
+  expect(persist).toHaveBeenCalledOnce();
+  Reflect.deleteProperty(navigator, 'storage');
+});

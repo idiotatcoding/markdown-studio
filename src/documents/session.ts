@@ -1,5 +1,6 @@
 import { replaceEditorText } from '../editor/activeEditor';
 import { dictionaries } from '../i18n';
+import { dialog } from '../state/dialog';
 import {
   getDraftText,
   isDraftDirty,
@@ -183,8 +184,9 @@ let persistAsked = false;
 
 /** Con el primer texto guardado: algunos navegadores preguntan y al cargar no tendría sentido. */
 function askToPersist(): void {
-  // En plena presentación, la pregunta del navegador la sacaría de la pantalla completa.
-  if (persistAsked || document.fullscreenElement) return;
+  // En una presentación, la pregunta del navegador la sacaría de la pantalla completa. Se mira la
+  // ventana y no `fullscreenElement`, que sigue vacío mientras se entra. Se pregunta al guardar otra vez.
+  if (persistAsked || dialog.get()) return;
   persistAsked = true;
   // jsdom y los contextos no seguros no tienen `storage`.
   void (navigator as { storage?: StorageManager }).storage?.persist().catch(() => false);

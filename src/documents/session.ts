@@ -182,7 +182,8 @@ let persistAsked = false;
 
 /** Con el primer texto guardado: algunos navegadores preguntan y al cargar no tendría sentido. */
 function askToPersist(): void {
-  if (persistAsked) return;
+  // En plena presentación, la pregunta del navegador la sacaría de la pantalla completa.
+  if (persistAsked || document.fullscreenElement) return;
   persistAsked = true;
   // jsdom y los contextos no seguros no tienen `storage`.
   void (navigator as { storage?: StorageManager }).storage?.persist().catch(() => false);

@@ -28,6 +28,8 @@ export const es = {
   export: 'Exportar',
   present: 'Presentar',
   cheatSheet: 'Chuleta de Markdown',
+  /** Para el menú estrecho. Forman parte del nombre completo, que es el accesible. */
+  short: { outline: 'Índice', cheatSheet: 'Chuleta', backup: 'Backup' },
 
   openMenu: 'Abrir menú',
   showSidebar: 'Mostrar barra lateral',

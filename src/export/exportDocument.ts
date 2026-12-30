@@ -52,6 +52,7 @@ export async function createFile({
 export async function exportDocument({ format, pdf, ...options }: Options): Promise<Images> {
   if (format !== 'pdf') {
     const { file, ...images } = await createFile({ ...options, format });
+    options.signal.throwIfAborted(); // Se puede haber cancelado en el último paso.
     downloadBlob(file, file.name);
     return images;
   }

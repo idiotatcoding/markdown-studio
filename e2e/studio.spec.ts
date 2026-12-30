@@ -376,7 +376,8 @@ test('comparte el archivo y, si el permiso caduca, espera a otra pulsación', as
 });
 
 test('la exportación de un documento largo se puede cancelar', async ({ page }) => {
-  const code = Array.from({ length: 1000 }, (_, n) => `\`\`\`js\nconst x${n} = ${n};\n\`\`\``);
+  // Largo de sobra: Firefox prepara mil bloques en medio segundo y el clic podía llegar tarde.
+  const code = Array.from({ length: 4000 }, (_, n) => `\`\`\`js\nconst x${n} = ${n};\n\`\`\``);
   await openMenu(page);
   await page.locator('input[type=file]').first().setInputFiles({
     name: 'largo.md',

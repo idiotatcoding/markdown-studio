@@ -29,6 +29,7 @@ export const en: Dictionary = {
   export: 'Export',
   present: 'Present',
   cheatSheet: 'Markdown cheat sheet',
+  short: { outline: 'Outline', cheatSheet: 'Cheat sheet', backup: 'Backup' },
 
   openMenu: 'Open menu',
   showSidebar: 'Show sidebar',

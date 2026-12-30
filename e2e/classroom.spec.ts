@@ -89,8 +89,8 @@ test('presenta el documento a pantalla completa, una diapositiva por apartado', 
 });
 
 test('la chuleta está a mano y escribe en el documento', async ({ page }) => {
-  await closeSafariNotice(page);
   await write(page, 'Hola ');
+  await closeSafariNotice(page);
   const toggle = page.getByRole('button', { name: 'Chuleta de Markdown' });
   await toggle.click();
   const sheet = isWide(page)

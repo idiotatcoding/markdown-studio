@@ -84,20 +84,20 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
     onNavigate();
     openDialog({ name });
   };
-  const links = [
-    // En escritorio están en la cabecera y en la barra inferior.
-    ...(footer
-      ? []
-      : ([
-          { name: 'commands', label: t.commands, Icon: Command },
-          { name: 'headings', label: t.outline, Icon: TableOfContents },
-          { name: 'cheatSheet', label: t.cheatSheet, Icon: BookOpen },
-          { name: 'present', label: t.present, Icon: Presentation },
-          { name: 'export', label: t.exportAndShare, Icon: Download },
-        ] as const)),
-    { name: 'settings', label: t.settingsAndSync, Icon: Settings },
-    { name: 'backup', label: t.backup, Icon: Archive },
-  ] as const;
+  const settings = { name: 'settings', label: t.settingsAndSync, short: t.settings, Icon: Settings } as const;
+  const backup = { name: 'backup', label: t.backup, short: t.short.backup, Icon: Archive } as const;
+  // En escritorio, lo demás está en la cabecera y en las barras.
+  const links = footer
+    ? [settings, backup]
+    : [
+        { name: 'commands', label: t.commands, short: t.commands, Icon: Command } as const,
+        { name: 'headings', label: t.outline, short: t.short.outline, Icon: TableOfContents } as const,
+        { name: 'cheatSheet', label: t.cheatSheet, short: t.short.cheatSheet, Icon: BookOpen } as const,
+        { name: 'present', label: t.present, short: t.present, Icon: Presentation } as const,
+        { name: 'export', label: t.exportAndShare, short: t.export, Icon: Download } as const,
+        settings,
+        backup,
+      ];
 
   return (
     <div className="sidebar-content">
@@ -227,16 +227,17 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
           {t.application}
         </h2>
         <ul>
-          {links.map(({ name, label, Icon }) => (
+          {links.map(({ name, label, short, Icon }) => (
             <li key={name}>
               <button
                 type="button"
                 className="sidebar-item"
                 aria-haspopup="dialog"
+                aria-label={label}
                 onClick={open(name)}
               >
                 <Icon {...ICON.button} />
-                <span>{label}</span>
+                <span>{footer ? label : short}</span>
               </button>
             </li>
           ))}

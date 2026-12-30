@@ -121,6 +121,12 @@ function useFullscreen(element: () => HTMLElement | null, onLeave: () => void) {
   };
 }
 
+/** Primero se deja la pantalla completa: si desaparece lo que la ocupa, Firefox lo anota como un fallo. */
+function close(): void {
+  if (document.fullscreenElement) document.exitFullscreen().then(closeDialog, closeDialog);
+  else closeDialog();
+}
+
 export default function Presentation() {
   const t = useI18n();
   const c = useClassroomI18n();
@@ -258,7 +264,7 @@ export default function Presentation() {
       style={themeStyle(theme)}
       onCancel={(event) => {
         event.preventDefault();
-        closeDialog();
+        close();
       }}
       onKeyDown={(event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -339,7 +345,7 @@ export default function Presentation() {
               <Maximize {...ICON.header} />
             </IconButton>
           )}
-          <IconButton label={c.exitPresentation} keys="Esc" onClick={closeDialog}>
+          <IconButton label={c.exitPresentation} keys="Esc" onClick={close}>
             <X {...ICON.modal} />
           </IconButton>
         </div>

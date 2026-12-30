@@ -2,6 +2,7 @@ import { redoDepth, undoDepth } from '@codemirror/commands';
 import { Annotation, EditorState, type Extension, type Transaction } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import { useSyncExternalStore } from 'react';
+import { focusSoon } from '../ui/focus';
 
 interface ActiveEditor {
   /** null hasta que se crea y mientras escribe el `textarea` de emergencia. */
@@ -86,8 +87,9 @@ export function replaceEditorText(text: string): void {
 
 /** Tras cerrar un menú o una ventana, que antes devuelven el foco a otro sitio. */
 export function focusEditor(): void {
-  requestAnimationFrame(() => {
+  focusSoon(() => {
     active.view?.focus();
+    return active.view?.hasFocus ?? false;
   });
 }
 

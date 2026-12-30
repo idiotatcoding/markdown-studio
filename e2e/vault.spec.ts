@@ -36,6 +36,8 @@ async function create(page: Page, name: string, text: string) {
   await page.getByRole('button', { name: 'Nuevo' }).click();
   await page.getByRole('menuitem', { name: 'En blanco' }).click();
   await expect(editor(page)).toHaveText('Escribe en Markdown');
+  // Mientras se cierra el menú, lo que se escribiera se perdería.
+  await expect(editor(page)).toBeFocused();
   await write(page, text);
   await openMenu(page);
   await action(page, 'Sin título', 'Renombrar');

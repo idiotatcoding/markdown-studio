@@ -1,8 +1,8 @@
 import type { MarkdownDocument, Sha256 } from '../types';
 
-export const CONTEXT = 30;
+const CONTEXT = 30;
 /** Más coincidencias no caben en pantalla ni ayudan a decidir. */
-export const MAX_FRAGMENTS = 50;
+const MAX_FRAGMENTS = 50;
 
 export interface SearchQuery {
   text: string;
@@ -41,13 +41,13 @@ export interface SearchResult {
 }
 
 /** Lanza `SyntaxError` si la expresión no es válida. */
-export function compile({ text, regex, matchCase }: SearchQuery): RegExp {
+function compile({ text, regex, matchCase }: SearchQuery): RegExp {
   const source = regex ? text : text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
   return new RegExp(source, matchCase ? 'gmu' : 'gimu');
 }
 
 /** `$1`, `$<nombre>`, `$&` y `$$`, como en `String.prototype.replace`. */
-export function expand(template: string, match: RegExpExecArray): string {
+function expand(template: string, match: RegExpExecArray): string {
   return template.replace(/\$(?:([$&])|(\d{1,2})|<([^>]*)>)/g, (whole, symbol, index, name) => {
     if (symbol === '$') return '$';
     if (symbol === '&') return match[0];

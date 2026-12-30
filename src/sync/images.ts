@@ -14,7 +14,7 @@ import { type Remote, type RemoteFile, SyncError } from './remote';
 import { addRemoteAsset, getAssetIds, markAssetsUploaded, trackUnused } from './store';
 
 /** Como en el dispositivo: una imagen cortada de un documento puede acabar en otro días después. */
-export const UNUSED_LIMIT = 30 * 24 * 60 * 60 * 1000;
+const UNUSED_LIMIT = 30 * 24 * 60 * 60 * 1000;
 
 type Meta = Omit<Asset, 'id' | 'data'>;
 type RemoteImage = Meta & { id: string; fileId: string };

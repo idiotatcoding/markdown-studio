@@ -17,7 +17,7 @@ import { SyncError } from './remote';
 import { CONFLICTS_KEY, driveSettings, loadSyncState, syncStatus } from './state';
 import { getLink, setLink, updateSettings } from './store';
 
-export const AUTO_SYNC_EVERY = 5 * 60 * 1000;
+const AUTO_SYNC_EVERY = 5 * 60 * 1000;
 /** Repeticiones seguidas si algo cambia mientras se sincroniza. */
 const MAX_PASSES = 3;
 const LOCK = 'markdown-studio:sync';

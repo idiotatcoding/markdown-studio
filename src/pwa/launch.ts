@@ -18,7 +18,7 @@ interface LaunchQueue {
 }
 
 /** "Abrir con": copia los archivos en la bóveda y abre el primero. */
-export async function openFiles(handles: readonly FileSystemFileHandle[]): Promise<void> {
+async function openFiles(handles: readonly FileSystemFileHandle[]): Promise<void> {
   const { locale } = getPreferences();
   let files: File[];
   try {

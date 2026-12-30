@@ -27,7 +27,7 @@ function parse(file: RemoteFile): RemoteTheme | null {
     : { id, file, revision: 0, hash: '', deleted: false };
 }
 
-export type ThemePlan =
+type ThemePlan =
   | 'none'
   /** Es el mismo en los dos lados: solo falta anotarlo. */
   | 'link'
@@ -41,7 +41,7 @@ export type ThemePlan =
   | 'keep-both';
 
 /** Editar un tema en un dispositivo gana a borrarlo en otro. */
-export function planTheme(
+function planTheme(
   local: Sha256 | null,
   base: ThemeBase | undefined,
   remote: { version: string; hash: Sha256 | ''; deleted: boolean } | undefined,

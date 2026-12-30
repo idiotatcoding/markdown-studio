@@ -2,7 +2,7 @@
 
 - Estado: aceptado
 - Fecha: 2026-12-29
-- Alcance: Fase 7 de `prompt-markdown-studio.md`
+- Alcance: Fase 7 de la [especificación original](../prompt-markdown-studio.md)
 
 ## Qué se ha hecho
 

@@ -190,7 +190,7 @@ export function removeProperty(yaml: string, key: string): string | null {
 }
 
 /** Valor escrito en el formulario: `true`, `12` y `[a, b]` se entienden como en YAML. */
-export function readValue(text: string): Scalar | Scalar[] {
+function readValue(text: string): Scalar | Scalar[] {
   try {
     const value = read(`k: ${text}`)['k'];
     if (isScalar(value)) return value;

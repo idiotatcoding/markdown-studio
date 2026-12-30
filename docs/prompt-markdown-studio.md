@@ -73,40 +73,15 @@ No uses emojis en código, interfaz, tests ni documentación.
 - Sincronización de scroll por `data-line`, con interpolación y supresión durante el scroll programático.
 
 ## Documentos
-- Modelo: `id`, `nombre`, `contenido`, `temaId`, `carpeta`, `etiquetas[]`, `favorito`, `enPapelera`, `deletedAt?`, `baseRevision?`, `baseHash?`, `contentHash`, `frontmatter?`, `creado`, `modificado`.
+- Modelo: `id`, `nombre`, `contenido`, `temaId`, `carpeta`, `etiquetas[]`, `favorito`, `enPapelera`, `deletedAt?`, `baseRevision?`, `contentHash`, `frontmatter?`, `creado`, `modificado`.
 - Menú por documento: renombrar, duplicar, mover, etiquetas, favorito, historial, enviar a la papelera, restaurar y borrar.
 - Carpetas con contador, nube de etiquetas, `Todos`, `Favoritos` y limpiar filtros. Lista virtualizada con más de 100 documentos.
-- Papelera con contador. `Borrar` y `Vaciar papelera` son definitivos, piden confirmación con `alertdialog` y siguen las reglas de "Borrado definitivo". La papelera nunca se vacía sola.
+- Papelera con contador y confirmación `alertdialog` antes de vaciar.
 - Plantillas al crear: en blanco, guía de sintaxis soportada, artículo de blog para Astro y README.
 - Importar `.md` (archivos o carpetas, por selector o arrastre) sin sobrescribir: ante nombres repetidos, añade un sufijo.
 - En navegadores compatibles, la PWA instalada se registra para "Abrir con" `.md` (`file_handlers`). En los demás se usa Importar.
 - Documento de bienvenida interactivo en el primer uso.
 - Interfaz en `es` y `en` con diccionarios tipados.
-
-## Borrado definitivo
-Enviar a la papelera es un cambio normal del documento (`enPapelera`, `deletedAt`) y se puede deshacer. El borrado definitivo elimina el documento, así que su marca se guarda fuera de él, en una lápida.
-
-**Lápida**
-- Contiene `docId`, `revision` y `hash` (la `baseRevision` y el `baseHash` del documento al borrarlo, o 0 y vacío si nunca se sincronizó) y `purgedAt`. No guarda nombre ni contenido. `purgedAt` es informativo: ninguna decisión depende del reloj de un dispositivo.
-- No caduca, no se modifica y no se elimina, para que valga con dispositivos que lleven cualquier tiempo sin conexión. Un mismo `docId` puede tener varias.
-- Un `docId` con lápida no se reutiliza: si se conserva su contenido, pasa a un documento con `id` nuevo.
-- Una lápida cubre una versión sincronizada si la revisión de esa versión es menor que la suya, o si es igual y coincide el hash de su contenido.
-
-**Al borrar**
-- Una sola transacción de IndexedDB crea la lápida y elimina el documento y sus snapshots. Funciona sin conexión y aunque Drive no esté activado.
-- Un guardado pendiente o de otra pestaña no puede recrear el documento: si contiene texto que no estaba guardado al borrar, se trata como un cambio sin sincronizar.
-
-**Cuando un dispositivo conoce una lápida ajena**
-- Si no tiene el documento, solo guarda la lápida.
-- Si lo tiene sin cambios pendientes y la lápida cubre su versión, lo elimina junto con sus snapshots, sin crear otro, y muestra un aviso no intrusivo.
-- En cualquier otro caso hay un conflicto y no se elimina nada. Ocurre si tiene texto o nombre sin sincronizar, si se restauró de la papelera sin sincronizar, si no tiene `baseRevision` o si su versión no está cubierta. Los cambios pendientes solo de favorito, etiquetas, carpeta, tema o envío a la papelera no impiden el borrado.
-
-**Conflicto de borrado**
-- El documento sigue disponible y editable en el dispositivo, pero no se sube hasta que la persona elija. El resto de documentos se sigue sincronizando.
-- `Conservar`: pasa a un documento con `id` nuevo, sin `baseRevision`, con sus snapshots, fuera de la papelera, y se sincroniza como documento nuevo. Si el contenido local y el de Drive difieren, crea un documento con cada uno.
-- `Aceptar el borrado`: pide confirmación y lo elimina.
-- Las dos opciones crean, en la misma transacción, las lápidas necesarias para cubrir la versión local y la de Drive que se mostraron. Así la pregunta no se repite; si Drive recibe después otra edición, no queda cubierta y vuelve a haber conflicto.
-- Si dos dispositivos eligen `Conservar`, quedan dos documentos: se prefiere un duplicado a perder texto.
 
 ## Búsqueda y navegación
 - `Ctrl+K`: paleta de comandos. `Ctrl+P`: apertura rápida. `Ctrl+O`: índice del documento, ignorando bloques de código.
@@ -116,19 +91,18 @@ Enviar a la papelera es un cambio normal del documento (`enPapelera`, `deletedAt
 - `Tab` y `Shift+Tab` indentan; `Esc` seguido de `Tab` sale del editor.
 
 ## Persistencia y protección de datos
-- IndexedDB con migraciones, `schemaVersion` 1 y almacenes `docs`, `themes`, `assets`, `snapshots`, `tombstones` y `meta`.
+- IndexedDB con migraciones, `schemaVersion` 1 y almacenes `docs`, `themes`, `assets`, `snapshots` y `meta`.
 - Autoguardado con debounce de 700 ms y guardado adicional en `visibilitychange` y `pagehide`.
 - Ante `QuotaExceededError`, pasa a solo lectura y ofrece descargar el texto no guardado.
 - Coordinación entre pestañas con `BroadcastChannel` y Web Locks.
 - Snapshots manuales y automáticos (antes de sincronizar o de cambios grandes), con retención por número y antigüedad, diff por líneas y restauración.
 - Solicita `navigator.storage.persist()` y muestra el resultado en `Diagnóstico`.
 - Backup de bóveda: exporta e importa documentos, temas, assets y configuración, con SHA-256 y reporte de conflictos.
-- El backup incluye las lápidas. Importarlo nunca elimina documentos: se descartan las lápidas del backup cuyo documento exista en el dispositivo. Los documentos se importan sin `baseRevision` ni `baseHash`, y los que tengan lápida en el dispositivo se recuperan con `id` nuevo y figuran en el reporte.
 
 ## Recordatorio de backup
 - Activado, con un intervalo de 1 día por defecto.
 - En `Ajustes` se puede elegir de 1 a 30 días o desactivarlo.
-- Aparece cuando existe un cambio con esa antigüedad que no se ha respaldado ni sincronizado. Un borrado definitivo no cuenta como cambio pendiente.
+- Aparece cuando existe un cambio con esa antigüedad que no se ha respaldado ni sincronizado.
 - Las imágenes y los temas no se sincronizan con Drive: solo un backup de bóveda los marca como respaldados.
 - Es un aviso no intrusivo, con las acciones `Respaldar ahora` y `Posponer 1 día`.
 
@@ -147,19 +121,9 @@ Nombre de archivo editable y sanitizado. Las operaciones largas muestran progres
 ## Sincronización con Google Drive (opcional para el usuario)
 - OAuth con Google Identity Services, cargado solo al usarlo, scope `drive.file`, token en `sessionStorage`, comprobación de validez y revocación.
 - Ajustes: activar, guía de 5 pasos colapsable, `clientId`, `folderName` (`markdown-studio`), `autoSync` cada 5 min, conectar, sincronizar, guardar, desconectar, estado `aria-live`, `lastSyncAt` y nota de privacidad.
-- Sincronización bidireccional de documentos como `<docId>.md`, con metadatos en `description`, incluidas las marcas de papelera (`enPapelera`, `deletedAt`), con backoff y `AbortController`.
-- Cada subida incrementa en 1 el entero `revision` de esos metadatos. `baseRevision` y `baseHash` son la `revision` y el `contentHash` de la última versión que el dispositivo sincronizó en la carpeta actual, y se borran al cambiar de cuenta o de carpeta.
-- Cada lápida se sube como un archivo propio y vacío, `<docId>.deleted`, con sus datos en `description`. Los duplicados son inofensivos.
-- Orden de cada sincronización:
-  1. Obtener la lista completa de lápidas y documentos. Si falla o queda incompleta, no se sube ni se elimina nada.
-  2. Unir las lápidas remotas y locales, y aplicar las reglas de "Borrado definitivo".
-  3. Publicar las lápidas que falten en Drive. Las creadas al `Conservar` esperan a que se hayan subido los documentos nuevos.
-  4. Con la lápida ya publicada, mover a la papelera de Drive cada `<docId>.md` que cubra. Si no lo cubre, otro dispositivo lo editó después: no se descarga ni se mueve, y se muestra el conflicto de borrado aunque no haya copia local.
-  5. Sincronizar el resto.
-- Si otro dispositivo ya resolvió un conflicto de borrado y aquí no hay copia local, el conflicto se retira.
-- Que falte un `<docId>.md` en Drive, o esté en su papelera, nunca significa que se haya borrado. Antes de volver a subirlo se releen las lápidas; sin lápida, se sube de nuevo.
-- Conflictos entre dos versiones de un documento sin lápida: conservar local, remoto o duplicar. Si un documento sin `baseRevision` ya existe en Drive con el mismo contenido, se vincula sin preguntar; si difiere, es un conflicto.
-- Límites que la interfaz debe explicar: `drive.file` no ve archivos añadidos a mano a la carpeta, y al caducar el token (~1 h) `autoSync` se pausa hasta reconectar. Un borrado definitivo llega a cada dispositivo cuando vuelve a sincronizar; hasta entonces conserva su copia. Drive guarda el archivo borrado 30 días en su papelera: para recuperarlo hay que restaurarlo en Drive, descargarlo e importarlo.
+- Sincronización bidireccional de documentos como `<docId>.md`, con metadatos en `description`, respetando tombstones (`enPapelera`, `deletedAt`), con backoff y `AbortController`.
+- Conflictos: conservar local, remoto o duplicar.
+- Límites que la interfaz debe explicar: `drive.file` no ve archivos añadidos a mano a la carpeta, y al caducar el token (~1 h) `autoSync` se pausa hasta reconectar.
 </requisitos>
 
 <restricciones>
@@ -167,23 +131,6 @@ Nombre de archivo editable y sanitizado. Las operaciones largas muestran progres
 ## Seguridad
 - `src/renderer/SafeHtml.tsx` es el único lugar con `dangerouslySetInnerHTML`.
 - Para el contenido del usuario: prohíbe `script`, `iframe`, `object`, `embed`, `style`, `form`, manejadores `on*` y el atributo `style`. Usa `ALLOW_DATA_ATTR: false` y permite expresamente `data-line`.
-- Alineación de tablas: `markdown-it` la emite como `style="text-align:..."` en `th` y `td`, y el saneado la eliminaría. Conviértela en clases antes de generar el HTML, con una regla de `markdown-it` sobre los tokens `th_open` y `td_open`:
-  - Solo los valores exactos `left`, `center` y `right` pasan a `md-align-left`, `md-align-center` y `md-align-right`. Elimina siempre el `style` de esos tokens; una columna sin marcar no lleva clase.
-  - No conviertas el `style` del HTML escrito por el usuario: DOMPurify lo elimina. No añadas `style` a la lista permitida ni uses hooks que lo conserven.
-  - Define las tres clases con `text-align` en la hoja de estilos de la vista previa, la impresión y el `.html` exportado, de modo que ningún tema las anule.
-  - Ejemplo, que debe cubrir un test tras el saneado:
-
-    ```markdown
-    | Izquierda | Centro | Derecha |
-    |:----------|:------:|--------:|
-    | a         | b      | c       |
-    ```
-
-    ```html
-    <td class="md-align-left">a</td>
-    <td class="md-align-center">b</td>
-    <td class="md-align-right">c</td>
-    ```
 - KaTeX (`trust: false`) y Mermaid (`securityLevel: 'strict'`) necesitan estilos: sanitiza su salida con un perfil propio dentro de `SafeHtml`, sin relajar el del usuario.
 - URLs permitidas: `https:`, `http:`, `mailto:` y `data:image/` validado, sin SVG. Enlaces con `rel="noopener noreferrer"` y `referrerpolicy="no-referrer"`.
 - CSP compatible con CodeMirror, workers y Google Identity Services, con `worker-src 'self' blob:`, `object-src 'none'` y `form-action 'none'`.
@@ -200,10 +147,10 @@ Nombre de archivo editable y sanitizado. Las operaciones largas muestran progres
 - No transmitas información solo con color.
 
 ## Rendimiento
-- Bundle inicial: 250 KB gzip como máximo. Total: 900 KB gzip, incluidos los lenguajes de código bajo demanda y sin contar los chunks lazy de KaTeX y Mermaid.
+- Bundle inicial: 250 KB gzip como máximo. Total: 400 KB gzip, sin contar los chunks lazy de KaTeX y Mermaid.
 - Lighthouse en móvil y escritorio: Performance 90 o más; Accessibility, Best Practices y SEO en 100.
 - LCP: 2.5 s en móvil y 1.2 s en escritorio. TBT: 200 ms. CLS: 0.1.
-- Pulsación: p95 inferior a 50 ms con un documento de 100 KB y CPU ralentizada 4x.
+- Pulsación: p95 inferior a 16 ms con un documento de 100 KB y CPU ralentizada 4x.
 - Separa en chunks React, CodeMirror, resaltado, Markdown, DOMPurify e iconos con `build.rolldownOptions.output.codeSplitting`, no con `manualChunks`.
 
 Si tras medir en la Fase 1 algún presupuesto resulta inviable, muestra las cifras y propón un ajuste. No recortes funciones ni relajes la verificación para que pase.
@@ -231,8 +178,7 @@ Si tras medir en la Fase 1 algún presupuesto resulta inviable, muestra las cifr
 
 <criterios_de_aceptacion>
 - Todos los requisitos funcionan en móvil, tablet y escritorio, también sin conexión salvo Drive.
-- Vitest cubre GFM, XSS y URLs, SHA-256, frontmatter, WikiLinks, regex, snapshots, concurrencia, marcas de papelera, lápidas, documentos de más de 100 KB, índice, estadísticas, tareas, importación y recordatorio de backup.
-- Los tests de borrado definitivo simulan dos o más dispositivos y cubren: uno sin cambios que vuelve tras un año sin conexión, uno con cambios sin sincronizar, uno que subió una edición antes de conocer la lápida, borrado sin conexión, borrado con ediciones sin subir, interrupción entre publicar la lápida y retirar el archivo, lista remota incompleta, archivo ausente sin lápida, guardado desde otra pestaña y restauración de un backup anterior al borrado.
+- Vitest cubre GFM, XSS y URLs, SHA-256, frontmatter, WikiLinks, regex, snapshots, concurrencia, tombstones, documentos de más de 100 KB, índice, estadísticas, tareas, importación y recordatorio de backup.
 - Playwright cubre teclado, skip-link, movimiento reducido, offline y contraste.
 - Se entregan código fuente completo, `README.md` y `lighthouserc.json` con los umbrales indicados.
 </criterios_de_aceptacion>

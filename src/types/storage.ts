@@ -71,7 +71,7 @@ export interface Preferences {
   closedFolders: readonly string[];
 }
 
-export interface MetaRecord {
+interface MetaRecord {
   key: string;
   value: unknown;
 }

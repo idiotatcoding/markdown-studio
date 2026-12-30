@@ -158,7 +158,7 @@ const isId = (value: unknown): value is string =>
 const isHash = (value: unknown): value is Tombstone['hash'] & `sha256:${string}` =>
   typeof value === 'string' && /^sha256:[0-9a-f]{64}$/.test(value);
 
-export interface ParsedDocument {
+interface ParsedDocument {
   doc: MarkdownDocument;
   /** El texto no coincide con su hash. */
   damaged: boolean;

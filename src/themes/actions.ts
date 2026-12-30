@@ -16,7 +16,7 @@ import { announceThemes, customThemes, PRESET_NAMES } from './library';
 export const isPreset = (id: string): boolean => Object.hasOwn(PRESET_NAMES, id);
 
 /** Nombre que no usa ningún otro tema, tampoco los de serie. */
-export function freeThemeName(name: string, id?: string): string {
+function freeThemeName(name: string, id?: string): string {
   const others = (customThemes.get() ?? []).filter((theme) => theme.id !== id);
   return uniqueName(cleanName(name), [
     ...Object.values(PRESET_NAMES),

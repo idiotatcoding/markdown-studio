@@ -49,11 +49,12 @@ export type RenderResponse =
 /** Consultas sueltas al mismo worker: no producen HTML. */
 export type AnalysisJob =
   | { kind: 'headings'; markdown: string }
-  | { kind: 'links'; texts: string[] };
+  | { kind: 'links' | 'questions'; texts: string[] };
 
 export type AnalysisRequest = AnalysisJob & { token: number };
 
 export type AnalysisResponse =
   | { token: number; ok: true; headings: Heading[] }
   | { token: number; ok: true; links: WikiLink[][] }
+  | { token: number; ok: true; questions: string[][] }
   | { token: number; ok: false };

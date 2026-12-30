@@ -203,6 +203,7 @@ function commands(context: Context): Option[] {
     page(t.present, 'present'),
     page(cards.reviewCards, 'review'),
     page(t.coverReview, 'cover'),
+    page(t.today, 'today'),
     page(t.exportAndShare, 'export'),
     page(link.linkTitle, 'link'),
     { label: t.cheatSheet, run: toggleCheatSheet },

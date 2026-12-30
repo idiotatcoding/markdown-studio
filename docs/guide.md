@@ -54,6 +54,8 @@ The preview shows them as cards. Press **Review** and the app asks you one at a 
 
 The ones you know come back later each time: the next day, after 3 days, after 7... Reviewing a little every day works better than doing it all the night before.
 
+Open **Due today** in the sidebar, or in the menu on a phone, and you will see the ones that are due from all your documents. You can review them in one go. **Not started** has the ones you have never reviewed.
+
 Your progress stays on this device. A backup takes it to another one; Google Drive does not.
 
 ## Covering and reviewing

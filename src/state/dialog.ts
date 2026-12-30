@@ -1,6 +1,6 @@
 import type { ImportReport } from '../documents/importFiles';
 import type { SharedDocument } from '../share/link';
-import type { DocumentId } from '../types';
+import type { DocumentId, ReviewTarget } from '../types';
 import { createStore } from './store';
 
 export type PageDialog =
@@ -21,6 +21,7 @@ export type PageDialog =
   | 'present'
   | 'review'
   | 'cover'
+  | 'today'
   | 'link';
 export type DocumentDialog =
   | 'rename'
@@ -37,6 +38,7 @@ export type DialogRequest =
   | { name: 'moveSelected'; docIds: readonly DocumentId[] }
   | { name: 'renameFolder'; folder: string }
   | { name: 'emptyTrash' }
+  | { name: 'reviewCards'; target: ReviewTarget }
   | { name: 'createLinked'; target: string }
   | { name: 'deleteTheme'; themeId: string }
   | { name: 'importReport'; report: ImportReport }

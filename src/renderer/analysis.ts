@@ -67,3 +67,11 @@ export async function wikiLinksOf(texts: string[]): Promise<WikiLink[][]> {
   if (!('links' in response)) throw new Error('No se han podido leer los enlaces');
   return response.links;
 }
+
+/** Las preguntas de las tarjetas de cada texto, en el mismo orden. */
+export async function questionsOf(texts: string[]): Promise<string[][]> {
+  if (texts.length === 0) return [];
+  const response = await ask({ kind: 'questions', texts });
+  if (!('questions' in response)) throw new Error('No se han podido leer las tarjetas');
+  return response.questions;
+}

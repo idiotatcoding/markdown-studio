@@ -1,0 +1,24 @@
+.dialog .dialog-content .today-decks {
+  /* El texto queda alineado con el resto; el fondo al pasar por encima sobresale. */
+  margin: 12px -10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-decks > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.today-decks .fragment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 16px;
+  min-height: 44px;
+}
+
+.today-count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,6 +1,7 @@
 import {
   Archive,
   BookOpen,
+  CalendarCheck,
   Cloud,
   CloudAlert,
   Command,
@@ -157,6 +158,7 @@ function AppLinks({ all, open }: { all: boolean; open: (name: PageDialog) => () 
   const t = useI18n();
   const settings = { name: 'settings', label: t.settingsAndSync, short: t.settings, Icon: Settings } as const;
   const backup = { name: 'backup', label: t.backup, short: t.short.backup, Icon: Archive } as const;
+  const today = { name: 'today', label: t.today, short: t.today, Icon: CalendarCheck } as const;
   const links = all
     ? [
         { name: 'commands', label: t.commands, short: t.commands, Icon: Command } as const,
@@ -165,10 +167,11 @@ function AppLinks({ all, open }: { all: boolean; open: (name: PageDialog) => () 
         { name: 'present', label: t.present, short: t.present, Icon: Presentation } as const,
         { name: 'cover', label: t.coverReview, short: t.coverReview, Icon: EyeOff } as const,
         { name: 'export', label: t.exportAndShare, short: t.export, Icon: Download } as const,
+        today,
         settings,
         backup,
       ]
-    : [settings, backup];
+    : [today, settings, backup];
   return (
     <section className="sidebar-app" aria-labelledby="sidebar-app">
       <h2 id="sidebar-app" className="visually-hidden">

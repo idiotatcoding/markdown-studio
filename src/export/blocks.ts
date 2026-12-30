@@ -25,6 +25,8 @@ export interface ExportJob {
   target: 'html' | 'print' | 'paste';
   /** Con `print`: se va a leer en la pantalla, y un lector de pantalla necesita las fórmulas. */
   screen?: boolean;
+  /** Solo los bloques con tarjetas: los demás no se dibujan ni descargan sus imágenes. */
+  cardsOnly?: boolean;
   signal: AbortSignal;
   onProgress: (step: ExportStep, done: number, total: number) => void;
 }
@@ -210,7 +212,8 @@ export async function buildContent(job: ExportJob): Promise<ExportedContent> {
   const { markdown, locale, signal, onProgress } = job;
   const t = dictionaries[locale];
   onProgress('render', 0, 1);
-  const blocks = await render(markdown, t, signal);
+  const all = await render(markdown, t, signal);
+  const blocks = job.cardsOnly ? all.filter(({ questions }) => questions) : all;
   const main = element('main', 'md-content');
   if (job.theme.design) main.dataset.design = job.theme.design;
   let resumed = performance.now();

@@ -251,6 +251,10 @@ export function findHeadings(markdown: string): Heading[] {
   });
 }
 
+/** Las preguntas de las tarjetas, en su orden. */
+export const findQuestions = (markdown: string): string[] =>
+  markdown.includes(' :: ') ? questionsIn(md.parse(markdown, {})) : [];
+
 /** Enlaces a otros documentos, con su posición. Lo que está en código no cuenta. */
 export function findWikiLinks(markdown: string): WikiLink[] {
   if (!markdown.includes('[[')) return [];

@@ -22,3 +22,4 @@ Un ADR (*Architecture Decision Record*) cuenta qué se decidió, por qué y qué
 | [0016](0016-compartir-con-un-enlace.md) | Compartir con un enlace |
 | [0017](0017-tarjetas-de-repaso.md) | Tarjetas de repaso |
 | [0018](0018-repasar-tapando.md) | Repasar tapando |
+| [0019](0019-para-hoy.md) | Para hoy |

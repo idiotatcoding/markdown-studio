@@ -1,40 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { buildContent } from '../export/blocks';
 import { getDraftText } from '../state/draft';
 import { usePreferences } from '../state/preferences';
 import { useDocumentTheme } from '../themes/useDocumentTheme';
-import type { DeckProgress, DocumentId } from '../types';
-import { cardKeys, loadProgress, saveProgress } from './progress';
-import { dueCards, grade } from './schedule';
+import type { DeckProgress, DocumentSummary, ReviewTarget } from '../types';
+import { type Deck, loadDeck, readSources } from './loadDeck';
+import { saveProgress } from './progress';
+import { dueCards, grade, pickCards } from './schedule';
 
-interface Card {
-  key: string;
-  question: readonly Node[];
-  answer: readonly Node[];
-}
+const idsOf = ({ cards }: Deck): string[] => cards.map(({ id }) => id);
 
-/** Las tarjetas ya dibujadas, con sus fórmulas y sus imágenes, y lo que se sabe de ellas. */
-interface Deck {
-  cards: Card[];
-  keys: string[];
-}
-
-function cardsIn(main: HTMLElement, keys: readonly string[]): Card[] {
-  return [...main.querySelectorAll('.md-cards > .md-card')].flatMap((card, index) => {
-    const key = keys[index];
-    const [question, answer] = card.children;
-    return key && question && answer
-      ? [{ key, question: [...question.childNodes], answer: [...answer.childNodes] }]
-      : [];
-  });
-}
-
-/** Un repaso del documento abierto: qué tarjeta toca y qué se sabe de cada una. */
-export function useReview(openId: DocumentId | undefined) {
+/** Un repaso: qué tarjeta toca y qué se sabe de cada una. Sin `target`, el del documento abierto. */
+export function useReview(openDoc: DocumentSummary | null, target?: ReviewTarget) {
   const { locale } = usePreferences();
   const { theme } = useDocumentTheme();
-  // El documento de cuando se abre: mientras tanto no se puede cambiar a otro.
-  const [docId] = useState(openId);
   const [deck, setDeck] = useState<Deck | null>(null);
   const [failed, setFailed] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
@@ -57,28 +35,26 @@ export function useReview(openId: DocumentId | undefined) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    const content = buildContent({
-      markdown: getDraftText(),
-      locale,
-      theme,
-      target: 'print',
-      screen: true,
-      signal,
-      onProgress: () => undefined,
-    });
-    const known = docId
-      ? loadProgress(docId).catch(() => {
-          if (!signal.aborted) setUnsaved(true);
-          return {};
-        })
-      : Promise.resolve({});
-    Promise.all([content, known])
-      .then(async ([{ main, questions }, saved]) => {
-        const keys = await cardKeys(questions);
+    const sources = target
+      ? readSources(target.docIds)
+      : Promise.resolve([
+          { docId: openDoc?.id, name: openDoc?.nombre ?? '', markdown: getDraftText() },
+        ]);
+    sources
+      .then((found) => loadDeck(found, { locale, theme, signal }))
+      .then((loaded) => {
         if (signal.aborted) return;
-        setProgress(saved);
-        setDeck({ cards: cardsIn(main, keys), keys });
-        start(dueCards(keys, saved, Date.now()));
+        const at = Date.now();
+        setNow(at);
+        setUnsaved(loaded.unread);
+        setProgress(loaded.progress);
+        setDeck(loaded);
+        const ids = idsOf(loaded);
+        start(
+          target
+            ? pickCards(ids, loaded.progress, at, target.only)
+            : dueCards(ids, loaded.progress, at),
+        );
       })
       .catch(() => {
         if (!signal.aborted) setFailed(true);
@@ -86,7 +62,7 @@ export function useReview(openId: DocumentId | undefined) {
     return () => {
       controller.abort();
     };
-    // Con el texto y el tema de cuando se abre: cambiarlos a mitad empezaría de nuevo.
+    // Con el documento, el texto y el tema de cuando se abre: cambiarlos a mitad empezaría de nuevo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -96,11 +72,11 @@ export function useReview(openId: DocumentId | undefined) {
   const rate = (known: boolean) => {
     if (!card || current === undefined || !shown) return;
     const at = Date.now();
-    const next = grade(progress[card.key], known, at);
+    const next = grade(progress[card.id], known, at);
     setNow(at);
-    setProgress({ ...progress, [card.key]: next });
-    if (docId) {
-      saveProgress(docId, card.key, next).catch(() => {
+    setProgress({ ...progress, [card.id]: next });
+    if (card.docId) {
+      saveProgress(card.docId, card.key, next).catch(() => {
         setUnsaved(true);
       });
     }

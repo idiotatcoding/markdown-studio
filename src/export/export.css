@@ -70,15 +70,21 @@
   grid-column: 1 / -1;
 }
 
-.export-copy {
-  display: flex;
-  flex-wrap: wrap;
+.export-more {
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 8px 12px;
   padding-top: 16px;
   border-top: 1px solid var(--border);
 }
 
-.export-copy .hint {
-  flex: 1 1 180px;
+@media (max-width: 520px) {
+  .export-more {
+    grid-template-columns: 1fr;
+  }
+
+  .export-more .button:not(:first-child) {
+    margin-top: 8px;
+  }
 }

@@ -3,7 +3,9 @@ import { DEFAULT_THEME, MAX_NAME } from '../documents/model';
 import { session } from '../documents/session';
 import { useI18n } from '../i18n';
 import { useClassroomI18n } from '../i18n/classroom';
+import { useShareI18n } from '../i18n/share';
 import { useStudioI18n } from '../i18n/studio';
+import { openDialog } from '../state/dialog';
 import { getDraftText } from '../state/draft';
 import { usePreferences } from '../state/preferences';
 import { customThemes } from '../themes/library';
@@ -22,6 +24,7 @@ export default function ExportDialog() {
   const t = useI18n();
   const s = useStudioI18n();
   const c = useClassroomI18n();
+  const link = useShareI18n();
   const id = useId();
   const { locale } = usePreferences();
   const { doc } = session.use();
@@ -250,7 +253,18 @@ export default function ExportDialog() {
           {progress ? s.cancelExport : t.export}
         </button>
       </div>
-      <div className="export-copy">
+      <div className="export-more">
+        <button
+          type="button"
+          className="button"
+          disabled={progress !== null}
+          onClick={() => {
+            openDialog({ name: 'link' });
+          }}
+        >
+          {link.linkTitle}
+        </button>
+        <p className="hint">{link.linkHint}</p>
         <button type="button" className="button" disabled={progress !== null} onClick={copy}>
           {s.copyFormatted}
         </button>

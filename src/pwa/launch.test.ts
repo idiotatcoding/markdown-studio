@@ -4,6 +4,7 @@ import { getAllDocuments } from '../documents/repository';
 import { session, startSession } from '../documents/session';
 import { closeDialog, dialog } from '../state/dialog';
 import { clearDatabase, seed } from '../test/database';
+import { createLink } from '../share/link';
 import { listenToLaunches, openAddress } from './launch';
 
 const HOME = 'https://app.test/';
@@ -36,6 +37,26 @@ describe('direcciones de la aplicación instalada', () => {
     );
     await openAddress(`${HOME}?${new URLSearchParams({ text: '\n# Idea\nmás' }).toString()}`);
     expect(opened()).toBe('Idea');
+  });
+
+  it('un documento dentro del enlace se enseña antes de guardarlo', async () => {
+    const shared = { nombre: 'Ejercicio', contenido: 'Resuelve', temaId: 'suizo' };
+    const link = await createLink(shared);
+    await openAddress(link);
+    expect(dialog.get()).toEqual({ name: 'received', shared });
+    await openAddress(link.slice(0, -4));
+    expect(dialog.get()).toEqual({ name: 'received', shared: null });
+    expect(await getAllDocuments()).toHaveLength(1);
+  });
+
+  it('un enlace pegado con la aplicación abierta también se abre', async () => {
+    listenToLaunches();
+    const link = await createLink({ nombre: 'Ejercicio', contenido: 'Resuelve', temaId: 'suizo' });
+    location.hash = new URL(link).hash;
+    await vi.waitFor(() => {
+      expect(dialog.get()).toMatchObject({ name: 'received' });
+    });
+    expect(location.hash).toBe('');
   });
 
   it('sin nada que hacer, no cambia nada', async () => {

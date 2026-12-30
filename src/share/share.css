@@ -1,0 +1,63 @@
+.link-share {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.link-share .dialog-actions {
+  margin-top: 4px;
+}
+
+.link-note {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.link-qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.link-qr > :last-child {
+  display: flex;
+  flex: 1 1 160px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Siempre negro sobre blanco: muchas cámaras no leen un código invertido. */
+.link-code {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: min(240px, 100%);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.link-code svg {
+  display: block;
+  width: 100%;
+  fill: #000000;
+}
+
+.link-code:fullscreen {
+  width: 100%;
+  border-radius: 0;
+}
+
+.link-code:fullscreen svg {
+  width: 100vmin;
+  height: 100vmin;
+}
+
+.link-code::backdrop {
+  background: #ffffff;
+}

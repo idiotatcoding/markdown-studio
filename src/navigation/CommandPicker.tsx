@@ -10,6 +10,7 @@ import { findFrontmatter } from '../frontmatter/block';
 import { showProperties } from '../frontmatter/properties';
 import { type Dictionary, setLocale, useI18n } from '../i18n';
 import { type NavigationDictionary, useNavigationI18n } from '../i18n/navigation';
+import { type ShareDictionary, useShareI18n } from '../i18n/share';
 import { type StudioDictionary, useStudioI18n } from '../i18n/studio';
 import { useVaultI18n, type VaultDictionary } from '../i18n/vault';
 import { type DocumentDialog, openDialog, type PageDialog } from '../state/dialog';
@@ -31,6 +32,7 @@ interface Context {
   n: NavigationDictionary;
   v: VaultDictionary;
   s: StudioDictionary;
+  link: ShareDictionary;
   preferences: Preferences;
   /** null si el navegador no permite guardar. */
   doc: DocumentSummary | null;
@@ -191,12 +193,13 @@ function current({ t, n, v }: Context, doc: DocumentSummary, readOnly: boolean):
 }
 
 function commands(context: Context): Option[] {
-  const { t, n, s, doc, readOnly, drive } = context;
+  const { t, n, s, link, doc, readOnly, drive } = context;
   return [
     ...(doc ? library(context) : []),
     page(t.outline, 'headings', 'O'),
     page(t.present, 'present'),
     page(t.exportAndShare, 'export'),
+    page(link.linkTitle, 'link'),
     { label: t.cheatSheet, run: toggleCheatSheet },
     { label: n.findInDocument, keys: shortcut('F'), run: findInDocument },
     ...(doc ? [{ label: n.saveNow, keys: shortcut('S'), run: saveNow }] : []),
@@ -246,6 +249,7 @@ export default function CommandPicker() {
     n,
     v: useVaultI18n(),
     s: useStudioI18n(),
+    link: useShareI18n(),
     preferences: usePreferences(),
     doc: session.use().doc,
     readOnly: useReadOnly(),

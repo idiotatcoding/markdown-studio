@@ -52,7 +52,18 @@ async function receive(title: string, text: string): Promise<void> {
 
 /** Accesos rápidos de la aplicación instalada y texto compartido desde otra. */
 export async function openAddress(address: string): Promise<void> {
-  const params = new URL(address).searchParams;
+  const { searchParams: params, hash } = new URL(address);
+  if (LINK.test(hash)) {
+    const [{ readLink }, { findCopy }] = await Promise.all([
+      import('../share/link'),
+      import('../share/copies'),
+    ]);
+    const shared = await readLink(hash);
+    const copy = shared ? await findCopy(shared) : undefined;
+    await libraryLoaded(); // Para saber si la copia sigue aquí.
+    openDialog({ name: 'received', shared, copy });
+    return;
+  }
   const get = (name: string) => params.get(name)?.trim() ?? '';
   const [title, text, url] = [get('title'), get('text'), get('url')];
   await libraryLoaded();
@@ -63,18 +74,25 @@ export async function openAddress(address: string): Promise<void> {
   }
 }
 
+/** Un documento que va dentro del enlace. */
+const LINK = /^#doc(=|%3d)/i;
+
 let queue = Promise.resolve();
 
 /** El navegador guarda los archivos hasta que alguien los pide: se puede descargar después. */
 export function listenToLaunches(): void {
   const { launchQueue } = window as { launchQueue?: LaunchQueue };
   let first: string | null = location.href;
-  if (location.search) {
-    const address = first;
+  const openCurrent = () => {
+    if (!location.search && !LINK.test(location.hash)) return;
+    const address = location.href;
     // Al recargar no se repite, y el texto compartido no se queda en la dirección.
     history.replaceState(history.state, '', location.pathname);
     queue = queue.then(() => openAddress(address));
-  }
+  };
+  openCurrent();
+  // Un enlace pegado en la barra de direcciones con la aplicación ya abierta no recarga la página.
+  window.addEventListener('hashchange', openCurrent);
   launchQueue?.setConsumer(({ files, targetURL }) => {
     // Al abrirse, la aplicación recibe también la dirección con la que ha empezado.
     const repeated = targetURL === first;

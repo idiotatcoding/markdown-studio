@@ -103,7 +103,7 @@ test('la lista de comandos sigue a las flechas y cabe en la pantalla', async ({ 
   await expect(page.getByRole('combobox', { name: 'Buscar un comando' })).toBeFocused();
   await page.keyboard.press('ArrowUp'); // La última.
   const last = page.getByRole('dialog').getByRole('option', { selected: true });
-  await expect(last).toHaveText('Acerca de');
+  await expect(last).toHaveText('Nuevo: Artículo para Astro');
   await expect(last).toBeInViewport({ ratio: 0.9 });
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

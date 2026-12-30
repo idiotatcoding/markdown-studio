@@ -1,0 +1,130 @@
+/* Presentación a pantalla completa, con el tema del documento. */
+.present {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.present-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  background: var(--surface);
+  touch-action: pan-y pinch-zoom;
+}
+
+.present-stage[data-idle] {
+  cursor: none;
+}
+
+/* Mide lo que mediría la diapositiva sin ampliar: los temas calculan sus títulos con su ancho. */
+.present-frame {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  transform-origin: 0 0;
+  scrollbar-width: thin;
+}
+
+.present-frame > .md-content {
+  width: 100%;
+  max-width: none;
+  /* Con `auto`, lo que no cabe se puede desplazar desde el principio. */
+  margin: auto;
+  padding: 36px 64px 44px;
+}
+
+@container (max-width: 600px) {
+  .present-frame > .md-content {
+    padding: 32px 28px 56px;
+  }
+}
+
+.present-frame > .md-content[data-section] {
+  margin-top: 0;
+}
+
+/* El título de cada diapositiva, siempre arriba y a lo ancho, también en los temas con columnas. */
+.present-frame > .md-content[data-design] {
+  display: block;
+}
+
+.present-frame > .md-content[data-design] > h2 {
+  margin: 0 0 0.7em;
+  font-size: min(2em, 9cqi);
+  line-height: 1.15;
+}
+
+.present-frame > .md-content[data-design] > h3 {
+  margin: 0.9em 0 0.3em;
+  font-size: 1.25em;
+  line-height: 1.3;
+}
+
+.present-frame > .md-content > :last-child {
+  margin-bottom: 0;
+}
+
+.present-frame :is(img, .md-diagram svg) {
+  width: auto;
+  max-height: calc(var(--slide-height) * 0.6);
+}
+
+.present-frame .slide-signature {
+  color: var(--text-muted);
+}
+
+.present-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 32px;
+  text-align: center;
+}
+
+.present-controls {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: 14px var(--font-sans);
+  background: var(--surface);
+  transition: opacity 200ms;
+}
+
+.present-controls p {
+  min-width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.present-stage[data-idle] .present-controls:not(:focus-within, :hover) {
+  opacity: 0;
+}
+
+.present-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--accent);
+  transform: scaleX(var(--done));
+  transform-origin: 0 0;
+  transition: transform 200ms;
+}

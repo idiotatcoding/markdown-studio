@@ -1,10 +1,12 @@
 import {
   Archive,
+  BookOpen,
   Cloud,
   CloudAlert,
   Command,
   Download,
   FilterX,
+  Presentation,
   Search,
   Settings,
   TableOfContents,
@@ -89,6 +91,8 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
       : ([
           { name: 'commands', label: t.commands, Icon: Command },
           { name: 'headings', label: t.outline, Icon: TableOfContents },
+          { name: 'cheatSheet', label: t.cheatSheet, Icon: BookOpen },
+          { name: 'present', label: t.present, Icon: Presentation },
           { name: 'export', label: t.exportAndShare, Icon: Download },
         ] as const)),
     { name: 'settings', label: t.settingsAndSync, Icon: Settings },
@@ -157,7 +161,9 @@ export function Sidebar({ onNavigate, footer }: { onNavigate: () => void; footer
             </button>
           )}
           {status === 'ready' && visible.length === 0 ? (
-            <p className="doc-list">{inTrash ? t.trashEmpty : t.noDocuments}</p>
+            <p className="doc-list doc-list-empty">
+              {inTrash ? t.trashEmpty : counts.all === 0 ? t.noDocumentsYet : t.noDocuments}
+            </p>
           ) : (
             <DocumentList
               docs={visible}

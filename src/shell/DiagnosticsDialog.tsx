@@ -76,10 +76,11 @@ export default function DiagnosticsDialog() {
   useEffect(load, [load]);
   if (!report) return null;
 
-  const megabytes = (bytes: number | null) =>
-    bytes === null
-      ? v.unknown
-      : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1e6)} MB`;
+  const size = (bytes: number | null) => {
+    if (bytes === null) return v.unknown;
+    const [value, unit] = bytes < 1e9 ? [bytes / 1e6, 'MB'] : [bytes / 1e9, 'GB'];
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)} ${unit}`;
+  };
   const { offline, log, persisted, usage, quota, counts } = report;
   const milliseconds = (ms: number) =>
     new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(ms);
@@ -93,8 +94,8 @@ export default function DiagnosticsDialog() {
   const rows: [string, string | number][] = [
     [v.protectedStorage, persisted === null ? v.unknown : persisted ? v.yes : v.no],
     [v.offline, offlineText],
-    [v.spaceUsed, megabytes(usage)],
-    [v.spaceAvailable, megabytes(quota)],
+    [v.spaceUsed, size(usage)],
+    [v.spaceAvailable, size(quota)],
     [t.documents, counts?.documents ?? v.unknown],
     [v.savedVersions, counts?.snapshots ?? v.unknown],
     [v.images, counts?.assets ?? v.unknown],

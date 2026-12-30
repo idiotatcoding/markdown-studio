@@ -43,13 +43,16 @@ export interface BackupReminderSettings {
 }
 
 /** Preferencias síncronas, necesarias antes del primer pintado. Viven en localStorage. */
+export type PanelTab = 'outline' | 'cheatSheet';
+
 export interface Preferences {
   theme: AppTheme;
   locale: Locale;
   viewMode: ViewMode;
   sidebarOpen: boolean;
-  /** Panel con el índice y los enlaces entrantes. */
+  /** Panel lateral, con el índice y los enlaces entrantes o con la chuleta. */
   panelOpen: boolean;
+  panelTab: PanelTab;
   focusMode: boolean;
   typewriterMode: boolean;
   /** Corrector ortográfico y autocorrección del navegador en el editor. */

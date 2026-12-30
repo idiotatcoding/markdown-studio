@@ -239,6 +239,141 @@ Three sentences, without looking at the notes above.
 
 - Book, page or link.
 `,
+  // The data at the top is the one on the cover when exporting to PDF.
+  assignment: () => `---
+title: "Assignment title"
+subtitle: ""
+author: "Your name"
+subject: "Subject"
+course: "Course and group"
+institution: ""
+date: ${today()}
+---
+
+# Assignment title
+
+## Introduction
+
+What you write about, why it matters and what the reader will find.
+
+## Body
+
+### First idea
+
+Explain it and support it with a fact, an example or a quote[^1].
+
+> A literal quote looks like this, with its author at the end.
+
+### Second idea
+
+Connect it with the previous one.
+
+| Aspect | First option | Second option |
+| :----- | :----------- | :------------ |
+|        |              |               |
+
+## Conclusions
+
+Answer what you asked in the introduction, without new ideas.
+
+## References
+
+- Surname, N. (year). *Book title*. Publisher.
+- Surname, N. (year). *Page title*. https://example.org
+
+[^1]: Where the fact comes from.
+`,
+  lab: () => `---
+title: "Lab title"
+author: "Your name"
+subject: "Subject"
+course: "Course and group"
+date: ${today()}
+---
+
+# Lab title
+
+## Goal
+
+What you want to test or build, in one or two sentences.
+
+## Materials
+
+- [ ] What has to be ready beforehand
+
+## Procedure
+
+1. The first step, with enough detail for someone else to repeat it.
+2. The second step.
+
+\`\`\`python
+print("The code of the lab, if any")
+\`\`\`
+
+## Results
+
+| Test | Expected value | Measured value |
+| :--- | -------------: | -------------: |
+| 1    |                |                |
+
+## Analysis
+
+Explain the results and where the differences may come from. Formulas look like this:
+
+$$
+error = \\frac{|measured - expected|}{expected} \\cdot 100
+$$
+
+## Conclusions
+
+Whether the goal was met and what you would change next time.
+`,
+  slides: () => `---
+author: "Your name"
+subject: "Subject"
+date: ${today()}
+---
+
+# Presentation title
+
+One sentence that says what it is about.
+
+---
+
+## What I will talk about
+
+1. The problem
+2. The idea
+3. The result
+
+---
+
+## One idea per slide
+
+- Short sentences
+- Few lines
+- Say the rest out loud
+
+---
+
+## An example is worth more
+
+| Before       | After               |
+| :----------- | :------------------ |
+| A lot to read | One fact and its reason |
+
+---
+
+## To take home
+
+> The sentence you want them to remember.
+
+---
+
+# Thank you
+
+Questions?
+`,
   report: () => `# Report title
 
 - **Author:**

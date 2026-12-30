@@ -7,12 +7,11 @@ import { useI18n } from './i18n';
 import { onShortcut } from './navigation/shortcuts';
 import { PropertiesRow } from './frontmatter/PropertiesRow';
 import { PreviewPane } from './preview/PreviewPane';
-import { AppDialog } from './shell/dialogs';
 import { DocumentBanner } from './shell/DocumentBanner';
 import { Header } from './shell/Header';
 import { Sidebar } from './shell/Sidebar';
 import { StatusBar } from './shell/StatusBar';
-import { dialog, openDialog } from './state/dialog';
+import { closeDialog, dialog, openDialog } from './state/dialog';
 import { usePreferences } from './state/preferences';
 import { useDark } from './state/useDark';
 import { useMediaQuery, WIDE_LAYOUT } from './state/useMediaQuery';
@@ -23,6 +22,7 @@ import { ErrorNotice } from './ui/ErrorNotice';
 import { lazyComponent } from './ui/lazy';
 import { Notice } from './ui/Notice';
 
+const AppDialog = lazyComponent(() => import('./shell/dialogs'));
 const UpdateNotice = lazyComponent(() => import('./pwa/UpdateNotice'));
 const SidePanel = lazyComponent(() => import('./navigation/SidePanel'));
 const SplitHandle = lazyComponent(() => import('./shell/SplitHandle'));
@@ -31,7 +31,7 @@ const BackupReminder = lazyComponent(() => import('./backup/BackupReminder'));
 
 export function App() {
   const t = useI18n();
-  const { locale, viewMode, sidebarOpen, panelOpen, split } = usePreferences();
+  const { locale, viewMode, sidebarOpen, panelOpen, panelTab, split } = usePreferences();
   const wide = useMediaQuery(WIDE_LAYOUT);
   const dark = useDark();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -108,7 +108,7 @@ export function App() {
           </div>
         </main>
         {wide && panelOpen && (
-          <aside className="side-panel" aria-label={t.panel}>
+          <aside className="side-panel" aria-label={panelTab === 'outline' ? t.panel : t.cheatSheet}>
             <ErrorBoundary
               fallback={(retry) => <ErrorNotice message={t.errorPanel} onRetry={retry} />}
             >
@@ -137,7 +137,7 @@ export function App() {
       {!wide && menuOpen && (
         <Dialog
           variant="drawer"
-          title={t.sidebar}
+          title={t.appName}
           onClose={() => {
             setMenuOpen(false);
           }}
@@ -150,7 +150,18 @@ export function App() {
           />
         </Dialog>
       )}
-      {request && <AppDialog key={request.name} request={request} />}
+      {request && (
+        <ErrorBoundary
+          key={request.name}
+          fallback={(retry) => (
+            <Dialog title={t.appName} onClose={closeDialog}>
+              <ErrorNotice message={t.errorDialog} onRetry={retry} />
+            </Dialog>
+          )}
+        >
+          <AppDialog request={request} />
+        </ErrorBoundary>
+      )}
     </div>
   );
 }

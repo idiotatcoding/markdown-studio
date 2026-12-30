@@ -1,4 +1,8 @@
+import { welcomeEs } from '../documents/welcomeEs';
+
 export const es = {
+  welcome: welcomeEs,
+
   appName: 'Markdown Studio',
   appSubtitle: 'Editor de notas y documentación',
   skipToContent: 'Saltar al contenido',
@@ -22,6 +26,8 @@ export const es = {
   deleteTheme: 'Eliminar tema',
   exportAndShare: 'Exportar y compartir',
   export: 'Exportar',
+  present: 'Presentar',
+  cheatSheet: 'Chuleta de Markdown',
 
   openMenu: 'Abrir menú',
   showSidebar: 'Mostrar barra lateral',
@@ -43,11 +49,14 @@ export const es = {
   fromTemplate: 'Desde una plantilla',
   templates: {
     guide: 'Guía de sintaxis',
-    meeting: 'Acta de reunión',
-    week: 'Plan semanal',
-    project: 'Plan de proyecto',
     study: 'Apuntes',
+    assignment: 'Trabajo de clase',
+    lab: 'Práctica',
+    slides: 'Presentación',
     report: 'Informe',
+    project: 'Plan de proyecto',
+    week: 'Plan semanal',
+    meeting: 'Acta de reunión',
     resume: 'Currículum',
     decision: 'Decisión',
     bug: 'Informe de error',
@@ -69,6 +78,7 @@ export const es = {
   trash: 'Papelera',
   emptyTrash: 'Vaciar papelera',
   trashEmpty: 'La papelera está vacía.',
+  noDocumentsYet: 'Todavía no hay documentos. Crea el primero con el botón Nuevo.',
   noDocuments: 'Ningún documento coincide con los filtros.',
   clearFilters: 'Limpiar filtros',
   searchAll: 'Buscar en todo',
@@ -201,11 +211,14 @@ export const es = {
   },
   slashTemplates: {
     guide: '/plantilla-guía',
-    meeting: '/plantilla-acta',
-    week: '/plantilla-semana',
-    project: '/plantilla-proyecto',
     study: '/plantilla-apuntes',
+    assignment: '/plantilla-trabajo',
+    lab: '/plantilla-práctica',
+    slides: '/plantilla-presentación',
     report: '/plantilla-informe',
+    project: '/plantilla-proyecto',
+    week: '/plantilla-semana',
+    meeting: '/plantilla-acta',
     resume: '/plantilla-currículum',
     decision: '/plantilla-decisión',
     bug: '/plantilla-error',

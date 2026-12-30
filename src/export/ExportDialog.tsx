@@ -2,6 +2,7 @@ import { type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 import { DEFAULT_THEME, MAX_NAME } from '../documents/model';
 import { session } from '../documents/session';
 import { useI18n } from '../i18n';
+import { useClassroomI18n } from '../i18n/classroom';
 import { useStudioI18n } from '../i18n/studio';
 import { getDraftText } from '../state/draft';
 import { usePreferences } from '../state/preferences';
@@ -10,7 +11,9 @@ import { resolveTheme } from '../themes/presets';
 import type { ExportStep } from './blocks';
 import './export.css';
 import { copyFormatted } from './copy';
+import { COVER_FIELDS, readCover } from './cover';
 import { baseName, createFile, exportDocument, type ExportFormat } from './exportDocument';
+import { printsNumbers } from './pageNumbers';
 import { isShareable, shareData } from './share';
 
 const FORMATS: readonly ExportFormat[] = ['md', 'zip', 'html', 'pdf'];
@@ -18,6 +21,7 @@ const FORMATS: readonly ExportFormat[] = ['md', 'zip', 'html', 'pdf'];
 export default function ExportDialog() {
   const t = useI18n();
   const s = useStudioI18n();
+  const c = useClassroomI18n();
   const id = useId();
   const { locale } = usePreferences();
   const { doc } = session.use();
@@ -30,6 +34,11 @@ export default function ExportDialog() {
   const [failure, setFailure] = useState('');
   /** Preparado, a la espera de otra pulsación: el navegador solo comparte justo después de una. */
   const [ready, setReady] = useState<ShareData | null>(null);
+  const [cover, setCover] = useState(() => readCover(getDraftText(), locale));
+  // Con autoría es un trabajo para entregar: empieza con todo puesto.
+  const [withCover, setWithCover] = useState(cover.author !== '');
+  const [toc, setToc] = useState(cover.author !== '');
+  const [numbers, setNumbers] = useState(true);
   const running = useRef<AbortController>(null);
   // Al cerrar la ventana se cancela.
   useEffect(() => () => running.current?.abort(), []);
@@ -53,6 +62,11 @@ export default function ExportDialog() {
         markdown: getDraftText(),
         locale,
         theme: resolveTheme(doc?.temaId ?? DEFAULT_THEME, custom),
+        pdf: {
+          cover: withCover ? { ...cover, title: cover.title || name } : null,
+          toc,
+          numbers,
+        },
         signal: controller.signal,
         onProgress: (step, done, total) => {
           if (!controller.signal.aborted) setProgress({ step, value: done / total });
@@ -122,10 +136,6 @@ export default function ExportDialog() {
 
   return (
     <form className="form" onSubmit={submit}>
-      <button type="button" className="button" disabled={progress !== null} onClick={copy}>
-        {s.copyFormatted}
-      </button>
-      <p className="hint">{s.copyFormattedHint}</p>
       <fieldset className="export-fields" disabled={progress !== null}>
         <label htmlFor={`${id}-name`}>{s.fileName}</label>
         <input
@@ -163,6 +173,53 @@ export default function ExportDialog() {
             </label>
           ))}
         </fieldset>
+        {format === 'pdf' && (
+          <fieldset className="export-pdf">
+            <legend className="visually-hidden">PDF</legend>
+            <div className="options">
+              {(
+                [
+                  [c.cover, withCover, setWithCover],
+                  [c.toc, toc, setToc],
+                  [c.pageNumbers, numbers, setNumbers],
+                ] as const
+              ).map(([label, checked, set]) => (
+                <label key={label}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(event) => {
+                      set(event.target.checked);
+                    }}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {numbers && !printsNumbers() && <p className="hint">{c.noPageNumbers}</p>}
+            {withCover && (
+              <>
+                <div className="export-cover">
+                  {COVER_FIELDS.map((field) => (
+                    <label key={field}>
+                      {c.coverFields[field]}
+                      <input
+                        className="input"
+                        autoComplete="off"
+                        maxLength={MAX_NAME}
+                        value={cover[field]}
+                        onChange={(event) => {
+                          setCover({ ...cover, [field]: event.target.value });
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+                <p className="hint">{c.coverHint}</p>
+              </>
+            )}
+          </fieldset>
+        )}
         {format === 'md' && hasAssets && <p>{s.assetsNotInMarkdown}</p>}
       </fieldset>
       {progress && (
@@ -192,6 +249,12 @@ export default function ExportDialog() {
         <button type="submit" className="button button-primary">
           {progress ? s.cancelExport : t.export}
         </button>
+      </div>
+      <div className="export-copy">
+        <button type="button" className="button" disabled={progress !== null} onClick={copy}>
+          {s.copyFormatted}
+        </button>
+        <p className="hint">{s.copyFormattedHint}</p>
       </div>
     </form>
   );

@@ -3,7 +3,9 @@ import { Dialog } from '../ui/Dialog';
 import { type ComponentType } from 'react';
 import { closeDialog, type DialogRequest } from '../state/dialog';
 import { lazyComponent } from '../ui/lazy';
+import './dialogs.css';
 
+const Presentation = lazyComponent(() => import('../present/Presentation'));
 const ConflictDialog = lazyComponent(() => import('../sync/ConflictDialog'));
 const DocumentForms = lazyComponent(() => import('../documents/DocumentForms'));
 const HistoryDialog = lazyComponent(() => import('../documents/HistoryDialog'));
@@ -23,6 +25,7 @@ const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
   headings: lazyComponent(() => import('../navigation/HeadingPicker')),
   templates: lazyComponent(() => import('../navigation/TemplatePicker')),
   backlinks: lazyComponent(() => import('../navigation/Backlinks')),
+  cheatSheet: lazyComponent(() => import('../navigation/CheatSheet')),
 };
 
 const ALERTS: readonly DialogRequest['name'][] = [
@@ -47,9 +50,11 @@ function Content({ request }: { request: DialogRequest }) {
   return Page ? <Page /> : <DocumentForms request={request} />;
 }
 
-export function AppDialog({ request }: { request: DialogRequest }) {
+export default function AppDialog({ request }: { request: DialogRequest }) {
   const t = useI18n();
   const { name } = request;
+  // Ocupa toda la pantalla: no lleva el marco de las ventanas.
+  if (name === 'present') return <Presentation />;
   const titles: Record<DialogRequest['name'], string> = {
     settings: t.settings,
     accessibility: t.accessibility,
@@ -64,6 +69,8 @@ export function AppDialog({ request }: { request: DialogRequest }) {
     headings: t.outline,
     templates: t.fromTemplate,
     backlinks: t.backlinks,
+    cheatSheet: t.cheatSheet,
+    present: t.present,
     createLinked: t.createDocument,
     rename: t.rename,
     move: t.move,

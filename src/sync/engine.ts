@@ -1,6 +1,8 @@
 import { buildDocument, normalizeText } from '../documents/model';
 import { getAllDocuments, getDocument } from '../documents/repository';
-import { WELCOME } from '../documents/welcome';
+import { isWelcome } from '../documents/welcome';
+import { welcomeEn } from '../documents/welcomeEn';
+import { welcomeEs } from '../documents/welcomeEs';
 import { logFailure } from '../state/log';
 import { sha256 } from '../storage/hash';
 import type {
@@ -81,7 +83,7 @@ type Found = RemoteDocument & { damaged: boolean; createdTime: string };
 const isUntouched = (doc: MarkdownDocument): boolean =>
   doc.baseRevision === undefined &&
   doc.creado === doc.modificado &&
-  (doc.contenido === '' || Object.values(WELCOME).some(({ contenido }) => contenido === doc.contenido));
+  (doc.contenido === '' || isWelcome(doc.contenido, [welcomeEs, welcomeEn]));
 
 async function toText(raw: string): Promise<Text> {
   const contenido = normalizeText(raw);

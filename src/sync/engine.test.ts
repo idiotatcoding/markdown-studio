@@ -159,9 +159,9 @@ describe('sincronización', () => {
   });
 
   it('la bienvenida sin tocar no se sube', async () => {
-    const { WELCOME } = await import('../documents/welcome');
+    const { welcomeEs } = await import('../documents/welcomeEs');
     const { buildDocument } = await import('../documents/model');
-    await a.createInitialDocument(await buildDocument(WELCOME.es));
+    await a.createInitialDocument(await buildDocument({ nombre: welcomeEs.nombre, contenido: welcomeEs.contenido('Ctrl+K') }));
     await a.sync();
     expect(drive.names()).toEqual([]);
   });

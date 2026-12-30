@@ -460,6 +460,18 @@
     background: var(--accent);
     print-color-adjust: exact;
   }
+
+  .md-content[data-design] .md-task:checked::before {
+    content: '';
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    width: 30%;
+    height: 60%;
+    border: solid var(--surface);
+    border-width: 0 2px 2px 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
 }
 
 /* En papel, una cuadrícula de una columna no aporta nada y no todos los navegadores la parten bien. */

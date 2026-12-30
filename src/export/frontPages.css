@@ -1,0 +1,118 @@
+/* Portada e índice del PDF, con la letra y los colores del tema. */
+.md-content.md-cover,
+.md-content.md-toc {
+  max-width: none;
+  break-after: page;
+}
+
+.md-content.md-cover {
+  display: flex;
+  flex-direction: column;
+  /* El alto útil de un A4 con sus márgenes, y un poco menos: si se pasara, saldría una hoja en blanco. */
+  min-height: 262mm;
+  padding: 6mm 0;
+}
+
+.md-content.md-cover h1 {
+  max-width: 90%;
+  margin: 78mm 0 0;
+  padding: 8mm 0 0;
+  border-top: 1.5mm solid var(--accent);
+  font-size: 34pt;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.md-cover p.md-cover-institution {
+  margin: 0;
+  font-size: 12pt;
+  color: var(--text-muted);
+}
+
+.md-cover p.md-cover-subtitle {
+  max-width: 80%;
+  margin: 5mm 0 0;
+  font-size: 16pt;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.md-content.md-cover dl {
+  display: grid;
+  gap: 2mm;
+  margin: auto 0 0;
+  font-size: 11.5pt;
+}
+
+.md-cover dl > div {
+  display: grid;
+  grid-template-columns: 40mm 1fr;
+}
+
+.md-cover dt {
+  color: var(--text-muted);
+}
+
+.md-cover dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.md-content.md-toc h2 {
+  margin: 0 0 8mm;
+  padding: 0;
+  border: 0;
+  font-size: 20pt;
+}
+
+.md-content.md-toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-content.md-toc li {
+  margin: 0;
+  padding: 1.2mm 0;
+  break-inside: avoid;
+}
+
+.md-toc li[data-level='1'] {
+  font-weight: 600;
+}
+
+.md-toc li[data-level='2'] {
+  padding-left: 7mm;
+}
+
+.md-toc li[data-level='3'] {
+  padding-left: 14mm;
+}
+
+.md-content.md-toc a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.md-toc a {
+  display: flex;
+  align-items: baseline;
+}
+
+.md-toc-page {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-toc-page::before {
+  content: '';
+  flex: 1;
+  min-width: 8mm;
+  margin: 0 2mm;
+  border-bottom: 1px dotted var(--text-muted);
+}

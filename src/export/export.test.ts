@@ -195,7 +195,7 @@ describe('impresión', () => {
       expect(document.querySelector('.print-root main')).not.toBeNull();
     });
     const options = { title: 'Informe', css: '', signal: new AbortController().signal };
-    await printContent(document.createElement('main'), options);
+    await printContent([document.createElement('main')], options);
     expect(print).toHaveBeenCalledOnce();
     expect(document.querySelector('.print-root')).not.toBeNull();
     window.dispatchEvent(new Event('pointerdown'));

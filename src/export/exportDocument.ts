@@ -1,8 +1,12 @@
+import { classroomDictionaries } from '../i18n/classroom';
 import { studioDictionaries } from '../i18n/studio';
 import { downloadBlob, safeFileName } from '../ui/download';
 import { buildContent, type ExportedContent, type ExportJob } from './blocks';
 import { htmlFile } from './file';
 import { markdownZip } from './markdownZip';
+import frontCss from './frontPages.css?inline';
+import { numberPages, printsNumbers } from './pageNumbers';
+import { frontPages, type PdfOptions } from './frontPages';
 import { printContent } from './print';
 import { fontsFor } from './fonts';
 import { fileOf } from './share';
@@ -14,7 +18,12 @@ export type ExportFormat = 'md' | 'zip' | 'html' | 'pdf';
 export const baseName = (name: string): string =>
   safeFileName(name.trim().replace(/\.(md|markdown|zip|html?|pdf)$/i, ''));
 
-type Options = Omit<ExportJob, 'target'> & { name: string; format: ExportFormat };
+type Options = Omit<ExportJob, 'target'> & {
+  name: string;
+  format: ExportFormat;
+  /** Solo para el PDF. */
+  pdf: PdfOptions;
+};
 
 type Images = Omit<ExportedContent, 'main'>;
 
@@ -23,7 +32,7 @@ export async function createFile({
   name,
   format,
   ...job
-}: Options & { format: Exclude<ExportFormat, 'pdf'> }): Promise<{ file: File } & Images> {
+}: Omit<Options, 'pdf'> & { format: Exclude<ExportFormat, 'pdf'> }): Promise<{ file: File } & Images> {
   const title = baseName(name);
   if (format === 'md') {
     return { file: fileOf(job.markdown, title, format), remoteImages: 0, missingImages: 0 };
@@ -40,7 +49,7 @@ export async function createFile({
   return { file: fileOf(text, title, format), ...images };
 }
 
-export async function exportDocument({ format, ...options }: Options): Promise<Images> {
+export async function exportDocument({ format, pdf, ...options }: Options): Promise<Images> {
   if (format !== 'pdf') {
     const { file, ...images } = await createFile({ ...options, format });
     downloadBlob(file, file.name);
@@ -50,6 +59,15 @@ export async function exportDocument({ format, ...options }: Options): Promise<I
   const title = baseName(name);
   const { page } = studioDictionaries[job.locale];
   const { main, ...images } = await buildContent({ ...job, target: 'print' });
-  await printContent(main, { title, css: printCss(job.theme, { title, page }), signal: job.signal });
+  const front = frontPages(main, pdf, classroomDictionaries[job.locale]);
+  const header = pdf.cover?.title || title;
+  await printContent([...front, main], {
+    title,
+    css: printCss(job.theme, { title: header, page }, pdf) + frontCss,
+    signal: job.signal,
+    onReady: (root) => {
+      if (pdf.toc && pdf.numbers && printsNumbers()) numberPages(root, job.theme);
+    },
+  });
   return images;
 }

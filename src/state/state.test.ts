@@ -5,7 +5,7 @@ import { navigationDictionaries } from '../i18n/navigation';
 import { studioDictionaries } from '../i18n/studio';
 import { syncDictionaries } from '../i18n/sync';
 import { vaultDictionaries } from '../i18n/vault';
-import { shortcut } from '../navigation/shortcuts';
+import { shortcut } from '../ui/keys';
 import {
   draftLength,
   getDraftText,
@@ -26,6 +26,7 @@ describe('preferencias', () => {
       viewMode: 'split',
       sidebarOpen: true,
       panelOpen: false,
+      panelTab: 'outline',
       focusMode: false,
       typewriterMode: false,
       formatted: false,

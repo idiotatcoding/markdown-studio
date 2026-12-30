@@ -1,7 +1,8 @@
 import { useI18n } from '../i18n';
-import { shortcut } from '../navigation/shortcuts';
+import { shortcut } from '../ui/keys';
+import { toggleOutline } from '../navigation/panel';
 import { openDialog } from '../state/dialog';
-import { setPreferences, usePreferences } from '../state/preferences';
+import { usePreferences } from '../state/preferences';
 import { computeStats } from '../state/stats';
 import { useDraft } from '../state/useDraft';
 import { SaveStatus } from './SaveStatus';
@@ -9,7 +10,7 @@ import { SaveStatus } from './SaveStatus';
 /** `showSave`: con la barra lateral a la vista, el estado de guardado ya está en su pie. */
 export function StatusBar({ showSave, shortcuts }: { showSave: boolean; shortcuts: boolean }) {
   const t = useI18n();
-  const { panelOpen } = usePreferences();
+  const { panelOpen, panelTab } = usePreferences();
   const stats = useDraft(computeStats);
   return (
     <footer className="status-bar">
@@ -41,10 +42,8 @@ export function StatusBar({ showSave, shortcuts }: { showSave: boolean; shortcut
           ))}
           <button
             type="button"
-            aria-expanded={panelOpen}
-            onClick={() => {
-              setPreferences({ panelOpen: !panelOpen });
-            }}
+            aria-expanded={panelOpen && panelTab === 'outline'}
+            onClick={toggleOutline}
           >
             {t.panel}
           </button>

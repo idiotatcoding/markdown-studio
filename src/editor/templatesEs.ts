@@ -239,6 +239,141 @@ Tres frases, sin mirar lo anterior.
 
 - Libro, página o enlace.
 `,
+  // Los datos de arriba son los de la portada al exportar a PDF.
+  assignment: () => `---
+titulo: "Título del trabajo"
+subtitulo: ""
+autor: "Tu nombre"
+asignatura: "Asignatura"
+curso: "Curso y grupo"
+centro: ""
+fecha: ${today()}
+---
+
+# Título del trabajo
+
+## Introducción
+
+Qué tema tratas, por qué importa y qué va a encontrar quien lo lea.
+
+## Desarrollo
+
+### Primera idea
+
+Explícala y apóyala en un dato, un ejemplo o una cita[^1].
+
+> Una cita textual va así, con su autoría al final.
+
+### Segunda idea
+
+Relaciónala con la anterior.
+
+| Aspecto | Primera opción | Segunda opción |
+| :------ | :------------- | :------------- |
+|         |                |                |
+
+## Conclusiones
+
+Responde a lo que planteaste en la introducción, sin ideas nuevas.
+
+## Bibliografía
+
+- Apellido, N. (año). *Título del libro*. Editorial.
+- Apellido, N. (año). *Título de la página*. https://ejemplo.org
+
+[^1]: De dónde sale el dato.
+`,
+  lab: () => `---
+titulo: "Título de la práctica"
+autor: "Tu nombre"
+asignatura: "Asignatura"
+curso: "Curso y grupo"
+fecha: ${today()}
+---
+
+# Título de la práctica
+
+## Objetivo
+
+Qué quieres comprobar o construir, en una o dos frases.
+
+## Material
+
+- [ ] Lo que hace falta tener preparado
+
+## Procedimiento
+
+1. El primer paso, con el detalle suficiente para que otra persona lo repita.
+2. El segundo paso.
+
+\`\`\`python
+print("El código de la práctica, si lo hay")
+\`\`\`
+
+## Resultados
+
+| Prueba | Valor esperado | Valor obtenido |
+| :----- | -------------: | -------------: |
+| 1      |                |                |
+
+## Análisis
+
+Explica los resultados y de dónde pueden venir las diferencias. Las fórmulas van así:
+
+$$
+error = \\frac{|obtenido - esperado|}{esperado} \\cdot 100
+$$
+
+## Conclusiones
+
+Si se ha cumplido el objetivo y qué cambiarías la próxima vez.
+`,
+  slides: () => `---
+autor: "Tu nombre"
+asignatura: "Asignatura"
+fecha: ${today()}
+---
+
+# Título de la presentación
+
+Una frase que diga de qué trata.
+
+---
+
+## De qué voy a hablar
+
+1. El problema
+2. La idea
+3. El resultado
+
+---
+
+## Una idea por diapositiva
+
+- Frases cortas
+- Pocas líneas
+- Lo demás, de palabra
+
+---
+
+## Un ejemplo vale más
+
+| Antes         | Después           |
+| :------------ | :---------------- |
+| Mucho que leer | Un dato y su porqué |
+
+---
+
+## Para llevarse a casa
+
+> La frase que quieres que recuerden.
+
+---
+
+# Gracias
+
+¿Preguntas?
+`,
   report: () => `# Título del informe
 
 - **Autoría:**

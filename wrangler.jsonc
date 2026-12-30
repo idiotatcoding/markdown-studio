@@ -3,6 +3,8 @@
   "name": "markdown-studio",
   "compatibility_date": "2026-12-29",
   "workers_dev": true,
+  // Vacío, pero obligatorio: sin él, Cloudflare no puede publicar la vista previa de un pull request.
+  "previews": {},
   "assets": {
     "directory": "./dist"
   }

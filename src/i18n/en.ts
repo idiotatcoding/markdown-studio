@@ -183,6 +183,7 @@ export const en: Dictionary = {
     rule: 'Divider',
     undo: 'Undo',
     redo: 'Redo',
+    formatted: 'Show formatting while writing',
     focusMode: 'Focus mode: dim the other blocks',
     typewriterMode: 'Typewriter mode: center the active line',
   },

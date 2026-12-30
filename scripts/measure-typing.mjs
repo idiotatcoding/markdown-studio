@@ -2,7 +2,7 @@
  * Mide lo que tarda cada pulsación con un documento de 100 KB y la CPU ralentizada 4 veces.
  * Necesita el build. No va en la CI: el resultado depende de la máquina y de su carga.
  *
- * Uso: npm run measure:typing -- [editor|split] [pulsaciones] [ralentización]
+ * Uso: npm run measure:typing -- [editor|split|formatted] [pulsaciones] [ralentización]
  */
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
@@ -50,7 +50,9 @@ try {
     serviceWorkers: 'block',
   });
   await context.addInitScript((viewMode) => {
-    localStorage.setItem('markdown-studio:preferences', JSON.stringify({ viewMode }));
+    const formatted = viewMode === 'formatted';
+    const preferences = { viewMode: formatted ? 'editor' : viewMode, formatted };
+    localStorage.setItem('markdown-studio:preferences', JSON.stringify(preferences));
   }, mode);
   const page = await context.newPage();
   await page.goto(server.resolvedUrls.local[0]);

@@ -13,6 +13,8 @@ test('muestra el texto más reciente aunque cambie entre el renderizado y el mon
       focus={false}
       typewriter={false}
       spellcheck
+      textSize={100}
+      formatted={null}
       readOnly={false}
       selection={null}
     />,

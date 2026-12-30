@@ -181,6 +181,7 @@ export const es = {
     rule: 'Separador',
     undo: 'Deshacer',
     redo: 'Rehacer',
+    formatted: 'Ver el formato al escribir',
     focusMode: 'Modo Focus: atenuar los demás bloques',
     typewriterMode: 'Modo Typewriter: centrar la línea activa',
   },

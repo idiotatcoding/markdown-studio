@@ -1,0 +1,22 @@
+.table-tools {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table-tools .button {
+  flex: none;
+  font: 14px var(--font-sans);
+}
+
+.table-tools .button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Los avisos no tapan los botones de la tabla. */
+[data-table] .notices {
+  margin-bottom: 48px;
+}

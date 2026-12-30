@@ -1,0 +1,54 @@
+/* Formulario de las propiedades. Se descarga al abrirlas. */
+/* Deja sitio al documento, también con muchas propiedades. */
+.properties-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-height: 40dvh;
+  padding: 4px 12px 12px;
+  overflow-y: auto;
+}
+
+.property {
+  display: grid;
+  grid-template-columns: minmax(80px, 160px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: min(100%, 760px);
+}
+
+.property label {
+  overflow-wrap: anywhere;
+}
+
+.property-add,
+.property-raw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 760px);
+}
+
+.property-add .input {
+  flex: 1 1 120px;
+  width: auto;
+}
+
+.property-raw .input,
+.property textarea {
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+}
+
+@media (max-width: 479px) {
+  /* El nombre, encima de su campo. */
+  .property {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .property label {
+    grid-column: 1 / -1;
+  }
+}

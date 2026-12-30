@@ -13,6 +13,13 @@ const BROWSER_NOTES = [
   'ResizeObserver loop completed with undelivered notifications',
 ];
 
+/**
+ * CodeMirror, tras un salto entre líneas con alturas estimadas: a la sexta vuelta deja de medir y
+ * sigue en el fotograma siguiente. Solo pasa a veces en WebKit, y el texto queda bien colocado, que
+ * es lo que comprueban las pruebas. En los demás navegadores sería un fallo.
+ */
+const MEASURE_NOTE = 'Measure loop restarted more than 5 times';
+
 const isWebKit = (page: Page) => page.context().browser()?.browserType().name() === 'webkit';
 
 /** La tecla del sistema: WebKit se presenta como un Mac también en Linux. */
@@ -26,6 +33,7 @@ export const pressMod = (page: Page, key: string): Promise<void> =>
 export async function preparePage(page: Page): Promise<string[]> {
   const problems: string[] = [];
   const add = (text: string) => {
+    if (isWebKit(page) && text === MEASURE_NOTE) return;
     if (!BROWSER_NOTES.some((note) => text.includes(note))) problems.push(text);
   };
   if (isWebKit(page)) {

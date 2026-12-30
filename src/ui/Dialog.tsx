@@ -26,10 +26,16 @@ export function Dialog({ title, onClose, children, variant = 'modal', alert = fa
   // Layout effect: al desmontar, close() debe correr con el diálogo aún en el DOM para devolver el foco.
   useLayoutEffect(() => {
     const dialog = ref.current;
+    const opener = document.activeElement;
     dialog?.showModal();
     // `autoFocus` de React actúa antes, con el diálogo aún cerrado, y no deja el atributo en el HTML.
     dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    return () => dialog?.close();
+    return () => {
+      dialog?.close();
+      // WebKit no siempre lo devuelve: el resto de la página acaba de dejar de estar inerte.
+      const lost = document.activeElement === document.body;
+      if (lost && opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
   }, []);
 
   return (

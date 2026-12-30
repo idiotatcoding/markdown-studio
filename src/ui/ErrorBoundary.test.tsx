@@ -58,7 +58,7 @@ describe('aislamiento de fallos', () => {
     render(<App />);
     const [settings] = screen.getAllByRole('button', { name: 'Ajustes' });
     if (settings) await userEvent.click(settings);
-    expect(screen.getByRole('alert')).toHaveTextContent('Esta ventana ha fallado');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta ventana ha fallado');
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     act(() => {
       setDraftText('sigue');

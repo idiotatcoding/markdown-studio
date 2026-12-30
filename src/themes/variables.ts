@@ -132,6 +132,17 @@ export function themeVariables({
   };
 }
 
+/** El mismo tema con el texto más grande o más pequeño, y las mismas letras por línea. */
+export function scaleText(theme: DocumentTheme, percent: number): DocumentTheme {
+  if (percent === 100) return theme;
+  const { fontSize, maxWidth } = theme.typography;
+  const scale = (value: number) => (value * percent) / 100;
+  return {
+    ...theme,
+    typography: { ...theme.typography, fontSize: scale(fontSize), maxWidth: scale(maxWidth) },
+  };
+}
+
 /** En la zona de escritura el código va sobre el papel, sin su fondo. */
 export function editorVariables(theme: DocumentTheme): Record<string, string> {
   const { background, text } = theme.colors;

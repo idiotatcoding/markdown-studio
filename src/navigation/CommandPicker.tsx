@@ -87,7 +87,7 @@ function preferences({ t, n, wide, preferences: current }: Context): Option[] {
       setPreferences(patch);
     },
   });
-  const { sidebarOpen, panelOpen, focusMode, typewriterMode, locale } = current;
+  const { sidebarOpen, panelOpen, formatted, focusMode, typewriterMode, locale } = current;
   return [
     ...(wide
       ? [
@@ -95,6 +95,7 @@ function preferences({ t, n, wide, preferences: current }: Context): Option[] {
           set(panelOpen ? n.hidePanel : n.showPanel, { panelOpen: !panelOpen }),
         ]
       : []),
+    set(t.toolbar.formatted, { formatted: !formatted }),
     set(t.toolbar.focusMode, { focusMode: !focusMode }),
     set(t.toolbar.typewriterMode, { typewriterMode: !typewriterMode }),
     set(n.themeAs(t.themeLight), { theme: 'light' }),

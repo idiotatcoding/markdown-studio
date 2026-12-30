@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import 'fake-indexeddb/auto';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 import { loadLocale } from '../i18n';
 import { loadDraft } from '../state/draft';
@@ -33,6 +33,9 @@ globalThis.ResizeObserver = class {
 Element.prototype.scrollIntoView = () => undefined;
 Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 globalThis.Worker = TestWorker as unknown as typeof Worker;
+
+// Lo que se descarga al usarse se compila la primera vez: con la máquina ocupada tarda más de un segundo.
+configure({ asyncUtilTimeout: 5000 });
 
 await loadLocale('en');
 

@@ -103,9 +103,19 @@
 - `Copiar con formato` sirve para pegar en Word o en un correo, y `Compartir` usa el diálogo del sistema.
 - [ADR 0013](docs/adr/0013-barra-carpetas-y-copiar.md), con las decisiones.
 
+## Escribir viendo el formato y mejoras pendientes
+
+- `Ver el formato al escribir` oculta las marcas de Markdown salvo donde está el cursor, y dibuja tablas, imágenes, fórmulas y diagramas. Empieza desactivado.
+- Las tablas se recorren con `Tab` y `Entrar`, y unos botones añaden, quitan y alinean filas y columnas.
+- La división de la vista dividida se puede mover, y el tamaño del texto es un ajuste.
+- En un móvil, la barra de formato está abajo, encima del teclado.
+- `Todo en Markdown` conserva las etiquetas y los favoritos, y al importar se leen.
+- Un aviso permite volver a conectar Google Drive cuando caduca su permiso.
+- Los botones muestran su atajo, `Buscar en todo` empieza con los documentos recientes, y la aplicación instalada tiene accesos rápidos y recibe texto de otras.
+- [ADR 0014](docs/adr/0014-escribir-con-formato.md), con las decisiones.
+
 ## Pendiente
 
-- Editar viendo ya el formato, como en Typora: es el último cambio del análisis.
 - Probar Google Drive con un identificador de cliente real.
 - Publicar la aplicación: la configuración para Cloudflare Workers está lista y falta conectar la cuenta.
 

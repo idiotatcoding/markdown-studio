@@ -86,6 +86,21 @@ test('sin conexión se abre, se escribe, se guarda y funciona todo', async ({ pa
   expect(problems).toEqual([]);
 });
 
+test('recibe texto de otra aplicación sin conexión y sin pedir nada al servidor', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  await readyOffline(page);
+  await context.setOffline(true);
+  // Acaba como un nombre de archivo: aun así es la aplicación.
+  await page.goto('/?title=Enlace&text=Para+leer&url=https%3A%2F%2Fexample.com%2Fa.html');
+  await expect(editor(page)).toContainText('Para leer');
+  await expect(editor(page)).toContainText('https://example.com/a.html');
+  await expect(page).toHaveTitle(/^Enlace/);
+  expect(new URL(page.url()).search).toBe('');
+});
+
 test('"Abrir con" copia el archivo y no lo repite si ya estaba', async ({ page }) => {
   await page.addInitScript(() => {
     const open = (name: string, text: string) =>

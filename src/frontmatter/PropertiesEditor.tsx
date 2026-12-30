@@ -11,6 +11,7 @@ import {
   type Scalar,
   setProperty,
 } from './yaml';
+import './properties.css';
 
 /** Escribe el YAML en el documento. Vacío quita el bloque entero. Devuelve false si no se puede. */
 function writeYaml(yaml: string): boolean {

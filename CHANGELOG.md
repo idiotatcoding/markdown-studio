@@ -1,0 +1,17 @@
+# Historial de versiones
+
+## 1.0.0
+
+Primera versión numerada como completa.
+
+- **Escribir**: Markdown con barra de formato, comandos con `/`, chuleta al lado, tablas por celdas y la opción de ver el formato mientras se escribe.
+- **Leer**: vista previa sincronizada con tareas, notas al pie, avisos, código, fórmulas y diagramas, en cinco temas de día y de noche.
+- **Organizar**: carpetas, etiquetas, favoritos, papelera, historial de versiones, enlaces entre documentos y búsqueda en todos.
+- **Entregar**: PDF con portada, índice y números de página (en Chrome y Edge), página web, Markdown con sus imágenes y copia con formato.
+- **Presentar**: cualquier documento a pantalla completa, por diapositivas.
+- **Compartir**: un enlace o un código QR con el documento dentro, sin servidor.
+- **Conservar**: guardado automático en el dispositivo, uso sin conexión, backup con contraseña opcional y sincronización opcional con Google Drive.
+- **Accesibilidad**: mejoras para teclado, lector de pantalla, alto contraste y ampliación al 400 %. [Qué se ha comprobado y qué falta](docs/accesibilidad.md).
+- En español y en inglés, con una guía dentro de la aplicación.
+
+Lo que aún no se ha probado, como Google Drive con una cuenta real y los móviles reales, está en [Límites conocidos](README.md#límites-conocidos).

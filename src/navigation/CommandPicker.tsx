@@ -1,5 +1,6 @@
 import { createDocument, duplicateDocument, restoreDocument, saveNow, saveVersion, setFavorite, trashDocument } from '../documents/actions';
 import { filters } from '../documents/filters';
+import { openGuide } from '../documents/guide';
 import { importFromPicker } from '../documents/importing';
 import { session, useReadOnly } from '../documents/session';
 import { getEditor } from '../editor/activeEditor';
@@ -193,7 +194,7 @@ function current({ t, n, v }: Context, doc: DocumentSummary, readOnly: boolean):
 }
 
 function commands(context: Context): Option[] {
-  const { t, n, s, link, doc, readOnly, drive } = context;
+  const { t, n, v, s, link, doc, readOnly, drive } = context;
   return [
     ...(doc ? library(context) : []),
     page(t.outline, 'headings', 'O'),
@@ -233,6 +234,7 @@ function commands(context: Context): Option[] {
     page(t.backup, 'backup'),
     page(t.customizeTheme, 'themes'),
     page(t.diagnostics, 'diagnostics'),
+    ...(doc ? [{ label: v.guide, run: openGuide }] : []),
     page(t.accessibility, 'accessibility'),
     page(t.about, 'about'),
     // Al final: son muchas y, sin escribir nada, taparían lo demás.

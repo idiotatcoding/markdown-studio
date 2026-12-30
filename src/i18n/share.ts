@@ -28,7 +28,7 @@ const es = {
   failed: 'No se ha podido crear el enlace. Tu documento no ha cambiado.',
   qr: 'Código QR del enlace',
   qrHint: 'Proyéctalo en clase para que lo abran con la cámara del móvil.',
-  qrLarge: 'Ver el código en grande',
+  qrLarge: 'Verlo en grande',
   noQr: 'Con menos texto habría también un código QR.',
 
   received: (name: string, words: string) => `Te han enviado «${name}», de ${words}.`,
@@ -71,7 +71,7 @@ const en: ShareDictionary = {
   failed: 'The link could not be created. Your document has not changed.',
   qr: 'QR code of the link',
   qrHint: 'Show it on the class screen so they can open it with their phone camera.',
-  qrLarge: 'Show the code full screen',
+  qrLarge: 'Show full screen',
   noQr: 'With less text there would be a QR code too.',
 
   received: (name, words) => `You have been sent “${name}”, ${words} long.`,
@@ -86,6 +86,6 @@ const en: ShareDictionary = {
     'This link is incomplete and cannot be opened. It usually happens when an app cuts long links short: ask for it again, or for the file.',
 };
 
-const dictionaries: Record<Locale, ShareDictionary> = { es, en };
+export const shareDictionaries: Record<Locale, ShareDictionary> = { es, en };
 
-export const useShareI18n = (): ShareDictionary => dictionaries[usePreferences().locale];
+export const useShareI18n = (): ShareDictionary => shareDictionaries[usePreferences().locale];

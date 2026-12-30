@@ -232,6 +232,8 @@ const es = {
   diagnosticsHint:
     'Incluye estos datos, la versión del navegador y el registro. No incluye textos, nombres de documentos ni direcciones.',
 
+  guide: 'Guía de la aplicación',
+
   a11yKeyboard: 'Teclado',
   a11yToolbar: 'Las flechas, Inicio y Fin recorren la barra de formato.',
   a11ySlash: 'Escribe / al principio de una línea para insertar bloques.',
@@ -486,6 +488,8 @@ const en: VaultDictionary = {
   downloadDiagnostics: 'Download diagnostics',
   diagnosticsHint:
     'It includes this data, the browser version and the log. It does not include texts, document names or addresses.',
+
+  guide: 'App guide',
 
   a11yKeyboard: 'Keyboard',
   a11yToolbar: 'The arrow keys, Home and End move through the formatting bar.',

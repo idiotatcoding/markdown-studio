@@ -1,6 +1,7 @@
+import { openGuide } from '../documents/guide';
 import { useI18n } from '../i18n';
 import { useVaultI18n } from '../i18n/vault';
-import { openDialog } from '../state/dialog';
+import { closeDialog, openDialog } from '../state/dialog';
 import { setPreferences, TEXT_SIZES, usePreferences } from '../state/preferences';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { lazyComponent } from '../ui/lazy';
@@ -56,6 +57,16 @@ export default function SettingsDialog() {
         <SyncSettings />
       </ErrorBoundary>
       <div className="settings-more">
+        <button
+          type="button"
+          className="button"
+          onClick={() => {
+            closeDialog();
+            void openGuide();
+          }}
+        >
+          {v.guide}
+        </button>
         {MORE.map((name) => (
           <button
             key={name}

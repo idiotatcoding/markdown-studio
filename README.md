@@ -196,8 +196,11 @@ src/
   state/        borrador, preferencias y registro
   i18n/         textos en español e inglés
 e2e/            pruebas de navegador
-docs/adr/       decisiones y mediciones de cada fase
+scripts/        tamaño del build, emojis y latencia al escribir
 docs/guia.md    la guía, que también se abre desde la aplicación
+docs/adr/       por qué se decidió cada cosa
+docs/prompt-markdown-studio-1.0.md
+                el prompt para construir la aplicación desde cero con Claude
 ```
 
 Reglas que conviene conocer antes de cambiar algo:
@@ -207,16 +210,20 @@ Reglas que conviene conocer antes de cambiar algo:
 - Un documento y su marca de borrado cambian siempre en la misma transacción de IndexedDB.
 - Lo que no hace falta para empezar a escribir se descarga al usarlo.
 
-El motivo de cada decisión está en [docs/adr](docs/adr), y el estado del proyecto y sus límites, en [PROGRESO.md](PROGRESO.md).
+El motivo de cada decisión está en [docs/adr](docs/adr/README.md).
 
 ## Límites conocidos
 
 - El acceso real a Google Drive y el uso en Safari y en móviles reales no están verificados. Las pruebas usan Chromium, Firefox, WebKit y un Google simulado.
-- "Abrir con" depende del navegador y trabaja sobre una copia: no cambia el archivo original.
-- La cabecera y los números de página del PDF, también los del índice, solo salen en Chrome y Edge. El índice los calcula para un A4 sin cambiar la escala en la ventana de impresión.
+- "Abrir con" depende del navegador y trabaja sobre una copia: no cambia el archivo original. Ni eso ni la instalación se han probado desde un sistema operativo real.
+- Los `.zip` de más de 2 GB o cifrados no se importan.
+- Sin conexión no se ven las imágenes de internet.
+- La falta de espacio en el dispositivo se ha probado simulando el error.
+- Los enlaces con un documento dentro no se han probado en cada aplicación de mensajería.
+- La cabecera y los números de página del PDF, también los del índice, solo salen en Chrome y Edge. El índice los calcula para un A4 sin cambiar la escala en la ventana de impresión. La impresión a PDF no se ha probado en móviles reales.
 
 ## Licencia
 
-Las fuentes de los temas tienen la SIL Open Font License 1.1, menos Permanent Marker, que tiene la Apache License 2.0: ver [fuentes.txt](public/fuentes.txt).
+[MIT](LICENSE).
 
-[MIT](LICENSE)
+Las fuentes de los temas tienen la SIL Open Font License 1.1, menos Permanent Marker, que tiene la Apache License 2.0: ver [fuentes.txt](public/fuentes.txt).

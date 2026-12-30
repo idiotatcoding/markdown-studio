@@ -29,7 +29,7 @@ interface Edited {
  * Une campo a campo lo que ha cambiado en cada lado. Si los dos cambiaron el mismo, manda este
  * dispositivo. Un documento editado en un lado no acaba en la papelera porque el otro lo enviara.
  */
-export function mergeData(
+function mergeData(
   base: SyncedData,
   local: SyncedData,
   remote: SyncedData,

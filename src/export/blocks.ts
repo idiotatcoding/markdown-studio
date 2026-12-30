@@ -39,7 +39,7 @@ const IMAGE_TIMEOUT = 15_000;
 const SLICE = 30;
 
 /** Rechaza en cuanto se cancela, sin esperar a que termine `work`. */
-export function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+function abortable<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const abort = () => {
       reject(signal.reason as Error);

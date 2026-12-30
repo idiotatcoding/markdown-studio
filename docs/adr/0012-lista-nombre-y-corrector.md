@@ -2,7 +2,7 @@
 
 - Estado: aceptado
 - Fecha: 2026-12-29
-- Alcance: tres mejoras pedidas por la persona responsable tras un análisis de la aplicación. Cambia los accesos de la barra lateral y la cabecera que describe `prompt-markdown-studio.md`
+- Alcance: tres mejoras pedidas por la persona responsable tras un análisis de la aplicación. Cambia los accesos de la barra lateral y la cabecera que describe la [especificación original](https://github.com/idiotatcoding/markdown-studio/blob/v1.0.0/prompt-markdown-studio.md)
 
 ## Lista de documentos
 

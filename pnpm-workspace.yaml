@@ -5,7 +5,3 @@ packages:
 # Lo mismo que "overrides" de package.json, que pnpm no lee. Hay que cambiar los dos a la vez.
 overrides:
   workbox-build>glob: ^15.0.19
-
-# pnpm rechaza lo publicado hace menos de un día. Se puede borrar desde el 2026-12-30.
-minimumReleaseAgeExclude:
-  - 'glob@15.0.19'

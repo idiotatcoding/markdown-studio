@@ -3,6 +3,7 @@ import { type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { useI18n } from '../i18n';
 import { ErrorBoundary } from './ErrorBoundary';
 import { ErrorNotice } from './ErrorNotice';
+import { restoreFocus } from './focus';
 import { IconButton } from './IconButton';
 import { ICON } from './icon';
 
@@ -42,9 +43,7 @@ export function Dialog({
     (dialog?.querySelector<HTMLElement>('[data-autofocus]') ?? dialog)?.focus();
     return () => {
       dialog?.close();
-      // WebKit no siempre lo devuelve: el resto de la página acaba de dejar de estar inerte.
-      const lost = document.activeElement === document.body;
-      if (lost && opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      restoreFocus(opener);
     };
   }, []);
 

@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect } from 'react';
+import { restoreFocus } from './focus';
 
 /** Una ventana a pantalla completa: atrapa el foco y, al cerrarse, lo devuelve a donde estaba. */
 export function useModal(
@@ -13,9 +14,7 @@ export function useModal(
     focused.current?.focus();
     return () => {
       element?.close();
-      // WebKit no siempre lo devuelve: el resto de la página acaba de dejar de estar inerte.
-      const lost = document.activeElement === document.body;
-      if (lost && opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      restoreFocus(opener);
     };
   }, [dialog, focused]);
 }

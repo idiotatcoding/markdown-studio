@@ -77,6 +77,15 @@ async function expectNoViolations(page: Page, include?: string) {
   expect(violations).toEqual([]);
 }
 
+/** Bloques anchos sin acceso con el teclado. La aplicación los mide tras una pausa de 150 ms. */
+const unreachable = (page: Page) =>
+  page.locator('.pane-preview').evaluate(
+    (pane) =>
+      [...pane.querySelectorAll('.md-code pre, .md-table, .md-math-display')].filter(
+        (block) => block.scrollWidth > block.clientWidth && !block.hasAttribute('tabindex'),
+      ).length,
+  );
+
 let problems: string[] = [];
 
 test.beforeEach(async ({ page }) => {
@@ -102,6 +111,7 @@ test('los temas de serie se leen y se escriben bien de día y de noche', async (
       await page.emulateMedia({ colorScheme });
       for (const pane of ['.pane-preview', '.pane-editor']) {
         await expect(page.locator(pane)).toHaveCSS('color-scheme', colorScheme);
+        await expect.poll(() => unreachable(page)).toBe(0);
         await expectNoViolations(page, pane);
       }
       expect(await paper('.pane-editor')).toBe(await paper('.pane-preview'));

@@ -186,6 +186,9 @@ export function syncScroll(view: EditorView, preview: HTMLElement, content: Elem
     align(preview, alignPreview);
   };
   const fromPreview = () => {
+    // El evento de una posición ya atendida llega tarde: tras mostrar el resto de un texto largo, por
+    // ejemplo. Tomarlo por un salto de la persona alejaría el editor de donde está escribiendo.
+    if (preview.scrollTop === handled.get(preview)) return;
     const correction = isCorrection(preview);
     handled.set(preview, preview.scrollTop);
     if (count === 0 || correction || suppressed(preview) || jumped(editor)) return;

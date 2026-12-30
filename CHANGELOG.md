@@ -6,6 +6,7 @@
 - Al importar archivos, una imagen que no se puede guardar ya no impide importar los documentos: aparece en el informe.
 - En la presentación, un enlace interno mal codificado ya no provoca un fallo.
 - Al pegar un texto largo en un ordenador lento, el editor ya no se aleja de donde está el cursor.
+- En Firefox, empezar a presentar nada más escribir ya no cierra la presentación.
 - En Safari, al cerrar una ventana el foco vuelve siempre a donde estaba, y al crear un documento pasa al editor.
 - Después de importar un backup, el foco ya no vuelve al informe al hacer otra cosa en la ventana.
 

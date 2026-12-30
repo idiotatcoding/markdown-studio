@@ -67,7 +67,7 @@ describe('temas', () => {
     const { container } = render(<App />);
     await userEvent.click(screen.getByText('Tema: Cuaderno suizo'));
     await userEvent.click(screen.getByRole('button', { name: 'Personalizar tema' }));
-    const dialog = screen.getByRole('dialog', { name: 'Personalizar tema' });
+    const dialog = await screen.findByRole('dialog', { name: 'Personalizar tema' });
     const name = await within(dialog).findByLabelText('Nombre');
     expect(name).toHaveValue('Cuaderno suizo (copia)');
     await userEvent.clear(name);
@@ -97,7 +97,7 @@ describe('temas', () => {
     await within(dialog).findByText('Tema «Mío (copia)» guardado.');
     expect(customThemes.get()).toHaveLength(2);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar tema' }));
-    const confirm = screen.getByRole('alertdialog', { name: 'Eliminar tema' });
+    const confirm = await screen.findByRole('alertdialog', { name: 'Eliminar tema' });
     expect(await within(confirm).findByText(/1 documento que lo usa/)).toBeVisible();
     await userEvent.click(within(confirm).getByRole('button', { name: 'Eliminar tema' }));
     await waitFor(() => {
@@ -139,7 +139,7 @@ describe('exportar', () => {
     });
     const { container } = render(<App />);
     await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
-    const dialog = screen.getByRole('dialog', { name: 'Exportar y compartir' });
+    const dialog = await screen.findByRole('dialog', { name: 'Exportar y compartir' });
     const name = await within(dialog).findByLabelText('Nombre del archivo');
     await userEvent.clear(name);
     await userEvent.type(name, 'a/b.md');
@@ -157,7 +157,7 @@ describe('exportar', () => {
     render(<App />);
     await within(pane()).findByRole('heading', { name: 'Hola' });
     await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
-    const dialog = screen.getByRole('dialog', { name: 'Exportar y compartir' });
+    const dialog = await screen.findByRole('dialog', { name: 'Exportar y compartir' });
     TestWorker.respond = () => null;
     try {
       await userEvent.click(await within(dialog).findByRole('button', { name: 'Exportar' }));

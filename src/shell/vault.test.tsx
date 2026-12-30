@@ -107,7 +107,7 @@ describe('gestión de documentos', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Papelera (1)' }));
     await choose('Nota', 'Borrar');
-    const dialog = screen.getByRole('alertdialog', { name: 'Borrar' });
+    const dialog = await screen.findByRole('alertdialog', { name: 'Borrar' });
     const cancel = await within(dialog).findByRole('button', { name: 'Cancelar' });
     expect(cancel).toHaveFocus();
     await expectAccessible(container);
@@ -115,7 +115,7 @@ describe('gestión de documentos', () => {
     expect(await stored(doc.id)).toBeDefined();
 
     await userEvent.click(screen.getByRole('button', { name: 'Vaciar papelera' }));
-    const confirm = screen.getByRole('alertdialog', { name: 'Vaciar papelera' });
+    const confirm = await screen.findByRole('alertdialog', { name: 'Vaciar papelera' });
     await userEvent.click(await within(confirm).findByRole('button', { name: 'Vaciar papelera' }));
     await waitFor(() => {
       expect(session.get().doc?.id).toBe(other.id);
@@ -232,7 +232,7 @@ describe('historial, búsqueda y recordatorio', () => {
     act(() => {
       openDialog({ name: page });
     });
-    const dialog = screen.getByRole('dialog', { name });
+    const dialog = await screen.findByRole('dialog', { name });
     await waitFor(() => {
       expect(dialog.textContent.length).toBeGreaterThan(150);
     });

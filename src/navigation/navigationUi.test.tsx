@@ -75,7 +75,7 @@ describe('paleta y apertura rápida', () => {
     await userEvent.keyboard('{Enter}');
     await userEvent.clear(input);
     await userEvent.type(input, 'renombrar{Enter}');
-    const dialog = screen.getByRole('dialog', { name: 'Renombrar' });
+    const dialog = await screen.findByRole('dialog', { name: 'Renombrar' });
     expect(await within(dialog).findByLabelText('Nombre')).toHaveValue('Nota');
     // Podría tener algo escrito: el atajo no la sustituye.
     expect(press('k')).toBe(false);
@@ -212,7 +212,7 @@ describe('índice y enlaces', () => {
     expect(missing).toHaveAccessibleDescription('Este documento no existe todavía');
     expect(preview.getByRole('link', { name: 'Otra' })).not.toHaveClass('md-wikilink-missing');
     await userEvent.click(missing);
-    const dialog = within(screen.getByRole('dialog', { name: 'Crear documento' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Crear documento' }));
     const create = await dialog.findByRole('button', { name: 'Crear' });
     expect(create).toHaveFocus();
     await expectAccessible(container);
@@ -230,7 +230,7 @@ describe('índice y enlaces', () => {
     expect(screen.queryByRole('complementary')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
     await userEvent.click(screen.getByRole('button', { name: 'Índice del documento' }));
-    expect(screen.getByRole('dialog', { name: 'Índice del documento' })).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Índice del documento' })).toBeVisible();
   });
 
   it('[[ propone los demás documentos y completa el enlace', async () => {

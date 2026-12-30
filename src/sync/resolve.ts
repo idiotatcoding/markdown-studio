@@ -1,7 +1,7 @@
-import { attempt } from '../documents/actions';
+import { attempt } from '../documents/writes';
 import { announceBackup, announceDocuments } from '../documents/changes';
 import { buildDocument, normalizeText } from '../documents/model';
-import { flush, followDocument, openLatest, session } from '../documents/session';
+import { flush, followDocument, isOpen, openLatest } from '../documents/session';
 import { dictionaries } from '../i18n';
 import { syncDictionaries } from '../i18n/sync';
 import { notify } from '../state/notice';
@@ -12,8 +12,6 @@ import { downloadFromDrive, withoutSyncing } from './controller';
 import { dataOf } from './metadata';
 import { syncConflicts } from './state';
 import { acceptDeletion, keepDeleted, resolveVersions } from './store';
-
-const isOpen = (id: DocumentId) => session.get().doc?.id === id;
 
 /** Versiones de Drive que ninguna lápida cubre. */
 function remotesOf(docId: DocumentId): RemoteDocument[] {

@@ -6,14 +6,15 @@ import { setTask } from '../editor/tasks';
 import { useI18n } from '../i18n';
 import { useNavigationI18n } from '../i18n/navigation';
 import { useReviewI18n } from '../i18n/review';
-import { createResolver, followLink } from '../navigation/links';
+import { followLink } from '../navigation/follow';
+import { createResolver } from '../navigation/links';
 import { WIKI_PREFIX } from '../renderer/wikiLinks';
 import { openDialog } from '../state/dialog';
 import { usePreferences } from '../state/preferences';
 import '../themes/install';
 import { useDocumentTheme, useVariables } from '../themes/useDocumentTheme';
 import { diagramColors, scaleText, themeVariables } from '../themes/variables';
-import { goToAnchor } from './anchor';
+import { goToAnchor, hashOf } from './anchor';
 import { lineOf, SCROLLABLE } from './blocks';
 import { showBrokenImage } from './brokenImage';
 import './preview.css';
@@ -32,16 +33,6 @@ function markScrollable(root: Element): void {
     if (!isRendered(element)) continue;
     if (element.scrollWidth > element.clientWidth) element.tabIndex = 0;
     else element.removeAttribute('tabindex');
-  }
-}
-
-/** Destino de un enlace interno, sin la almohadilla. */
-function hashOf(link: Element): string {
-  const hash = (link.getAttribute('href') ?? '').slice(1);
-  try {
-    return decodeURIComponent(hash);
-  } catch {
-    return hash; // Un `%` suelto en el HTML del usuario: se usa tal cual.
   }
 }
 

@@ -61,8 +61,8 @@ export default function LinkDialog() {
   const id = useId();
   const { locale } = usePreferences();
   const { doc } = session.use();
-  /** null mientras se crea; vacío si no se ha podido. */
-  const [link, setLink] = useState<string | null>(null);
+  /** null mientras se crea. */
+  const [result, setResult] = useState<{ link: string } | 'too-long' | 'failed' | null>(null);
   const [status, setStatus] = useState('');
   const [text] = useState(getDraftText);
   const nombre = doc?.nombre ?? t.untitled;
@@ -72,10 +72,10 @@ export default function LinkDialog() {
     let current = true;
     createLink({ nombre, contenido: text, temaId }).then(
       (value) => {
-        if (current) setLink(value);
+        if (current) setResult(value.length > MAX_LINK ? 'too-long' : { link: value });
       },
       (error: unknown) => {
-        if (current) setLink(error instanceof RangeError ? 'x'.repeat(MAX_LINK + 1) : '');
+        if (current) setResult(error instanceof RangeError ? 'too-long' : 'failed');
       },
     );
     return () => {
@@ -84,9 +84,9 @@ export default function LinkDialog() {
   }, [nombre, text, temaId]);
 
   if (!text.trim()) return <p>{s.empty}</p>;
-  if (link === null) return null;
-  if (link === '') return <p role="alert">{s.failed}</p>;
-  if (link.length > MAX_LINK) {
+  if (result === null) return null;
+  if (result === 'failed') return <p role="alert">{s.failed}</p>;
+  if (result === 'too-long') {
     return (
       <>
         <p>{s.tooLong}</p>
@@ -103,6 +103,7 @@ export default function LinkDialog() {
     );
   }
 
+  const { link } = result;
   const images = new Set(text.match(/asset:[\w-]+/g)).size;
   const customTheme = doc !== null && doc.temaId !== temaId && !Object.hasOwn(PRESET_NAMES, doc.temaId);
   const notes = [

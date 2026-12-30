@@ -1,5 +1,5 @@
 import { announceBackup, announceDocuments, announceSync } from '../documents/changes';
-import { flush, session } from '../documents/session';
+import { flush, isOpen } from '../documents/session';
 import { dictionaries } from '../i18n';
 import { syncDictionaries } from '../i18n/sync';
 import { isDraftDirty } from '../state/draft';
@@ -40,7 +40,7 @@ async function withSyncLock(work: () => Promise<void>, wait: boolean): Promise<v
   });
 }
 
-const isBusy = (id: DocumentId): boolean => session.get().doc?.id === id && isDraftDirty();
+const isBusy = (id: DocumentId): boolean => isOpen(id) && isDraftDirty();
 
 /** Estado cuando no hay nada en marcha. */
 function restingStatus({ enabled, clientId }: DriveSettings): void {

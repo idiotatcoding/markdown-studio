@@ -1,3 +1,4 @@
+import { DAY } from '../state/time';
 import {
   clearPending,
   markPending,
@@ -18,7 +19,6 @@ import { isLargeChange } from './model';
 
 export const MAX_SNAPSHOTS = 50;
 export const SNAPSHOT_DAYS = 90;
-const DAY = 24 * 60 * 60 * 1000;
 
 export async function getDocument(id: DocumentId): Promise<MarkdownDocument | undefined> {
   return (await openDatabase()).get('docs', id);

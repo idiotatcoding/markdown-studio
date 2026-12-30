@@ -1,4 +1,5 @@
-import { addWithUniqueNames, attempt, createDocument } from '../documents/actions';
+import { createDocument } from '../documents/actions';
+import { addWithUniqueNames, attempt } from '../documents/writes';
 import { clearFilters } from '../documents/filters';
 import { importMarkdown } from '../documents/importFiles';
 import { libraryLoaded } from '../documents/library';

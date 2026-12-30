@@ -12,6 +12,7 @@ import { buildContent } from '../export/blocks';
 import { readCover } from '../export/cover';
 import { useI18n } from '../i18n';
 import { useClassroomI18n } from '../i18n/classroom';
+import { hashOf } from '../preview/anchor';
 import { closeDialog } from '../state/dialog';
 import { getDraftText } from '../state/draft';
 import { usePreferences } from '../state/preferences';
@@ -220,9 +221,7 @@ export default function Presentation() {
 
   /** Un enlace del propio documento lleva a la diapositiva donde está su destino. */
   const follow = (link: Element): void => {
-    // Un `%` suelto en el HTML de la persona no se puede decodificar.
-    const hash = (link.getAttribute('href') ?? '').slice(1);
-    const id = /%(?![\da-f]{2})/i.test(hash) ? hash : decodeURIComponent(hash);
+    const id = hashOf(link);
     const target = slides?.findIndex((slide) =>
       slide.some((block) => block.id === id || block.querySelector(`[id="${CSS.escape(id)}"]`)),
     );

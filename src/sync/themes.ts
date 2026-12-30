@@ -1,7 +1,7 @@
 import { sha256 } from '../storage/hash';
+import { isHash, isRevision, parseObject } from '../storage/validate';
 import { parseTheme, parseThemeFile, serializeTheme, type ThemeFields } from '../themes/format';
 import type { DocumentTheme, Sha256 } from '../types';
-import { isHash, isRevision, parseObject } from './metadata';
 import type { Remote, RemoteFile } from './remote';
 import { finishTheme, readThemes, replaceTheme, saveThemeBase, type ThemeBase } from './store';
 

@@ -1,6 +1,7 @@
 import type { Locale, Timestamp } from '../types';
 
 export const MINUTE = 60_000;
+export const DAY = 24 * 60 * MINUTE;
 
 /** "hace 5 minutos". Por debajo de un minuto, null. */
 export function timeAgo(at: Timestamp, now: number, locale: Locale): string | null {

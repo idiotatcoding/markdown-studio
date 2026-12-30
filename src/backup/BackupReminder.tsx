@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { attempt } from '../documents/actions';
+import { attempt } from '../documents/writes';
 import { onBackupChanged } from '../documents/changes';
 import { saveState } from '../documents/session';
 import { useVaultI18n } from '../i18n/vault';
 import { openDialog } from '../state/dialog';
-import { DAY, getReminder, isReminderDue, oldestPendingChange, setReminder } from './reminder';
+import { DAY } from '../state/time';
+import { getReminder, isReminderDue, oldestPendingChange, setReminder } from './reminder';
 import { dismissSafariNotice, safariNoticePending } from './safari';
 import { downloadBackup, getBackupOptions } from './vault';
 

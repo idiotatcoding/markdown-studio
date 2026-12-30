@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { createBackup, importBackup } from '../backup/vault';
+import { importBackup } from '../backup/import';
+import { createBackup } from '../backup/vault';
 import { parseBackup } from '../backup/format';
 import { cardsKey, getAllDocuments, purgeDocuments } from '../documents/repository';
 import { startSession } from '../documents/session';

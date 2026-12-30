@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as assets from '../storage/assets';
 import { openDatabase } from '../storage/database';
 import { markdownZip } from '../export/markdownZip';
 import { createZip } from '../storage/zip';
@@ -53,6 +54,23 @@ describe('importación de archivos', () => {
     expect((await getAllDocuments()).find(({ id }) => id === existing.id)?.contenido).toBe('texto');
     expect(session.get().doc?.nombre).toBe('nota (2)');
     expect(library.get().docs).toHaveLength(4);
+  });
+
+  it('una imagen que no se puede guardar no impide importar los documentos', async () => {
+    vi.spyOn(assets, 'saveAsset').mockRejectedValueOnce(new DOMException('', 'QuotaExceededError'));
+    const report = await importMarkdown(
+      fromPicker([file('con.md', '![](foto.png)'), file('sin.md', 'texto'), file('foto.png', 'x')]),
+      '',
+    );
+    expect(report).toEqual({
+      imported: 2,
+      renamed: [],
+      skipped: [{ name: 'foto.png', reason: 'image' }],
+    });
+    expect((await getAllDocuments()).map(({ contenido }) => contenido).sort()).toEqual([
+      '![](foto.png)',
+      'texto',
+    ]);
   });
 
   it('trae las imágenes que usan los documentos, una sola vez cada una', async () => {

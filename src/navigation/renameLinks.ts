@@ -1,4 +1,4 @@
-import { applyContents } from '../documents/actions';
+import { applyContents } from '../documents/writes';
 import { getDocument } from '../documents/repository';
 import { flush } from '../documents/session';
 import { navigationDictionaries } from '../i18n/navigation';

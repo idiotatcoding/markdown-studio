@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { applyContents } from '../documents/actions';
+import { applyContents } from '../documents/writes';
 import { library } from '../documents/library';
 import { getAllDocuments } from '../documents/repository';
 import { flush, openDocument } from '../documents/session';

@@ -3,56 +3,16 @@ import type { TemplateId } from '../editor/templates';
 import { dictionaries } from '../i18n';
 import { notify } from '../state/notice';
 import { getPreferences } from '../state/preferences';
-import { isQuotaError } from '../storage/database';
-import type { DocumentId, MarkdownDocument, SnapshotReason } from '../types';
+import type { DocumentId } from '../types';
 import { announceDocuments } from './changes';
 import { clearFilters } from './filters';
 import { library } from './library';
 import { buildDocument, cleanFolder, cleanName, cleanTags, namesIn, uniqueName } from './model';
-import {
-  addDocuments,
-  type ContentChange,
-  createSnapshot,
-  getDocument,
-  patchDocument,
-  purgeDocuments,
-  replaceContents,
-} from './repository';
-import {
-  flush,
-  openDocument,
-  openLatest,
-  reportWriteError,
-  session,
-} from './session';
+import { createSnapshot, getDocument, patchDocument, purgeDocuments } from './repository';
+import { flush, isOpen, openDocument, openLatest, session } from './session';
+import { addWithUniqueNames, attempt } from './writes';
 
 const t = () => dictionaries[getPreferences().locale];
-
-/** Ejecuta un cambio y explica el fallo. Devuelve null si no se ha hecho. */
-export async function attempt<T>(work: () => Promise<T>): Promise<T | null> {
-  try {
-    return await work();
-  } catch (error) {
-    if (isQuotaError(error)) reportWriteError(error);
-    notify(isQuotaError(error) ? t().quotaExceeded : t().actionFailed);
-    return null;
-  }
-}
-
-const isOpen = (id: DocumentId) => session.get().doc?.id === id;
-
-/** Añade documentos con nombres que no se repitan dentro de su carpeta. */
-export async function addWithUniqueNames(docs: MarkdownDocument[]): Promise<MarkdownDocument[]> {
-  const known = [...library.get().docs];
-  const named = docs.map((doc) => {
-    const next = { ...doc, nombre: uniqueName(doc.nombre, namesIn(known, doc.carpeta)) };
-    known.push(next);
-    return next;
-  });
-  await addDocuments(named);
-  await announceDocuments(named.map(({ id }) => id));
-  return named;
-}
 
 export type NewDocumentKind = 'blank' | TemplateId;
 
@@ -183,17 +143,6 @@ export async function saveVersion(id: DocumentId): Promise<boolean> {
   });
   return created ?? false;
 }
-
-/** Devuelve los documentos cambiados, o null si no se ha podido. */
-export const applyContents = (
-  changes: ContentChange[],
-  reason: SnapshotReason,
-): Promise<DocumentId[] | null> =>
-  attempt(async () => {
-    const changed = await replaceContents(changes, reason);
-    await announceDocuments(changed);
-    return changed;
-  });
 
 export async function saveNow(): Promise<void> {
   if (!session.get().doc) return;

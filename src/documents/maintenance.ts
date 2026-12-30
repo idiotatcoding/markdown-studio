@@ -1,10 +1,10 @@
 import { announceBackup } from './changes';
+import { DAY } from '../state/time';
 import { assetsIn } from '../storage/assets';
 import { clearPending, read, type ReadTx, withVaultLock, write, type WriteTx } from '../storage/database';
 import type { Timestamp } from '../types';
 import { SNAPSHOT_DAYS } from './repository';
 
-const DAY = 24 * 60 * 60 * 1000;
 /** Una imagen cortada de un documento puede acabar en otro días después. */
 export const UNUSED_DAYS = 30;
 const UNUSED = 'unused-assets';

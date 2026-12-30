@@ -15,6 +15,7 @@ import {
   type Tombstone,
 } from '../types';
 import { isSupportedImage, MAX_ASSET_BYTES } from '../storage/assets';
+import { isHash, isId, isObject, isTime, list, parseJson, type Raw, strings } from '../storage/validate';
 import { parseTheme } from '../themes/format';
 import { parseSettings } from '../sync/state';
 import { DEFAULT_THEME } from '../documents/model';
@@ -129,14 +130,6 @@ async function* readLines(file: Blob): AsyncGenerator<string> {
   yield pending.join('');
 }
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
 async function* parseLines(lines: AsyncGenerator<string>): AsyncGenerator {
   for await (const line of lines) yield parseJson(line.replace(/,$/, ''));
 }
@@ -157,16 +150,6 @@ async function openBackup(file: Blob): Promise<{ head: unknown; contents: Conten
   return { head, contents: [...inside, ...list(contents)] };
 }
 
-type Raw = Partial<Record<string, unknown>>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
-const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
-const isTime = (value: unknown): value is number => Number.isFinite(value) && Number(value) >= 0;
-const isId = (value: unknown): value is string =>
-  typeof value === 'string' && /^[\w-]{1,64}$/.test(value);
-const isHash = (value: unknown): value is Tombstone['hash'] & `sha256:${string}` =>
-  typeof value === 'string' && /^sha256:[0-9a-f]{64}$/.test(value);
-
 interface ParsedDocument {
   doc: MarkdownDocument;
   /** El texto no coincide con su hash. */
@@ -184,7 +167,7 @@ async function parseDocument(raw: unknown): Promise<ParsedDocument | null> {
     contenido: raw.contenido,
     temaId: isId(raw.temaId) ? raw.temaId : DEFAULT_THEME,
     carpeta: typeof raw.carpeta === 'string' ? raw.carpeta : '',
-    etiquetas: list(raw.etiquetas).filter((tag) => typeof tag === 'string'),
+    etiquetas: strings(raw.etiquetas),
     favorito: raw.favorito === true,
     enPapelera: raw.enPapelera === true,
     ...(raw.enPapelera === true && isTime(raw.deletedAt) ? { deletedAt: raw.deletedAt } : {}),

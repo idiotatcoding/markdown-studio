@@ -94,7 +94,7 @@ export class FakeDrive {
 export async function createDevice(drive: FakeDrive) {
   vi.resetModules();
   globalThis.indexedDB = new IDBFactory();
-  const [database, repository, store, engine, model, hash, vault, format, assets, maintenance] = await Promise.all([
+  const [database, repository, store, engine, model, hash, vault, restoring, format, assets, maintenance] = await Promise.all([
     import('../storage/database'),
     import('../documents/repository'),
     import('../sync/store'),
@@ -102,6 +102,7 @@ export async function createDevice(drive: FakeDrive) {
     import('../documents/model'),
     import('../storage/hash'),
     import('../backup/vault'),
+    import('../backup/import'),
     import('../backup/format'),
     import('../storage/assets'),
     import('../documents/maintenance'),
@@ -199,7 +200,7 @@ export async function createDevice(drive: FakeDrive) {
     async restore(file: Blob) {
       const backup = await format.parseBackup(file);
       if (typeof backup === 'string') throw new Error(backup);
-      return vault.importBackup(backup, {
+      return restoring.importBackup(backup, {
         settings: false,
         untitled: 'Sin título',
         damaged: (name) => name,

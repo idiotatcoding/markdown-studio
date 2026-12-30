@@ -2,7 +2,7 @@ import { readDocumentData } from '../frontmatter/documentData';
 import { MAX_ASSET_BYTES, saveAsset } from '../storage/assets';
 import { readZip } from '../storage/zip';
 import type { DocumentId, MarkdownDocument } from '../types';
-import { addWithUniqueNames, attempt } from './actions';
+import { addWithUniqueNames, attempt } from './writes';
 import { clearFilters } from './filters';
 import { imageType, isImageFile, replaceImages, resolvePath } from './images';
 import { library } from './library';
@@ -146,7 +146,11 @@ class ImageFinder {
   private async save({ file }: FileEntry): Promise<string | null> {
     const type = imageType(file.name);
     if (!type || file.size > MAX_ASSET_BYTES) return null;
-    return `asset:${await saveAsset(new Blob([file], { type }), file.name)}`;
+    try {
+      return `asset:${await saveAsset(new Blob([file], { type }), file.name)}`;
+    } catch {
+      return null; // Sin espacio para ella, el documento se importa igual.
+    }
   }
 
   async skipped(): Promise<ImportReport['skipped']> {

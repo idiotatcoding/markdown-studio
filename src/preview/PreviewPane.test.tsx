@@ -36,8 +36,11 @@ describe('vista previa', () => {
     await userEvent.keyboard(' ');
     expect(getDraftText()).toBe('intro\n\n> - [x] uno\n> - [x] dos');
     await waitFor(() => {
-      expect(within(preview()).getByRole('checkbox', { name: 'uno' })).toBeChecked();
-      expect(within(preview()).getByRole('checkbox', { name: 'uno' })).toHaveFocus();
+      const current = within(preview()).getByRole('checkbox', { name: 'uno' });
+      // Es otra: hasta que se monta de nuevo, la vista previa va por detrás y no admite más cambios.
+      expect(current).not.toBe(box);
+      expect(current).toBeChecked();
+      expect(current).toHaveFocus();
     });
     await userEvent.click(within(preview()).getByRole('checkbox', { name: 'dos' }));
     expect(getDraftText()).toBe('intro\n\n> - [x] uno\n> - [ ] dos');

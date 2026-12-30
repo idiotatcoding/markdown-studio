@@ -32,7 +32,7 @@ export const wikiLinkEditing: Extension = [
       const position = hasMod(event) ? view.posAtCoords(event) : null;
       const target = position === null ? null : linkAt(view.state, position);
       if (target === null) return false;
-      void import('../navigation/links').then(({ followLink }) => followLink(target));
+      void import('../navigation/follow').then(({ followLink }) => followLink(target));
       return true;
     },
   }),

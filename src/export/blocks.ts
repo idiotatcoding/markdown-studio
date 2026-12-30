@@ -23,6 +23,8 @@ export interface ExportJob {
    * `paste`: para pegarlo en otra aplicación.
    */
   target: 'html' | 'print' | 'paste';
+  /** Con `print`: se va a leer en la pantalla, y un lector de pantalla necesita las fórmulas. */
+  screen?: boolean;
   signal: AbortSignal;
   onProgress: (step: ExportStep, done: number, total: number) => void;
 }
@@ -106,13 +108,14 @@ async function diagramImage(source: string, theme: DocumentTheme, alt: string) {
 }
 
 /** Bloque saneado, con el código, las fórmulas y los diagramas ya dibujados. */
-async function prepare(html: string, { theme, target }: ExportJob, t: Dictionary) {
+async function prepare(html: string, { theme, target, screen }: ExportJob, t: Dictionary) {
   const root = nodeSanitizers.user(html);
   const print = target === 'print';
   // Fuera de la aplicación no hay a dónde ir.
   for (const link of root.querySelectorAll('a.md-wikilink')) link.replaceWith(link.textContent);
   if (target === 'paste') return forPaste(root, (source) => diagramImage(source, theme, t.diagram));
   linkAnchors(root, print ? 'print-' : '');
+  const math = print ? (screen ? 'htmlAndMathml' : 'html') : 'mathml';
 
   for (const code of root.querySelectorAll('pre > code')) {
     const pre = code.parentElement as HTMLElement;
@@ -135,7 +138,7 @@ async function prepare(html: string, { theme, target }: ExportJob, t: Dictionary
   for (const formula of root.querySelectorAll('.md-math')) {
     const tex = formula.textContent;
     const display = formula.classList.contains('md-math-display');
-    const output = await generated('math', renderFormula(tex, display, print ? 'html' : 'mathml'));
+    const output = await generated('math', renderFormula(tex, display, math));
     if (output) formula.replaceChildren(output);
   }
 

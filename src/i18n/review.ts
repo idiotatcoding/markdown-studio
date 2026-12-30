@@ -32,6 +32,16 @@ const es = {
   next: (days: number) =>
     days <= 1 ? 'Mañana hay tarjetas que repasar.' : `Las próximas tocan en ${days} días.`,
   reviewAll: 'Repasarlas todas',
+  coverPreparing: 'Preparando el documento',
+  coverFailed: 'No se ha podido preparar el documento. No ha cambiado nada en él.',
+  noBold: 'Este documento no tiene nada en negrita. Pon entre dos asteriscos lo que quieras recordar:',
+  boldExample: 'La capital de Francia es **París**.',
+  covered: (n: number, total: number) => `Tapada, ${n} de ${total}`,
+  uncovered: (n: number, total: number, text: string) => `${n} de ${total}: ${text}`,
+  allUncovered: 'Todo destapado',
+  uncoverNext: 'Destapar la siguiente',
+  uncoverAll: 'Destapar todas',
+  coverAll: 'Tapar todas',
 };
 
 export type ReviewDictionary = typeof es;
@@ -66,6 +76,16 @@ const en: ReviewDictionary = {
   next: (days) =>
     days <= 1 ? 'There are cards to review tomorrow.' : `The next ones are due in ${days} days.`,
   reviewAll: 'Review them all',
+  coverPreparing: 'Preparing the document',
+  coverFailed: 'The document could not be prepared. Nothing in it has changed.',
+  noBold: 'This document has nothing in bold. Put what you want to remember between double asterisks:',
+  boldExample: 'The capital of France is **Paris**.',
+  covered: (n, total) => `Covered, ${n} of ${total}`,
+  uncovered: (n, total, text) => `${n} of ${total}: ${text}`,
+  allUncovered: 'Everything uncovered',
+  uncoverNext: 'Uncover the next one',
+  uncoverAll: 'Uncover all',
+  coverAll: 'Cover all',
 };
 
 export const reviewDictionaries: Record<Locale, ReviewDictionary> = { es, en };

@@ -56,6 +56,16 @@ Las que sabes vuelven cada vez más tarde: al día siguiente, a los 3 días, a l
 
 Tu progreso se queda en este dispositivo. El backup lo lleva a otro; Google Drive, no.
 
+## Repasar tapando
+
+Si tus apuntes tienen en negrita lo importante, ya puedes estudiar con ellos. Pulsa **Repasar tapando** y verás el documento entero con las negritas tapadas:
+
+1. Lee la frase y di en voz baja lo que falta.
+2. Púlsalo para comprobarlo, o usa **Destapar la siguiente**.
+3. Al terminar, **Tapar todas** empieza de nuevo.
+
+Para tapar algo más, ponlo en negrita: `**mitocondria**`. Los títulos y los enlaces no se tapan.
+
 ## Entregar un trabajo
 
 1. Crea el documento con la plantilla **Trabajo de clase**.

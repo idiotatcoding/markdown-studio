@@ -91,6 +91,7 @@ export default function Presentation() {
       locale,
       theme,
       target: 'print',
+      screen: true,
       signal: controller.signal,
       onProgress: () => undefined,
     }).then(

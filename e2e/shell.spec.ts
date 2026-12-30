@@ -284,4 +284,9 @@ test('con alto contraste se distingue lo que está elegido', async ({ page, brow
       .evaluate((label) => getComputedStyle(label).backgroundColor);
   const selected = isWide(page) ? 'Dividido' : 'Editor';
   expect(await background(selected)).not.toBe(await background('Vista previa'));
+  // Sin esto el texto sale sobre una banda de su mismo color.
+  await expect(page.locator('.segmented label', { hasText: selected })).toHaveCSS(
+    'forced-color-adjust',
+    'none',
+  );
 });

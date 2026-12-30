@@ -38,61 +38,37 @@ test('se escribe viendo el formato, y las marcas salen donde está el cursor', a
     page,
     '# Compra\n\nComprar **pan** y [leche](https://example.com)\n\n- [ ] ir a la tienda\n\n> [!NOTE]\n> cierra a las 8\n\nfin',
   );
-  console.log('PASO 1', new Date().toISOString().slice(17, 23));
   await formatButton(page).click();
-  console.log('PASO 2', new Date().toISOString().slice(17, 23));
   await expect(formatButton(page)).toHaveAttribute('aria-pressed', 'true');
-  console.log('PASO 3', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Comprar')).toHaveText('Comprar pan y leche');
-  console.log('PASO 4', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Compra').first()).toHaveText('Compra');
-  console.log('PASO 5', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Nota')).toBeVisible();
-  console.log('PASO 6', new Date().toISOString().slice(17, 23));
   for (const colorScheme of ['light', 'dark'] as const) {
     // Sin transiciones: a medias, los colores no son los de ningún tema.
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
-  console.log('PASO 7', new Date().toISOString().slice(17, 23));
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
-  console.log('PASO 8', new Date().toISOString().slice(17, 23));
     await expectAccessible(page);
-  console.log('PASO 9', new Date().toISOString().slice(17, 23));
   }
 
   await line(page, 'Compra').first().click();
-  console.log('PASO 10', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Compra').first()).toHaveText('# Compra');
-  console.log('PASO 11', new Date().toISOString().slice(17, 23));
   await page.keyboard.press('End');
-  console.log('PASO 12', new Date().toISOString().slice(17, 23));
   await page.keyboard.type(' semanal');
-  console.log('PASO 13', new Date().toISOString().slice(17, 23));
   await line(page, 'fin').click();
-  console.log('PASO 14', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Compra').first()).toHaveText('Compra semanal');
-  console.log('PASO 15', new Date().toISOString().slice(17, 23));
 
   // Marcar una tarea no mueve el cursor ni enseña sus marcas.
   await editor(page).getByRole('checkbox', { name: 'ir a la tienda' }).click();
-  console.log('PASO 16', new Date().toISOString().slice(17, 23));
   await expect(editor(page).getByRole('checkbox', { name: 'ir a la tienda' })).toBeChecked();
-  console.log('PASO 17', new Date().toISOString().slice(17, 23));
 
   // Al recargar, sigue activado y no se ve antes el texto sin formato.
   await pressMod(page, 's');
-  console.log('PASO 18', new Date().toISOString().slice(17, 23));
   await expect(page.getByText('Guardado.', { exact: true })).toBeVisible();
-  console.log('PASO 19', new Date().toISOString().slice(17, 23));
   await page.reload();
-  console.log('PASO 20', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Comprar')).toHaveText('Comprar pan y leche');
-  console.log('PASO 21', new Date().toISOString().slice(17, 23));
   await formatButton(page).click();
-  console.log('PASO 22', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'Comprar')).toHaveText('Comprar **pan** y [leche](https://example.com)');
-  console.log('PASO 23', new Date().toISOString().slice(17, 23));
   await expect(line(page, 'ir a la tienda')).toHaveText('- [x] ir a la tienda');
-  console.log('PASO 24', new Date().toISOString().slice(17, 23));
 });
 
 test('con el formato a la vista se dibujan imágenes, fórmulas y diagramas', async ({ page }) => {
@@ -211,3 +187,63 @@ test('en un móvil, la barra de formato queda debajo del texto y encima del tecl
     .toBe(visible);
   await expect(page.locator('.status-bar')).toBeHidden();
 });
+
+for (const variant of ['igual', 'sin axe', 'sin escribir', 'con espera', 'sin formato', 'por partes', 'tap'] as const) {
+  test(`diagnóstico: ${variant}`, async ({ page }) => {
+    const limit = async (name: string, action: () => Promise<unknown>) => {
+      const start = Date.now();
+      let timer: NodeJS.Timeout | undefined;
+      const slow = new Promise((resolve) => {
+        timer = setTimeout(() => {
+          resolve('COLGADO');
+        }, 6000);
+      });
+      const result = await Promise.race([
+        action().then((value) => value ?? 'ok', (error: unknown) => String(error).slice(0, 300)),
+        slow,
+      ]);
+      clearTimeout(timer);
+      console.log('PASO', variant, '|', name, Date.now() - start, JSON.stringify(result));
+    };
+    await write(
+      page,
+      '# Compra\n\nComprar **pan** y [leche](https://example.com)\n\n- [ ] ir a la tienda\n\n> [!NOTE]\n> cierra a las 8\n\nfin',
+    );
+    if (variant !== 'sin formato') await formatButton(page).click();
+    if (variant === 'igual') await expectAccessible(page);
+    await line(page, 'Compra').first().click();
+    await page.keyboard.press('End');
+    if (variant !== 'sin escribir') await page.keyboard.type(' semanal');
+    if (variant === 'con espera') await page.waitForTimeout(800);
+    const state = () =>
+      page.evaluate(() => {
+        const last = [...document.querySelectorAll('.cm-line')].find((l) => l.textContent === 'fin');
+        const box = last?.getBoundingClientRect();
+        const at = box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return [
+          box?.top,
+          innerHeight,
+          visualViewport?.height,
+          scrollY,
+          at?.className,
+          document.activeElement?.className,
+          document.querySelector('.notices')?.textContent,
+          getSelection()?.toString(),
+        ];
+      });
+    await limit('estado', state);
+    if (variant === 'por partes') {
+      const box = await line(page, 'fin').boundingBox();
+      const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
+      await limit('mover', () => page.mouse.move(x, y));
+      await limit('estado', state);
+      await limit('pulsar', () => page.mouse.down());
+      await limit('estado', state);
+      await limit('soltar', () => page.mouse.up());
+    } else if (variant === 'tap') await limit('tap', () => line(page, 'fin').tap({ timeout: 5000 }));
+    else await limit('clic', () => line(page, 'fin').click({ timeout: 5000 }));
+    await limit('estado', state);
+    await limit('tecla', () => page.keyboard.press('ArrowUp'));
+    await limit('estado', state);
+  });
+}

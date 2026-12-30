@@ -1,6 +1,22 @@
 # Markdown Studio
 
-Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede instalar, funciona sin conexión y no tiene servidor: los documentos se guardan en el dispositivo.
+Editor para tomar apuntes, escribir trabajos y presentarlos en clase, en el navegador. Gratis, sin cuenta, sin servidor y sin conexión: los documentos se guardan en tu dispositivo.
+
+Es software libre para que lo use, lo cambie y lo comparta quien quiera.
+
+![Unos apuntes de Ciencias: a la izquierda, el texto en Markdown; a la derecha, el resultado con un diagrama y una tabla](public/capturas/escritorio.webp)
+
+| Presentar un documento | Repartir un ejercicio |
+| --- | --- |
+| ![Una diapositiva con un diagrama y una lista](docs/imagenes/presentacion.webp) | ![Ventana con el enlace de un documento y su código QR](docs/imagenes/enlace.webp) |
+
+| En oscuro, con la chuleta al lado | En el móvil |
+| --- | --- |
+| ![El editor en oscuro con el tema Imprenta y la chuleta de Markdown abierta](docs/imagenes/oscuro.webp) | <img src="public/capturas/movil.webp" width="240" alt="Los mismos apuntes en la pantalla de un móvil" /> |
+
+- **Para usarla:** [guía para alumnos y profesorado](docs/guia.md) ([in English](docs/guide.md)). También está dentro de la aplicación, en `Ajustes` > `Guía de la aplicación`.
+- **Para publicarla en tu centro:** [cómo hacerlo gratis](#publicar), sin escribir código.
+- **Qué ha cambiado:** [historial de versiones](CHANGELOG.md).
 
 ## Qué hace
 
@@ -12,13 +28,15 @@ Editor Markdown para el navegador, en móvil, tablet y escritorio. Se puede inst
 - **Búsqueda** en todos los documentos, con expresiones regulares y reemplazo.
 - **Cinco temas** de documento minimalistas diseñados para esta aplicación (Cuaderno suizo, Grotesco, Mínimo, Imprenta y Alternativo), con versión de día y de noche. Se escribe con la misma letra y el mismo papel con los que se lee. Además, editor de temas propios y tema claro u oscuro de la aplicación.
 - **Imágenes** pegadas, soltadas o elegidas de un archivo, guardadas en el dispositivo.
+- **Compartir sin servidor**: un enlace o un código QR con el documento dentro. Cada persona que lo abre guarda su copia.
 - **Presentación** a pantalla completa de cualquier documento, con una diapositiva por apartado o por cada separador `---`.
 - **Exportación** a `.md`, `.html` autocontenido, PDF, con portada, índice y números de página si quieres, y `.zip` con las imágenes, las etiquetas y los favoritos. También se puede copiar con formato, para pegar en un correo o en Word, y compartir.
 - **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.
 - **Sincronización opcional con Google Drive** de los documentos, sus imágenes y los temas propios.
+- **Accesibilidad** cuidada: teclado, lector de pantalla, alto contraste y ampliación. [Qué se ha comprobado y qué falta](docs/accesibilidad.md).
 - Interfaz en español e inglés.
 
-## Empezar
+## Empezar a desarrollar
 
 Requiere Node.js 24 o posterior; la CI usa el 26.
 
@@ -96,6 +114,7 @@ En macOS, `Cmd` sustituye a `Ctrl`. Si el navegador se queda un atajo, como suel
 
 - **Plantillas**: `Apuntes`, `Trabajo de clase`, `Práctica` y `Presentación`.
 - **Presentar**: el botón está junto a `Exportar` y, en un móvil, en el menú. Se avanza con las flechas, el espacio, un clic o deslizando el dedo. `F` cambia la pantalla completa y `Esc` sale. Si el documento tiene separadores `---`, cada uno empieza una diapositiva. Si no, lo hacen los encabezados 1 y 2.
+- **Repartir un ejercicio**: `Exportar` y después `Compartir con un enlace`. El texto va comprimido detrás de `#`, que el navegador no envía al servidor. Caben unas 2.200 palabras antes de llegar a los 8.000 caracteres, donde la ventana avisa de que algunas aplicaciones cortan el enlace, y unas 250 para que haya código QR. Las imágenes no van dentro.
 - **Portada del PDF**: se rellena con las propiedades del documento, y se puede corregir al exportar. Valen en español o en inglés: `titulo`, `subtitulo`, `autor`, `asignatura`, `curso`, `centro` y `fecha`.
 - **Números de página**: los escriben Chrome y Edge, también en el índice. En Firefox y Safari el índice sale con enlaces y sin números.
 
@@ -170,6 +189,7 @@ src/
   themes/       temas de documento
   export/       .md, .html y PDF, con su portada y su índice
   present/      modo presentación
+  share/        enlace con el documento dentro y su código QR
   backup/       backup y recordatorio
   pwa/          actualización y "Abrir con"
   shell/        cabecera, barras y ventanas
@@ -177,6 +197,7 @@ src/
   i18n/         textos en español e inglés
 e2e/            pruebas de navegador
 docs/adr/       decisiones y mediciones de cada fase
+docs/guia.md    la guía, que también se abre desde la aplicación
 ```
 
 Reglas que conviene conocer antes de cambiar algo:

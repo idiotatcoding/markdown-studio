@@ -159,3 +159,42 @@ test('las plantillas de clase se crean y la de presentación ya está repartida'
   await show.getByRole('button', { name: 'Salir de la presentación' }).click();
   await expect(editor(page)).toBeVisible();
 });
+
+test('un documento se reparte con un enlace y cada persona guarda su copia', async ({ page, browser }) => {
+  await write(page, '# Ejercicio 1\n\nResuelve la ecuación $x^2 = 4$.');
+  await closeSafariNotice(page);
+  await command(page, 'compartir con');
+  const dialog = page.getByRole('dialog', { name: 'Compartir con un enlace' });
+  await expect(dialog.getByRole('img', { name: 'Código QR del enlace' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Copiar enlace' })).toBeFocused();
+  await expectNoViolations(page);
+  const link = await dialog.getByLabel('Enlace', { exact: true }).inputValue();
+
+  // Otra persona, en otro navegador: allí todavía no hay nada guardado.
+  const context = await browser.newContext({ locale: 'es-ES' });
+  const student = await context.newPage();
+  const found = await preparePage(student);
+  await student.goto(link);
+  const received = student.getByRole('dialog', { name: 'Documento compartido' });
+  await expect(received).toContainText('Te han enviado «Bienvenida», de');
+  await expectNoViolations(student);
+  await received.getByRole('button', { name: 'Guardar mi copia' }).click();
+  await expect(received).toHaveCount(0);
+  // La bienvenida se llama igual: no se sustituye.
+  await expect(student).toHaveTitle('Bienvenida (2) - Markdown Studio');
+  await expect(editor(student)).toContainText('Ejercicio 1');
+  // Al recargar no se vuelve a preguntar.
+  expect(new URL(student.url()).hash).toBe('');
+  expect(found).toEqual([]);
+
+  // Otra vez el mismo enlace, después de escribir: se vuelve a lo suyo.
+  await write(student, 'Mi respuesta');
+  await student.goto(link);
+  await expect(received).toContainText('Ya guardaste una copia: «Bienvenida (2)».');
+  await received.getByRole('button', { name: 'Abrir mi copia' }).click();
+  await expect(editor(student)).toHaveText('Mi respuesta');
+
+  await student.goto(link.slice(0, -5));
+  await expect(received).toContainText('Este enlace está incompleto');
+  await context.close();
+});

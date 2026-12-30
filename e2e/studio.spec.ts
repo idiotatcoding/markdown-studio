@@ -361,7 +361,7 @@ test('comparte el archivo y, si el permiso caduca, espera a otra pulsación', as
   await write(page, '# Para enviar');
   await openExport(page, 'Página web');
   const dialog = page.getByRole('dialog');
-  const share = dialog.getByRole('button', { name: 'Compartir' });
+  const share = dialog.getByRole('button', { name: 'Compartir', exact: true });
   await share.click();
   await expect(page.getByText(/El archivo está listo/)).toBeVisible();
   await share.click();

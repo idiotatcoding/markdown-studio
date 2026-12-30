@@ -13,10 +13,19 @@ interface Props {
   variant?: 'modal' | 'wide' | 'drawer' | 'picker';
   /** Confirmación de algo que no se puede deshacer. */
   alert?: boolean;
+  /** Su texto se dice al abrirla, aunque el foco vaya a un botón. */
+  described?: boolean;
 }
 
 /** `<dialog>` nativo: el navegador atrapa el foco, lo devuelve al cerrar y gestiona Escape. */
-export function Dialog({ title, onClose, children, variant = 'modal', alert = false }: Props) {
+export function Dialog({
+  title,
+  onClose,
+  children,
+  variant = 'modal',
+  alert = false,
+  described = alert,
+}: Props) {
   const t = useI18n();
   const titleId = useId();
   const contentId = useId();
@@ -29,7 +38,8 @@ export function Dialog({ title, onClose, children, variant = 'modal', alert = fa
     const opener = document.activeElement;
     dialog?.showModal();
     // `autoFocus` de React actúa antes, con el diálogo aún cerrado, y no deja el atributo en el HTML.
-    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    // Si nada lo pide, el foco va a la ventana: un lector de pantalla dice su título y no «Cerrar».
+    (dialog?.querySelector<HTMLElement>('[data-autofocus]') ?? dialog)?.focus();
     return () => {
       dialog?.close();
       // WebKit no siempre lo devuelve: el resto de la página acaba de dejar de estar inerte.
@@ -41,10 +51,11 @@ export function Dialog({ title, onClose, children, variant = 'modal', alert = fa
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       className={`dialog dialog-${variant}`}
       role={alert ? 'alertdialog' : undefined}
       aria-labelledby={titleId}
-      aria-describedby={alert ? contentId : undefined}
+      aria-describedby={described ? contentId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

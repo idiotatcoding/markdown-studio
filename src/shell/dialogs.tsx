@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n';
+import { useShareI18n } from '../i18n/share';
 import { Dialog } from '../ui/Dialog';
 import { type ComponentType } from 'react';
 import { closeDialog, type DialogRequest } from '../state/dialog';
@@ -9,6 +10,7 @@ const Presentation = lazyComponent(() => import('../present/Presentation'));
 const ConflictDialog = lazyComponent(() => import('../sync/ConflictDialog'));
 const DocumentForms = lazyComponent(() => import('../documents/DocumentForms'));
 const HistoryDialog = lazyComponent(() => import('../documents/HistoryDialog'));
+const ReceivedDialog = lazyComponent(() => import('../share/ReceivedDialog'));
 const ImportReportView = lazyComponent(() => import('../documents/ImportReportView'));
 
 const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
@@ -26,6 +28,7 @@ const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
   templates: lazyComponent(() => import('../navigation/TemplatePicker')),
   backlinks: lazyComponent(() => import('../navigation/Backlinks')),
   cheatSheet: lazyComponent(() => import('../navigation/CheatSheet')),
+  link: lazyComponent(() => import('../share/LinkDialog')),
 };
 
 const ALERTS: readonly DialogRequest['name'][] = [
@@ -46,12 +49,14 @@ function Content({ request }: { request: DialogRequest }) {
   if (request.name === 'history') return <HistoryDialog docId={request.docId} />;
   if (request.name === 'conflict') return <ConflictDialog docId={request.docId} />;
   if (request.name === 'importReport') return <ImportReportView report={request.report} />;
+  if (request.name === 'received') return <ReceivedDialog shared={request.shared} copy={request.copy} />;
   const Page = PAGES[request.name];
   return Page ? <Page /> : <DocumentForms request={request} />;
 }
 
 export default function AppDialog({ request }: { request: DialogRequest }) {
   const t = useI18n();
+  const { linkTitle, receivedTitle } = useShareI18n();
   const { name } = request;
   // Ocupa toda la pantalla: no lleva el marco de las ventanas.
   if (name === 'present') return <Presentation />;
@@ -84,12 +89,15 @@ export default function AppDialog({ request }: { request: DialogRequest }) {
     emptyTrash: t.emptyTrash,
     deleteTheme: t.deleteTheme,
     importReport: t.importReport,
+    link: linkTitle,
+    received: receivedTitle,
   };
   return (
     <Dialog
       title={titles[name]}
       variant={PICKERS.includes(name) ? 'picker' : WIDE.includes(name) ? 'wide' : 'modal'}
       alert={ALERTS.includes(name)}
+      described={ALERTS.includes(name) || name === 'received'}
       onClose={closeDialog}
     >
       <Content request={request} />

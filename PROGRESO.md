@@ -125,6 +125,14 @@
 - Las propiedades del principio ya no se ven como un título en el editor.
 - [ADR 0015](docs/adr/0015-funciones-para-clase.md), con las decisiones.
 
+## Compartir con un enlace, accesibilidad y versión 1.0
+
+- `Compartir con un enlace` mete el documento comprimido en el propio enlace, con un código QR. Quien lo abre guarda su copia y, si repite el enlace, vuelve a ella.
+- Revisión de accesibilidad con teclado, contraste, ampliación al 400 % y el lector de pantalla Orca. El resultado y lo que falta, en [accesibilidad.md](docs/accesibilidad.md).
+- Guía para alumnos y profesorado, en español y en inglés, que también se abre desde la aplicación.
+- Capturas en el README y al instalar la aplicación, e historial de versiones.
+- [ADR 0016](docs/adr/0016-compartir-con-un-enlace.md), con las decisiones.
+
 ## Pendiente
 
 - Probar Google Drive con un identificador de cliente real.
@@ -141,6 +149,7 @@
 - Los `.zip` de más de 2 GB o cifrados no se importan.
 - Sin conexión no se ven las imágenes de internet. La instalación y "Abrir con" no se han probado desde un sistema operativo real.
 - El agotamiento de la cuota se ha probado simulando el error, no llenando un dispositivo.
-- El control real con lectores de pantalla no se ha verificado: solo axe y pruebas de teclado.
+- De los lectores de pantalla solo se ha probado Orca, en Linux. Faltan NVDA, JAWS, VoiceOver y TalkBack.
+- Los enlaces con un documento dentro no llevan imágenes, y no se han probado en cada aplicación de mensajería.
 - Firefox y WebKit se prueban en la CI. Safari real, no.
 - La impresión a PDF solo se ha probado en Chromium de escritorio, no en móviles reales.

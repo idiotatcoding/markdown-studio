@@ -21,6 +21,8 @@ export function Picker({ label, options, empty, noMatch }: Props) {
   const listId = useId();
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(0);
+  /** Hasta que se escribe o se elige: si no, un lector de pantalla diría la opción y no el campo. */
+  const [touched, setTouched] = useState(false);
   const found = useMemo(() => matching(options ?? [], query), [options, query]);
   const shown = found.slice(0, LIMIT);
   // La lista puede haberse acortado, por ejemplo al borrarse un documento en otra pestaña.
@@ -49,7 +51,10 @@ export function Picker({ label, options, empty, noMatch }: Props) {
     }[event.key];
     if (event.key === 'Enter') run(shown[active]);
     else if (next === undefined) return;
-    else setChosen(Math.max(0, next));
+    else {
+      setChosen(Math.max(0, next));
+      setTouched(true);
+    }
     event.preventDefault();
   };
 
@@ -68,7 +73,7 @@ export function Picker({ label, options, empty, noMatch }: Props) {
         aria-autocomplete="list"
         aria-expanded={shown.length > 0}
         aria-controls={listId}
-        aria-activedescendant={activeId}
+        aria-activedescendant={touched ? activeId : undefined}
         placeholder={label}
         autoFocus
         data-autofocus
@@ -79,6 +84,7 @@ export function Picker({ label, options, empty, noMatch }: Props) {
         onChange={(event) => {
           setQuery(event.target.value);
           setChosen(0);
+          setTouched(true);
         }}
       />
       <p role="status" className="hint">
@@ -90,7 +96,8 @@ export function Picker({ label, options, empty, noMatch }: Props) {
             key={index}
             id={`${listId}-${index}`}
             role="option"
-            aria-selected={index === active}
+            aria-selected={touched && index === active}
+            data-active={index === active || undefined}
             style={option.depth ? { paddingLeft: 12 + option.depth * 16 } : undefined}
             // El foco sigue en el campo.
             onMouseDown={(event) => {

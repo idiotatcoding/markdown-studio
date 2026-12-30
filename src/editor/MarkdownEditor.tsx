@@ -128,7 +128,15 @@ function localized(locale: Locale): Extension {
       'aria-describedby': EDITOR_HELP_ID,
       tabindex: '0',
     }),
-    placeholder(t.editorPlaceholder),
+    // Como nodo: con un texto, un lector de pantalla lo diría también con el documento escrito.
+    placeholder(() => {
+      const hint = document.createElement('span');
+      hint.textContent = t.editorPlaceholder;
+      return hint;
+    }),
+    EditorView.contentAttributes.of(({ state }): Record<string, string> =>
+      state.doc.length > 0 ? {} : { 'aria-placeholder': t.editorPlaceholder },
+    ),
     slashCommands(locale),
     smartPaste(locale),
   ];

@@ -255,3 +255,33 @@ test('el autocompletado de HTML se descarga solo al escribir HTML', async ({ pag
     await expect(page.getByRole('option', { name: 'table' })).toBeVisible({ timeout: 1000 });
   }).toPass();
 });
+
+test('al abrir una ventana, el foco va a ella y no al botón de cerrar', async ({ page }) => {
+  await pressMod(page, 'k');
+  const commands = page.getByRole('combobox', { name: 'Buscar un comando' });
+  await expect(commands).toBeFocused();
+  // Con una opción ya elegida, un lector de pantalla la diría en lugar del campo.
+  await expect(commands).not.toHaveAttribute('aria-activedescendant');
+  await page.keyboard.type('acerca');
+  await expect(commands).toHaveAttribute('aria-activedescendant');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Acerca de' })).toBeFocused();
+});
+
+test('con la página al 400 % queda sitio para escribir', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await expect(page.locator('.status-bar')).toBeHidden();
+  const { height } = (await page.locator('.cm-scroller').boundingBox()) ?? { height: 0 };
+  expect(height).toBeGreaterThan(120);
+});
+
+test('con alto contraste se distingue lo que está elegido', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Playwright solo lo simula en Chromium');
+  await page.emulateMedia({ forcedColors: 'active' });
+  const background = (name: string) =>
+    page
+      .locator('.segmented label', { hasText: name })
+      .evaluate((label) => getComputedStyle(label).backgroundColor);
+  const selected = isWide(page) ? 'Dividido' : 'Editor';
+  expect(await background(selected)).not.toBe(await background('Vista previa'));
+});

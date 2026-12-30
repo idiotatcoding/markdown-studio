@@ -23,6 +23,7 @@ export default function AccessibilityDialog() {
       <ul>
         <li>{v.a11yMotion}</li>
         <li>{v.a11yTheme}</li>
+        <li>{v.a11yZoom}</li>
       </ul>
     </>
   );

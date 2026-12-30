@@ -1,0 +1,104 @@
+# Guía de Markdown Studio
+
+Markdown Studio es un editor para tomar apuntes, escribir trabajos y presentarlos en clase. Es gratis, no pide cuenta y funciona sin conexión.
+
+## Empezar
+
+1. Abre la página en Chrome, Edge, Firefox o Safari.
+2. Pulsa **Nuevo** y elige **En blanco** o **Desde una plantilla**.
+3. Escribe. No hay botón de guardar: se guarda solo.
+
+Si la vas a usar a menudo, instálala desde el menú del navegador (**Instalar** o **Añadir a la pantalla de inicio**). Se abre como una aplicación más.
+
+> [!TIP]
+> En un iPhone o un iPad, la aplicación de la pantalla de inicio empieza vacía. Instálala antes de escribir nada, o lleva tus documentos con un backup.
+
+## Dar formato
+
+Con Markdown, el formato se escribe con unos pocos signos. No hace falta aprenderlos de golpe:
+
+- La **barra de formato** los pone por ti.
+- La **chuleta de Markdown** los enseña todos. Pulsa un ejemplo y se escribe donde está el cursor.
+- `/` en una línea vacía inserta tablas, código, fórmulas, diagramas y plantillas enteras.
+- **Ver el formato al escribir**, en la barra de formato, esconde los signos.
+
+| Escribes | Ves |
+| --- | --- |
+| `# Título` | Un título |
+| `**importante**` | **importante** |
+| `- punto` | Una lista |
+| `- [ ] tarea` | Una casilla para marcar |
+| `$x^2 + 1$` | $x^2 + 1$ |
+
+Las imágenes se pegan o se arrastran al texto.
+
+## Organizar los apuntes
+
+- Agrupa los documentos en **carpetas** y ponles **etiquetas** desde su menú.
+- Escribe `[[` para enlazar otro documento.
+- **Buscar en todo** encuentra una palabra en cualquiera de tus documentos.
+- Si te equivocas, el **Historial** del documento guarda versiones anteriores, y lo que borras pasa antes por la **Papelera**.
+
+## Entregar un trabajo
+
+1. Crea el documento con la plantilla **Trabajo de clase**.
+2. Rellena las propiedades del principio: título, autoría, asignatura y curso. Con ellas se hace la portada.
+3. Cuando termines, pulsa **Exportar** y elige **PDF**. Marca **Portada**, **Índice** y **Título y número en cada página**.
+4. En la ventana de impresión, elige **Guardar como PDF**.
+
+Chrome y Edge escriben los números de página. Firefox y Safari, no.
+
+## Presentar en clase
+
+Pulsa **Presentar** y el documento se convierte en diapositivas: una por cada título principal o apartado. Si prefieres repartirlas a tu manera, pon una línea con `---` donde empiece cada una.
+
+Se avanza con las flechas, con un clic o deslizando el dedo, y se sale con `Esc`.
+
+## Abrir un ejercicio que te envían
+
+Abre el enlace o apunta al código QR con la cámara y pulsa **Guardar mi copia**. La copia es tuya: puedes escribir en ella y nadie más lo ve.
+
+Para devolverlo resuelto, usa **Exportar**. Si es corto y no tiene imágenes, también vale **Compartir con un enlace**.
+
+## Repartir un ejercicio
+
+Escribe el ejercicio, pulsa **Exportar** y después **Compartir con un enlace**. Puedes:
+
+- **Copiar el enlace** y ponerlo en el aula virtual o en un correo.
+- **Proyectar el código QR** para que lo abran con el móvil.
+
+El documento viaja dentro del enlace, así que hay que tener en cuenta tres cosas:
+
+- Lo que cambies después no llega a quien ya lo tiene: hay que enviar otro enlace.
+- Las imágenes no caben. Si las hay, exporta en `.zip`, que se abre con **Importar archivos**.
+- Si el texto es largo, el enlace también, y algunas aplicaciones lo cortan. La ventana avisa cuando puede pasar.
+
+## No perder nada
+
+Tus documentos están **solo en este navegador**. Si borras sus datos o cambias de ordenador, no los tendrás. Para protegerlos:
+
+- **Backup de bóveda** guarda todo en un archivo. Llévalo a otro dispositivo o guárdalo en un lugar seguro. Al importarlo no se borra nada de lo que ya hay.
+- La **sincronización con Google Drive**, en **Ajustes**, los mantiene iguales en varios dispositivos. Necesita una configuración previa que puede hacer tu centro.
+
+> [!WARNING]
+> En un ordenador compartido, cualquiera que use el mismo usuario puede leer tus documentos. Al terminar, haz un backup, envía los documentos a la papelera y vacíala.
+
+## Atajos que más se usan
+
+| Atajo | Para qué |
+| --- | --- |
+| `Ctrl+K` | Todos los comandos |
+| `Ctrl+P` | Abrir un documento |
+| `Ctrl+Shift+F` | Buscar en todos |
+| `Ctrl+E` | Cambiar entre editor y vista previa |
+| `Ctrl+B`, `Ctrl+I` | Negrita y cursiva |
+| `Ctrl+Z` | Deshacer |
+
+En un Mac, usa `Cmd` en lugar de `Ctrl`.
+
+## Si algo no va
+
+- **No encuentro un documento.** Mira que la lista esté en **Todos** y busca en la **Papelera**.
+- **He abierto la página y está vacía.** Los documentos se quedan en el navegador y el dispositivo en los que los escribiste.
+- **El enlace dice que está incompleto.** Alguna aplicación lo ha cortado. Pide que te envíen el archivo.
+- **No se guarda.** Un aviso explica el motivo. Antes de cerrar, descarga el texto con el botón del aviso.

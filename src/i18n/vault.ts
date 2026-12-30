@@ -232,6 +232,8 @@ const es = {
   diagnosticsHint:
     'Incluye estos datos, la versión del navegador y el registro. No incluye textos, nombres de documentos ni direcciones.',
 
+  guide: 'Guía de la aplicación',
+
   a11yKeyboard: 'Teclado',
   a11yToolbar: 'Las flechas, Inicio y Fin recorren la barra de formato.',
   a11ySlash: 'Escribe / al principio de una línea para insertar bloques.',
@@ -247,6 +249,7 @@ const es = {
   a11yDisplay: 'Pantalla',
   a11yMotion: 'Las transiciones se desactivan si tu sistema pide reducir el movimiento.',
   a11yTheme: 'El tema Sistema sigue la preferencia de claro u oscuro de tu dispositivo.',
+  a11yZoom: 'Se puede ampliar hasta el 400 % y respeta los colores de alto contraste del sistema.',
 
   aboutVersion: (version: string) => `Versión ${version}`,
   aboutPrivacy:
@@ -486,6 +489,8 @@ const en: VaultDictionary = {
   diagnosticsHint:
     'It includes this data, the browser version and the log. It does not include texts, document names or addresses.',
 
+  guide: 'App guide',
+
   a11yKeyboard: 'Keyboard',
   a11yToolbar: 'The arrow keys, Home and End move through the formatting bar.',
   a11ySlash: 'Type / at the start of a line to insert blocks.',
@@ -500,6 +505,7 @@ const en: VaultDictionary = {
   a11yEscape: 'Escape closes windows and the menu.',
   a11yDisplay: 'Display',
   a11yMotion: 'Transitions are turned off if your system asks for reduced motion.',
+  a11yZoom: 'You can zoom in up to 400% and it follows the high contrast colors of your system.',
   a11yTheme: "The System theme follows your device's light or dark preference.",
 
   aboutVersion: (version) => `Version ${version}`,

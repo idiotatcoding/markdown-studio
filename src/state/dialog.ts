@@ -1,4 +1,5 @@
 import type { ImportReport } from '../documents/importFiles';
+import type { SharedDocument } from '../share/link';
 import type { DocumentId } from '../types';
 import { createStore } from './store';
 
@@ -17,7 +18,8 @@ export type PageDialog =
   | 'templates'
   | 'backlinks'
   | 'cheatSheet'
-  | 'present';
+  | 'present'
+  | 'link';
 export type DocumentDialog =
   | 'rename'
   | 'move'
@@ -35,7 +37,9 @@ export type DialogRequest =
   | { name: 'emptyTrash' }
   | { name: 'createLinked'; target: string }
   | { name: 'deleteTheme'; themeId: string }
-  | { name: 'importReport'; report: ImportReport };
+  | { name: 'importReport'; report: ImportReport }
+  /** null: el enlace estaba incompleto. */
+  | { name: 'received'; shared: SharedDocument | null; copy?: DocumentId | undefined };
 
 /** Ventana abierta. Se puede pedir desde cualquier parte, también con un atajo. */
 export const dialog = createStore<DialogRequest | null>(null);

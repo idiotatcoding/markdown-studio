@@ -14,19 +14,24 @@ export function pwa(): PluginOption {
       id: '/',
       name: 'Markdown Studio',
       short_name: 'Markdown',
-      description: 'Editor Markdown privado para notas y documentación.',
+      description: 'Editor Markdown para apuntes, trabajos y presentaciones. Sin cuenta y sin conexión.',
       lang: 'es',
       start_url: '/',
       scope: '/',
       display: 'standalone',
       theme_color: '#1d6fe2',
       background_color: '#1b2432',
-      categories: ['productivity', 'utilities'],
+      categories: ['education', 'productivity', 'utilities'],
       icons: [
         { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
         { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
+      ],
+      // El navegador las enseña antes de instalarla.
+      screenshots: [
+        { src: '/capturas/escritorio.webp', sizes: '1440x900', type: 'image/webp', form_factor: 'wide', label: 'Editor y vista previa de unos apuntes' },
+        { src: '/capturas/movil.webp', sizes: '780x1688', type: 'image/webp', form_factor: 'narrow', label: 'Los mismos apuntes en un móvil' },
       ],
       file_handlers: [{ action: '/', accept: { 'text/markdown': ['.md', '.markdown'] } }],
       // Los archivos llegan a la ventana abierta, sin recargarla ni perder el historial de deshacer.

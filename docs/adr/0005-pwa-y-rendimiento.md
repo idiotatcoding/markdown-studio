@@ -2,7 +2,7 @@
 
 - Estado: aceptado
 - Fecha: 2026-12-29
-- Alcance: Fase 5 de la [especificación original](https://github.com/idiotatcoding/markdown-studio/blob/v1.0.0/prompt-markdown-studio.md)
+- Alcance: Fase 5 de la [especificación original](../prompt-markdown-studio.md)
 
 ## Instalación y uso sin conexión
 

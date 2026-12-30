@@ -199,8 +199,10 @@ e2e/            pruebas de navegador
 scripts/        tamaño del build, emojis y latencia al escribir
 docs/guia.md    la guía, que también se abre desde la aplicación
 docs/adr/       por qué se decidió cada cosa
+docs/prompt-markdown-studio.md
+                la especificación original, de la que partió la aplicación
 docs/prompt-markdown-studio-1.0.md
-                el prompt para construir la aplicación desde cero con Claude
+                el prompt para construir la versión 1.0 desde cero con Claude
 ```
 
 Reglas que conviene conocer antes de cambiar algo:

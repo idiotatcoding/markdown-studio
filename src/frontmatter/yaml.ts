@@ -40,6 +40,7 @@ const DOCUMENT = 1;
 const SEQUENCE = 2;
 const MAPPING = 3;
 const SCALAR = 4;
+type ScalarEvent = Extract<Event, { type: typeof SCALAR }>;
 const POP = 6;
 const PLAIN = 1;
 const SINGLE_QUOTED = 2;
@@ -69,6 +70,17 @@ function pairs(events: readonly Event[]): Event[][] {
   return found;
 }
 
+/** Dónde está escrito un valor, con sus comillas. null si está vacío o es un bloque, con `|` o `>`. */
+function rangeOf({ style, valueStart, valueEnd }: ScalarEvent): Property['scalar'] {
+  const quoted = style === SINGLE_QUOTED || style === DOUBLE_QUOTED;
+  if (quoted) return { from: valueStart - 1, to: valueEnd + 1 };
+  return style === PLAIN && valueEnd > valueStart ? { from: valueStart, to: valueEnd } : null;
+}
+
+/** Una lista que se puede editar como texto. Un elemento con comas no se podría distinguir de dos. */
+const isSimpleList = (value: unknown): boolean =>
+  Array.isArray(value) && value.every((item) => isScalar(item) && !/[,\n]/.test(String(item)));
+
 export function parseProperties(yaml: string): Parsed {
   let values: Values;
   let events: Event[];
@@ -95,23 +107,10 @@ export function parseProperties(yaml: string): Parsed {
     const base = { key: name, value, from, to, colon };
     const known = Object.hasOwn(values, name) && first !== undefined && isPlainNode(first);
     if (known && first.type === SCALAR && isScalar(value)) {
-      const quoted = first.style === SINGLE_QUOTED || first.style === DOUBLE_QUOTED;
-      const inline = (quoted || first.style === PLAIN) && first.valueEnd > first.valueStart;
-      const margin = quoted ? 1 : 0;
-      return {
-        ...base,
-        kind: typeof value === 'boolean' ? 'boolean' : 'text',
-        scalar: inline || quoted
-          ? { from: first.valueStart - margin, to: first.valueEnd + margin }
-          : null,
-      };
+      const kind = typeof value === 'boolean' ? 'boolean' : 'text';
+      return { ...base, kind, scalar: rangeOf(first) };
     }
-    const simple =
-      known &&
-      Array.isArray(value) &&
-      // Un elemento con comas no se podría distinguir de dos.
-      value.every((item) => isScalar(item) && !/[,\n]/.test(String(item)));
-    return { ...base, kind: simple ? 'list' : 'other', scalar: null };
+    return { ...base, kind: known && isSimpleList(value) ? 'list' : 'other', scalar: null };
   });
   return { ok: true, properties };
 }

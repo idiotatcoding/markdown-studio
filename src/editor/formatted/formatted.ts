@@ -119,15 +119,9 @@ class Painter {
       return;
     }
     switch (name) {
-      case 'HeaderMark': {
-        // La raya de debajo de un título se queda: ocultarla dejaría una línea vacía.
-        if (ref.node.parent?.name.startsWith('Setext') || this.onLine(ref.from)) return;
-        const before = state.sliceDoc(ref.node.parent?.from, ref.from);
-        // La de cierre, `## Título ##`, es opcional.
-        if (before === '') this.replace(ref.from, this.withSpace(ref.to));
-        else this.replace(ref.from - (before.length - before.trimEnd().length), ref.to);
+      case 'HeaderMark':
+        this.paintHeaderMark(ref);
         return;
-      }
       case 'EmphasisMark':
       case 'StrikethroughMark':
       case 'CodeMark': {
@@ -172,21 +166,25 @@ class Painter {
       case 'Image':
         this.paintImage(ref);
         return false;
-      case 'Autolink': {
-        const [open, close] = ref.node.getChildren('LinkMark');
-        this.add(ref.from, ref.to, link);
-        if (open && close && !revealed()) {
-          this.replace(open.from, open.to);
-          this.replace(close.from, close.to);
-        }
+      case 'Autolink':
+        this.paintAutolink(ref);
         return false;
-      }
       case 'URL':
         if (!/^Link/.test(ref.node.parent?.name ?? '')) this.add(ref.from, ref.to, link);
         return;
       default:
         return;
     }
+  }
+
+  private paintHeaderMark(ref: SyntaxNodeRef): void {
+    const { state } = this;
+    // La raya de debajo de un título se queda: ocultarla dejaría una línea vacía.
+    if (ref.node.parent?.name.startsWith('Setext') || this.onLine(ref.from)) return;
+    const before = state.sliceDoc(ref.node.parent?.from, ref.from);
+    // La de cierre, `## Título ##`, es opcional.
+    if (before === '') this.replace(ref.from, this.withSpace(ref.to));
+    else this.replace(ref.from - (before.length - before.trimEnd().length), ref.to);
   }
 
   private paintListMark(ref: SyntaxNodeRef): void {
@@ -256,6 +254,15 @@ class Painter {
     if (open.to === close.from || isRevealed(this.state, from, to)) return;
     this.replace(open.from, open.to);
     this.replace(close.from, to);
+  }
+
+  private paintAutolink(ref: SyntaxNodeRef): void {
+    const [open, close] = ref.node.getChildren('LinkMark');
+    this.add(ref.from, ref.to, link);
+    if (open && close && !isRevealed(this.state, ref.from, ref.to)) {
+      this.replace(open.from, open.to);
+      this.replace(close.from, close.to);
+    }
   }
 
   private paintImage(ref: SyntaxNodeRef): void {

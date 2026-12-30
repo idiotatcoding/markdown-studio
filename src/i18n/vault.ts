@@ -247,6 +247,7 @@ const es = {
   a11yDisplay: 'Pantalla',
   a11yMotion: 'Las transiciones se desactivan si tu sistema pide reducir el movimiento.',
   a11yTheme: 'El tema Sistema sigue la preferencia de claro u oscuro de tu dispositivo.',
+  a11yZoom: 'Se puede ampliar hasta el 400 % y respeta los colores de alto contraste del sistema.',
 
   aboutVersion: (version: string) => `Versión ${version}`,
   aboutPrivacy:
@@ -500,6 +501,7 @@ const en: VaultDictionary = {
   a11yEscape: 'Escape closes windows and the menu.',
   a11yDisplay: 'Display',
   a11yMotion: 'Transitions are turned off if your system asks for reduced motion.',
+  a11yZoom: 'You can zoom in up to 400% and it follows the high contrast colors of your system.',
   a11yTheme: "The System theme follows your device's light or dark preference.",
 
   aboutVersion: (version) => `Version ${version}`,

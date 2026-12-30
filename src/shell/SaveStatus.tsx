@@ -31,8 +31,8 @@ export function SaveStatus() {
   return (
     <div className={saved ? 'save-state' : 'save-state save-state-unsaved'}>
       <Icon {...ICON.chip} />
-      {/* La hora queda fuera de la región: si no, se anunciaría cada minuto. */}
-      <p aria-live="polite">{text}</p>
+      {/* Sin anunciarlo: de los fallos ya avisa `DocumentBanner`. */}
+      <p>{text}</p>
       {saved && <span>{timeAgo(state.at, now, locale) ?? t.justNow}</span>}
     </div>
   );

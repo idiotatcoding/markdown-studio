@@ -97,6 +97,7 @@ export default function AppDialog({ request }: { request: DialogRequest }) {
       title={titles[name]}
       variant={PICKERS.includes(name) ? 'picker' : WIDE.includes(name) ? 'wide' : 'modal'}
       alert={ALERTS.includes(name)}
+      described={ALERTS.includes(name) || name === 'received'}
       onClose={closeDialog}
     >
       <Content request={request} />

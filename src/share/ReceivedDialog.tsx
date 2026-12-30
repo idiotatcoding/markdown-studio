@@ -23,8 +23,13 @@ export default function ReceivedDialog({ shared, copy }: { shared: SharedDocumen
   const mine = docs.find((doc) => doc.id === copy && !doc.enPapelera);
   const open = async (id: DocumentId) => {
     clearFilters();
-    if (await openDocument(id)) closeDialog();
-    else setState('failed');
+    if (!(await openDocument(id))) {
+      setState('failed');
+      return;
+    }
+    closeDialog();
+    // El enlace abrió la ventana sin nada con el foco. En el editor, un móvil sacaría el teclado.
+    setTimeout(() => document.getElementById('main')?.focus());
   };
   const save = async () => {
     setState('saving');

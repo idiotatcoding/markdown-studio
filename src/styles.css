@@ -120,7 +120,8 @@ select,
   outline: none;
 }
 
-main:focus {
+main:focus,
+.dialog:focus {
   outline: none;
 }
 
@@ -1208,5 +1209,24 @@ del {
     transition-duration: 0s !important;
     animation-duration: 0s !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Muy ampliada o con el teclado de un móvil apaisado: sin ella caben dos líneas más. */
+@media (max-height: 420px) {
+  .status-bar {
+    display: none;
+  }
+}
+
+/* Los colores del sistema quitan los fondos, y con ellos lo que está elegido. */
+@media (forced-colors: active) {
+  .segmented label:has(:checked),
+  [aria-pressed='true'],
+  .sidebar-current,
+  .sidebar-current *,
+  .button-primary {
+    color: HighlightText;
+    background: Highlight;
   }
 }

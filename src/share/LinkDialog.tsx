@@ -64,7 +64,6 @@ export default function LinkDialog() {
   /** null mientras se crea; vacío si no se ha podido. */
   const [link, setLink] = useState<string | null>(null);
   const [status, setStatus] = useState('');
-  const field = useRef<HTMLInputElement>(null);
   const [text] = useState(getDraftText);
   const nombre = doc?.nombre ?? t.untitled;
   const temaId = currentThemeId(doc?.temaId ?? DEFAULT_THEME, []);
@@ -113,7 +112,6 @@ export default function LinkDialog() {
   ];
   const copy = () => {
     setStatus('');
-    field.current?.select();
     navigator.clipboard.writeText(link).then(
       () => {
         setStatus(s.linkCopied);
@@ -135,7 +133,6 @@ export default function LinkDialog() {
       ))}
       <label htmlFor={`${id}-link`}>{s.link}</label>
       <input
-        ref={field}
         id={`${id}-link`}
         className="input"
         readOnly

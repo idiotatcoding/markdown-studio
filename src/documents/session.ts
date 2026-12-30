@@ -176,6 +176,7 @@ export async function retrySave(): Promise<void> {
   }
   const { doc } = session.get();
   if (doc) saveState.set({ kind: 'saved', at: Date.now() });
+  notify(t().savedNow);
 }
 
 let persistAsked = false;

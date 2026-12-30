@@ -2,7 +2,7 @@
 
 Editor para tomar apuntes, escribir trabajos y presentarlos en clase, en el navegador. Gratis, sin cuenta, sin servidor y sin conexión: los documentos se guardan en tu dispositivo.
 
-Nació como regalo de Navidad para una clase, y es software libre para que lo use, lo cambie y lo comparta quien quiera.
+Es software libre para que lo use, lo cambie y lo comparta quien quiera.
 
 ![Unos apuntes de Ciencias: a la izquierda, el texto en Markdown; a la derecha, el resultado con un diagrama y una tabla](public/capturas/escritorio.webp)
 

@@ -3,7 +3,7 @@ import { updateLinks } from '../navigation/renameLinks';
 import { notify } from '../state/notice';
 import { getPreferences, setPreferences } from '../state/preferences';
 import type { DocumentId, DocumentSummary } from '../types';
-import { attempt } from './actions';
+import { attempt } from './writes';
 import { announceDocuments } from './changes';
 import { filters } from './filters';
 import { library } from './library';

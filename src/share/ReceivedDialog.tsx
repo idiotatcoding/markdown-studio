@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { addWithUniqueNames } from '../documents/actions';
+import { addWithUniqueNames } from '../documents/writes';
 import { clearFilters } from '../documents/filters';
 import { library } from '../documents/library';
 import { buildDocument } from '../documents/model';

@@ -1,5 +1,6 @@
 import { cleanName } from '../documents/model';
 import { getAllDocuments } from '../documents/repository';
+import { DAY } from '../state/time';
 import {
   assetsIn,
   getAsset,
@@ -8,13 +9,13 @@ import {
   toStored,
 } from '../storage/assets';
 import { sha256 } from '../storage/hash';
+import { isHash, isTime, parseObject } from '../storage/validate';
 import type { Asset } from '../types';
-import { isHash, isTime, parseObject } from './metadata';
+import { addRemoteAsset, getAssetIds, markAssetsUploaded, trackUnused } from './imageStore';
 import { type Remote, type RemoteFile, SyncError } from './remote';
-import { addRemoteAsset, getAssetIds, markAssetsUploaded, trackUnused } from './store';
 
 /** Como en el dispositivo: una imagen cortada de un documento puede acabar en otro días después. */
-const UNUSED_LIMIT = 30 * 24 * 60 * 60 * 1000;
+const UNUSED_LIMIT = 30 * DAY;
 
 type Meta = Omit<Asset, 'id' | 'data'>;
 type RemoteImage = Meta & { id: string; fileId: string };

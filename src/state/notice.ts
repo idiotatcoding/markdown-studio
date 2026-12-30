@@ -1,32 +1,19 @@
-import { useSyncExternalStore } from 'react';
+import { createStore } from './store';
 
 const DURATION = 8000;
 
-let message = '';
+const notice = createStore('');
 let timer: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>();
 
 /** Aviso breve y no intrusivo. El siguiente sustituye al anterior. */
-export function notify(next: string): void {
+export function notify(message: string): void {
   clearTimeout(timer);
-  message = next;
-  if (next) {
-    timer = setTimeout(() => {
-      notify('');
-    }, DURATION);
-  }
-  listeners.forEach((listener) => {
-    listener();
-  });
+  notice.set(message);
+  if (!message) return;
+  timer = setTimeout(() => {
+    notice.set('');
+  }, DURATION);
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-export const getNotice = (): string => message;
-
-export function useNotice(): string {
-  return useSyncExternalStore(subscribe, getNotice);
-}
+export const getNotice = notice.get;
+export const useNotice = notice.use;

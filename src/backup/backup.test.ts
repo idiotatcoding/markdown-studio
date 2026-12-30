@@ -26,7 +26,8 @@ import {
   parseReminder,
   setReminder,
 } from './reminder';
-import { type BackupReport, createBackup, importBackup, markBackedUp } from './vault';
+import { type BackupReport, importBackup } from './import';
+import { createBackup, markBackedUp } from './vault';
 
 const OPTIONS = {
   settings: false,

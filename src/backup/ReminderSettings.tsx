@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { attempt } from '../documents/actions';
+import { attempt } from '../documents/writes';
 import { useVaultI18n } from '../i18n/vault';
 import type { BackupReminderSettings } from '../types';
 import { getReminder, MAX_INTERVAL, setReminder } from './reminder';

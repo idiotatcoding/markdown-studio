@@ -1,7 +1,7 @@
 import { getPreferences, setPreferences } from '../state/preferences';
 import { WIDE_LAYOUT } from '../state/useMediaQuery';
 import type { Locale } from '../types';
-import { addWithUniqueNames, attempt } from './actions';
+import { addWithUniqueNames, attempt } from './writes';
 import { clearFilters } from './filters';
 import { library } from './library';
 import { buildDocument } from './model';

@@ -6,6 +6,7 @@ import { loadFormatted } from './editor/formatted/mode';
 import { loadLocale } from './i18n';
 import { listenToFailures, logMetric } from './state/log';
 import { getPreferences } from './state/preferences';
+import { startSync } from './sync/start';
 import { trackKeyboard } from './ui/keyboardFocus';
 import './styles.css';
 
@@ -36,8 +37,9 @@ await Promise.allSettled([
 ]);
 
 // Se lee el documento antes de pintar: mostrar un editor vacío invitaría a escribir en él.
-await startSession();
+const stored = await startSession();
 logMetric('start', performance.now()); // Desde que se pidió la página.
+if (stored) startSync().catch(() => undefined);
 
 // Como transición, React reparte el primer renderizado en tareas cortas y no bloquea la página.
 startTransition(() => {

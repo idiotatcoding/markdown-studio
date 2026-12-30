@@ -1,4 +1,4 @@
-import { attempt } from '../documents/actions';
+import { attempt } from '../documents/writes';
 import { announceBackup } from '../documents/changes';
 import { cleanName, uniqueName } from '../documents/model';
 import { clearPending, markPending, write } from '../storage/database';

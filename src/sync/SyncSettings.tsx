@@ -1,6 +1,6 @@
 import { siGoogledrive } from 'simple-icons';
 import { type SyntheticEvent, useEffect, useId, useState } from 'react';
-import { attempt } from '../documents/actions';
+import { attempt } from '../documents/writes';
 import { library } from '../documents/library';
 import { useSyncI18n, type SyncDictionary } from '../i18n/sync';
 import { openDialog } from '../state/dialog';

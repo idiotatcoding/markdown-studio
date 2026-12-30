@@ -2,7 +2,6 @@ import { type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 import { DEFAULT_THEME, MAX_NAME } from '../documents/model';
 import { session } from '../documents/session';
 import { useI18n } from '../i18n';
-import { useClassroomI18n } from '../i18n/classroom';
 import { useShareI18n } from '../i18n/share';
 import { useStudioI18n } from '../i18n/studio';
 import { openDialog } from '../state/dialog';
@@ -13,17 +12,24 @@ import { resolveTheme } from '../themes/presets';
 import type { ExportStep } from './blocks';
 import './export.css';
 import { copyFormatted } from './copy';
-import { COVER_FIELDS, readCover } from './cover';
+import { type Cover, readCover } from './cover';
 import { baseName, createFile, exportDocument, type ExportFormat } from './exportDocument';
-import { printsNumbers } from './pageNumbers';
+import { type PdfChoices, PdfFields } from './PdfFields';
 import { isShareable, shareData } from './share';
 
 const FORMATS: readonly ExportFormat[] = ['md', 'zip', 'html', 'pdf'];
 
+/** Con autoría es un trabajo para entregar: empieza con todo puesto. */
+const initialChoices = (cover: Cover): PdfChoices => ({
+  cover,
+  withCover: cover.author !== '',
+  toc: cover.author !== '',
+  numbers: true,
+});
+
 export default function ExportDialog() {
   const t = useI18n();
   const s = useStudioI18n();
-  const c = useClassroomI18n();
   const link = useShareI18n();
   const id = useId();
   const { locale } = usePreferences();
@@ -37,11 +43,7 @@ export default function ExportDialog() {
   const [failure, setFailure] = useState('');
   /** Preparado, a la espera de otra pulsación: el navegador solo comparte justo después de una. */
   const [ready, setReady] = useState<ShareData | null>(null);
-  const [cover, setCover] = useState(() => readCover(getDraftText(), locale));
-  // Con autoría es un trabajo para entregar: empieza con todo puesto.
-  const [withCover, setWithCover] = useState(cover.author !== '');
-  const [toc, setToc] = useState(cover.author !== '');
-  const [numbers, setNumbers] = useState(true);
+  const [pdf, setPdf] = useState(() => initialChoices(readCover(getDraftText(), locale)));
   const running = useRef<AbortController>(null);
   // Al cerrar la ventana se cancela.
   useEffect(() => () => running.current?.abort(), []);
@@ -66,9 +68,9 @@ export default function ExportDialog() {
         locale,
         theme: resolveTheme(doc?.temaId ?? DEFAULT_THEME, custom),
         pdf: {
-          cover: withCover ? { ...cover, title: cover.title || name } : null,
-          toc,
-          numbers,
+          cover: pdf.withCover ? { ...pdf.cover, title: pdf.cover.title || name } : null,
+          toc: pdf.toc,
+          numbers: pdf.numbers,
         },
         signal: controller.signal,
         onProgress: (step, done, total) => {
@@ -176,53 +178,7 @@ export default function ExportDialog() {
             </label>
           ))}
         </fieldset>
-        {format === 'pdf' && (
-          <fieldset className="export-pdf">
-            <legend className="visually-hidden">PDF</legend>
-            <div className="options">
-              {(
-                [
-                  [c.cover, withCover, setWithCover],
-                  [c.toc, toc, setToc],
-                  [c.pageNumbers, numbers, setNumbers],
-                ] as const
-              ).map(([label, checked, set]) => (
-                <label key={label}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(event) => {
-                      set(event.target.checked);
-                    }}
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-            {numbers && !printsNumbers() && <p className="hint">{c.noPageNumbers}</p>}
-            {withCover && (
-              <>
-                <div className="export-cover">
-                  {COVER_FIELDS.map((field) => (
-                    <label key={field}>
-                      {c.coverFields[field]}
-                      <input
-                        className="input"
-                        autoComplete="off"
-                        maxLength={MAX_NAME}
-                        value={cover[field]}
-                        onChange={(event) => {
-                          setCover({ ...cover, [field]: event.target.value });
-                        }}
-                      />
-                    </label>
-                  ))}
-                </div>
-                <p className="hint">{c.coverHint}</p>
-              </>
-            )}
-          </fieldset>
-        )}
+        {format === 'pdf' && <PdfFields options={pdf} onChange={setPdf} />}
         {format === 'md' && hasAssets && <p>{s.assetsNotInMarkdown}</p>}
       </fieldset>
       {progress && (

@@ -1,8 +1,8 @@
 import { announceBackup } from '../documents/changes';
+import { DAY } from '../state/time';
 import { openDatabase, pendingRange, read, write } from '../storage/database';
 import type { BackupReminderSettings, PendingChange, Timestamp } from '../types';
 
-export const DAY = 24 * 60 * 60 * 1000;
 export const MAX_INTERVAL = 30;
 const KEY = 'backup-reminder';
 const DEFAULT: BackupReminderSettings = { enabled: true, intervalDays: 1 };

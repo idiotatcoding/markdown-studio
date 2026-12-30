@@ -1,5 +1,5 @@
 import { type SyntheticEvent, useEffect, useId, useState } from 'react';
-import { attempt } from '../documents/actions';
+import { attempt } from '../documents/writes';
 import { onBackupChanged } from '../documents/changes';
 import { useI18n } from '../i18n';
 import { useVaultI18n } from '../i18n/vault';
@@ -7,15 +7,21 @@ import { usePreferences } from '../state/preferences';
 import type { Timestamp } from '../types';
 import { decryptBackup, type DecryptError, isEncrypted } from './encryption';
 import { type BackupError, type ParsedBackup, parseBackup } from './format';
-import { type BackupReport, downloadBackup, downloadMarkdownZip, getBackupOptions, getLastBackup, importBackup, type Outcome } from './vault';
+import { type BackupReport, importBackup, type Outcome } from './import';
+import { downloadBackup, downloadMarkdownZip, getBackupOptions, getLastBackup } from './vault';
 
 const ORDER: Outcome[] = ['damaged', 'conflict', 'recovered', 'added', 'kept', 'same'];
+
+/** Fuera del componente: con una función nueva en cada render, el foco volvería aquí cada vez. */
+const focus = (element: HTMLElement | null) => {
+  element?.focus();
+};
 
 function Report({ report }: { report: BackupReport }) {
   const v = useVaultI18n();
   return (
     <section aria-labelledby="backup-report">
-      <h3 id="backup-report" tabIndex={-1} ref={(heading) => heading?.focus()}>
+      <h3 id="backup-report" tabIndex={-1} ref={focus}>
         {v.report}
       </h3>
       {report.documents.length === 0 && <p>{v.backupEmpty}</p>}

@@ -22,7 +22,7 @@ import { setPreferences, usePreferences } from '../state/preferences';
 import { useMediaQuery, WIDE_LAYOUT } from '../state/useMediaQuery';
 import { syncStatus } from '../sync/state';
 import type { DocumentSummary, Preferences, ViewMode } from '../types';
-import { followLink } from './links';
+import { followLink } from './follow';
 import type { Option } from './matching';
 import { toggleCheatSheet, toggleOutline } from './panel';
 import { Picker } from './Picker';

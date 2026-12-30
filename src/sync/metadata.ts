@@ -1,6 +1,7 @@
 import { cleanFolder, cleanName, cleanTags, DEFAULT_THEME } from '../documents/model';
 import type { Version } from '../documents/repository';
-import type { DocumentId, MarkdownDocument, RemoteMetadata, Sha256, SyncedData, Tombstone } from '../types';
+import { isHash, isId, isRevision, isTime, parseObject, strings } from '../storage/validate';
+import type { DocumentId, MarkdownDocument, RemoteMetadata, SyncedData, Tombstone } from '../types';
 
 export const documentFile = (id: DocumentId) => `${id}.md`;
 export const tombstoneFile = (id: DocumentId) => `${id}.deleted`;
@@ -33,37 +34,18 @@ export const metadataOf = (doc: MarkdownDocument, revision: number): RemoteMetad
 export const serializeMetadata = (meta: RemoteMetadata): string => JSON.stringify(meta);
 export const serializeTombstone = (tombstone: Tombstone): string => JSON.stringify(tombstone);
 
-type Raw = Partial<Record<string, unknown>>;
-
-export function parseObject(text: string): Raw {
-  try {
-    const value: unknown = JSON.parse(text);
-    return typeof value === 'object' && value !== null ? value : {};
-  } catch {
-    return {};
-  }
-}
-
-export const isHash = (value: unknown): value is Sha256 =>
-  typeof value === 'string' && /^sha256:[0-9a-f]{64}$/.test(value);
-export const isRevision = (value: unknown): value is number =>
-  Number.isSafeInteger(value) && Number(value) >= 0;
-export const isTime = (value: unknown): value is number => Number.isFinite(value) && Number(value) >= 0;
-
 /** Cualquiera puede cambiar la descripción desde Drive: se valida cada campo. */
 export function parseMetadata(description: string): RemoteMetadata | null {
   const raw = parseObject(description);
   if (!isRevision(raw.revision) || raw.revision === 0 || !isHash(raw.contentHash)) return null;
   const nombre = typeof raw.nombre === 'string' ? cleanName(raw.nombre) : '';
   if (!nombre) return null;
-  const tags = Array.isArray(raw.etiquetas) ? raw.etiquetas : [];
   const modificado = isTime(raw.modificado) ? raw.modificado : Date.now();
   return {
     nombre,
-    temaId:
-      typeof raw.temaId === 'string' && /^[\w-]{1,100}$/.test(raw.temaId) ? raw.temaId : DEFAULT_THEME,
+    temaId: isId(raw.temaId) ? raw.temaId : DEFAULT_THEME,
     carpeta: typeof raw.carpeta === 'string' ? cleanFolder(raw.carpeta) : '',
-    etiquetas: cleanTags(tags.filter((tag) => typeof tag === 'string')),
+    etiquetas: cleanTags(strings(raw.etiquetas)),
     favorito: raw.favorito === true,
     enPapelera: raw.enPapelera === true,
     ...(raw.enPapelera === true && isTime(raw.deletedAt) ? { deletedAt: raw.deletedAt } : {}),

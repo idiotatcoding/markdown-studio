@@ -29,6 +29,15 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      // Un `switch` cuenta una sola vez, tenga los casos que tenga.
+      complexity: ['error', { max: 20, variant: 'modified' }],
+      'max-depth': ['error', 4],
+      'max-params': ['error', 5],
+    },
+  },
   { files: ['src/renderer/SafeHtml.tsx'], rules: { 'no-restricted-syntax': 'off' } },
   { files: ['scripts/**/*.mjs', '*.js'], languageOptions: { globals: globals.node } },
 );

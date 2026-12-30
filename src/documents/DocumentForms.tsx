@@ -6,7 +6,8 @@ import { closeDialog, type DialogRequest } from '../state/dialog';
 import { conflictName, syncConflicts } from '../sync/state';
 import { customThemes } from '../themes/library';
 import type { DocumentId, DocumentSummary } from '../types';
-import { acceptDeletion, attempt, moveDocument, purge, renameDocument, setDocumentTags } from './actions';
+import { acceptDeletion, moveDocument, purge, renameDocument, setDocumentTags } from './actions';
+import { attempt } from './writes';
 import { moveDocuments, renameFolder } from './bulk';
 import { countDocuments } from './filters';
 import { library } from './library';
@@ -237,7 +238,7 @@ function AcceptDeletion({ docId }: { docId: DocumentId }) {
 function CreateLinked({ target }: { target: string }) {
   const n = useNavigationI18n();
   const create = async () => {
-    await (await import('../navigation/links')).createLinked(target);
+    await (await import('../navigation/follow')).createLinked(target);
   };
   return (
     <Confirm confirm={n.create} safe onConfirm={() => attempt(create)}>

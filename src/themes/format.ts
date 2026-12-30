@@ -1,5 +1,6 @@
 import { cleanName } from '../documents/model';
 import { sha256 } from '../storage/hash';
+import { isObject, parseJson } from '../storage/validate';
 import type { DocumentTheme, HeadingStyle, ThemeColors, ThemeDesign, ThemeFile } from '../types';
 import { parseColor } from './color';
 import { parseFont } from './fonts';
@@ -39,9 +40,6 @@ export type ThemeError =
   | { error: 'too-large' | 'not-a-theme' | 'newer-version' | 'checksum' }
   /** `field` es la ruta del primer dato que falta o no es válido. */
   | { error: 'invalid'; field: string };
-
-const isObject = (value: unknown): value is Partial<Record<string, unknown>> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Los colores ya convertidos, o la ruta del primero que falta o no es válido. */
 function parseColors(raw: unknown, path: string): ThemeColors | string {
@@ -102,12 +100,7 @@ export function parseTheme(raw: unknown): ThemeFields | ThemeError {
 
 export async function parseThemeFile(text: string): Promise<ThemeFields | ThemeError> {
   if (new Blob([text]).size > MAX_THEME_BYTES) return { error: 'too-large' };
-  let file: unknown;
-  try {
-    file = JSON.parse(text);
-  } catch {
-    return { error: 'not-a-theme' };
-  }
+  const file = parseJson(text);
   if (!isObject(file) || file.type !== 'markdown-studio-theme') return { error: 'not-a-theme' };
   if (file.version !== '1.0') return { error: 'newer-version' };
   if (file.checksum !== undefined && file.checksum !== (await sha256(JSON.stringify(file.theme ?? null)))) {

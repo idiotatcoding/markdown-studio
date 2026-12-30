@@ -3,6 +3,9 @@
 ## Sin publicar
 
 - **Repasar**: las líneas `Pregunta :: Respuesta` de un documento son tarjetas. La aplicación las pregunta de una en una, repite las que no se saben y recuerda cuándo toca volver a cada una.
+- Al importar archivos, una imagen que no se puede guardar ya no impide importar los documentos: aparece en el informe.
+- En la presentación, un enlace interno mal codificado ya no provoca un fallo.
+- Después de importar un backup, el foco ya no vuelve al informe al hacer otra cosa en la ventana.
 
 ## 1.0.0
 

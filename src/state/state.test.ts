@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { en } from '../i18n/en';
 import { es } from '../i18n/es';
+import { classroomDictionaries } from '../i18n/classroom';
 import { navigationDictionaries } from '../i18n/navigation';
+import { reviewDictionaries } from '../i18n/review';
+import { shareDictionaries } from '../i18n/share';
 import { studioDictionaries } from '../i18n/studio';
 import { syncDictionaries } from '../i18n/sync';
 import { vaultDictionaries } from '../i18n/vault';
@@ -128,6 +131,9 @@ describe('diccionarios', () => {
     ['estudio', studioDictionaries],
     ['sincronización', syncDictionaries],
     ['navegación', navigationDictionaries],
+    ['compartir', shareDictionaries],
+    ['clase', classroomDictionaries],
+    ['repaso', reviewDictionaries],
   ])('%s: tienen las mismas claves y ningún texto vacío', (_name, all) => {
     expect(Object.keys(all.en).sort()).toEqual(Object.keys(all.es).sort());
     for (const [name, value] of [all.es, all.en].flatMap((texts) => Object.entries<unknown>(texts))) {

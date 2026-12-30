@@ -13,7 +13,6 @@ import { getPreferences } from '../state/preferences';
 import { createStore } from '../state/store';
 import { isQuotaError, openDatabase } from '../storage/database';
 import { sha256 } from '../storage/hash';
-import { startSync } from '../sync/state';
 import { customThemes, loadThemes } from '../themes/library';
 import type { DocumentId, DocumentSummary, MarkdownDocument, SaveState, Sha256 } from '../types';
 import { shortcut } from '../ui/keys';
@@ -51,6 +50,7 @@ interface Session {
 }
 
 export const session = createStore<Session>({ doc: null, epoch: 0, selection: null });
+export const isOpen = (id: DocumentId): boolean => session.get().doc?.id === id;
 export const saveState = createStore<SaveState>({ kind: 'memory' });
 
 /** En la papelera o sin espacio para guardar. */
@@ -339,9 +339,10 @@ export function listenToPage(): () => void {
 
 /**
  * Prepara el almacenamiento y el documento que se muestra. Si el navegador no deja guardar, la
- * aplicación funciona igual, pero avisa de que el texto solo está en la pestaña.
+ * aplicación funciona igual, pero avisa de que el texto solo está en la pestaña. Devuelve si se puede
+ * guardar.
  */
-export async function startSession(): Promise<void> {
+export async function startSession(): Promise<boolean> {
   try {
     await Promise.race([
       openDatabase(),
@@ -356,11 +357,12 @@ export async function startSession(): Promise<void> {
     if (doc) load(doc);
     void loadLibrary();
     void loadThemes();
-    startSync().catch(() => undefined);
+    return true;
   } catch (error) {
     logFailure('storage', error);
     saveState.set({ kind: 'memory' });
     library.set({ ...library.get(), status: 'unavailable' });
     customThemes.set([]);
+    return false;
   }
 }

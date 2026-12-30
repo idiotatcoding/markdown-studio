@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { saveState } from '../documents/session';
 import { useI18n } from '../i18n';
 import { usePreferences } from '../state/preferences';
-import { MINUTE, timeAgo } from '../state/timeAgo';
+import { MINUTE, timeAgo } from '../state/time';
 import { ICON } from '../ui/icon';
 
 export function SaveStatus() {

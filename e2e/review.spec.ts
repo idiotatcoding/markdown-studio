@@ -20,11 +20,12 @@ test.beforeEach(async ({ page }) => {
   problems = await preparePage(page);
   await page.goto('/');
   await expect(editor(page)).toContainText('Te damos la bienvenida');
-  await closeSafariNotice(page);
   await editor(page).focus();
   await pressMod(page, 'a');
   await page.waitForTimeout(100);
   await page.keyboard.insertText(NOTES);
+  // Safari avisa cuando ya hay algo escrito que se podría perder.
+  await closeSafariNotice(page);
   if (!isWide(page)) await page.getByText('Vista previa', { exact: true }).click();
 });
 

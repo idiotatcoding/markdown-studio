@@ -4,11 +4,7 @@ import { focusEditor } from '../editor/activeEditor';
 import { dialog, openDialog, type PageDialog } from '../state/dialog';
 import { getPreferences, setPreferences } from '../state/preferences';
 import type { ViewMode } from '../types';
-
-const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
-
-/** `K` pasa a ser `Ctrl+K`, o `Cmd+K` en un Mac. */
-export const shortcut = (keys: string): string => `${isMac ? 'Cmd' : 'Ctrl'}+${keys}`;
+import { isMac } from '../ui/keys';
 
 /** Solo la del sistema: en un Mac, `Ctrl+K` y otras son de edición de texto. */
 export const hasMod = (event: KeyboardEvent | MouseEvent): boolean =>

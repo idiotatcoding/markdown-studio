@@ -1,4 +1,4 @@
-import { Download, Menu, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
+import { Download, Menu, PanelLeftClose, PanelLeftOpen, Presentation, Settings } from 'lucide-react';
 import { session } from '../documents/session';
 import { useI18n } from '../i18n';
 import { openDialog } from '../state/dialog';
@@ -78,6 +78,15 @@ export function Header({ wide, mode, sidebarOpen, onOpenMenu, onOpenSettings }: 
         <div className="header-end">
           <DocumentThemeSelect />
           <ThemeSelect />
+          <IconButton
+            label={t.present}
+            aria-haspopup="dialog"
+            onClick={() => {
+              openDialog({ name: 'present' });
+            }}
+          >
+            <Presentation {...ICON.header} />
+          </IconButton>
           <button
             type="button"
             className="button export-button"

@@ -2,6 +2,7 @@ import { redo, undo } from '@codemirror/commands';
 import type { EditorView } from '@codemirror/view';
 import {
   Bold,
+  BookOpen,
   ChevronDown,
   Code,
   Heading1,
@@ -31,7 +32,8 @@ import {
 } from 'lucide-react';
 import { type ComponentProps, type KeyboardEvent, useState } from 'react';
 import { type Dictionary, useI18n } from '../i18n';
-import { shortcut } from '../navigation/shortcuts';
+import { toggleCheatSheet } from '../navigation/panel';
+import { shortcut } from '../ui/keys';
 import { setPreferences, usePreferences } from '../state/preferences';
 import { IconButton } from '../ui/IconButton';
 import { ICON } from '../ui/icon';
@@ -156,7 +158,7 @@ interface Item {
 
 export function Toolbar() {
   const t = useI18n();
-  const { locale, focusMode, typewriterMode, formatted } = usePreferences();
+  const { locale, focusMode, typewriterMode, formatted, panelOpen, panelTab } = usePreferences();
   const { view, failed, canUndo, canRedo } = useEditor();
   const [current, setCurrent] = useState(0);
   // Con el editor de emergencia, los botones no tendrían efecto.
@@ -218,6 +220,17 @@ export function Toolbar() {
     },
   ];
 
+  const help = [
+    {
+      label: t.cheatSheet,
+      icon: BookOpen,
+      props: {
+        'aria-pressed': panelOpen && panelTab === 'cheatSheet',
+        onClick: toggleCheatSheet,
+      },
+    },
+  ];
+
   let index = 0;
   return (
     // Firefox pararía también en la barra, por tener scroll, antes de llegar a los botones.
@@ -228,7 +241,7 @@ export function Toolbar() {
       aria-label={t.toolbar.label}
       onKeyDown={moveFocus}
     >
-      {[...groups, history, modes].map((group, position) => (
+      {[...groups, history, modes, help].map((group, position) => (
         <div key={position} className="toolbar-group">
           {group.map(({ label, icon: Icon, keys, props, items }: Item) => {
             const own = index++;

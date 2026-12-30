@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { useI18n } from '../i18n';
 import { useNavigationI18n } from '../i18n/navigation';
+import { usePreferences } from '../state/preferences';
 import Backlinks from './Backlinks';
+import CheatSheet from './CheatSheet';
 import { goToHeading, useHeadings } from './headings';
 import { type Entry, nest } from './nest';
 
@@ -38,6 +40,15 @@ function Outline() {
 
 export default function SidePanel() {
   const t = useI18n();
+  const { panelTab } = usePreferences();
+  if (panelTab === 'cheatSheet') {
+    return (
+      <>
+        <h2>{t.cheatSheet}</h2>
+        <CheatSheet />
+      </>
+    );
+  }
   return (
     <>
       <section aria-labelledby="panel-outline">

@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n';
 import { useVaultI18n } from '../i18n/vault';
-import { shortcut } from '../navigation/shortcuts';
+import { shortcut } from '../ui/keys';
 
 export default function AccessibilityDialog() {
   const t = useI18n();

@@ -4,7 +4,7 @@ import { TestWorker } from '../test/worker';
 import type { DocumentTheme } from '../types';
 import { safeFileName } from '../ui/download';
 import { buildContent, type ExportJob } from './blocks';
-import { baseName } from './exportDocument';
+import { baseName, exportDocument } from './exportDocument';
 import { htmlFile } from './file';
 import { fontsFor } from './fonts';
 import { printContent } from './print';
@@ -39,6 +39,32 @@ describe('nombre del archivo', () => {
     expect(safeFileName('nul.txt')).toBe('_nul.txt');
     expect(safeFileName('factura\u202efdp.exe')).toBe('facturafdp.exe');
     expect(safeFileName('\u{20000}'.repeat(130))).toBe('\u{20000}'.repeat(120));
+  });
+});
+
+describe('cancelación', () => {
+  it('en el último paso tampoco descarga nada', async () => {
+    const controller = new AbortController();
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    // Las fuentes son lo último que se lee.
+    const reads = vi.spyOn(globalThis, 'fetch').mockImplementation(() => {
+      controller.abort();
+      return Promise.reject(new Error('sin red'));
+    });
+    const pending = exportDocument({
+      name: 'nota',
+      format: 'html',
+      pdf: { cover: null, toc: false, numbers: false },
+      markdown: 'uno',
+      locale: 'es',
+      theme,
+      signal: controller.signal,
+      onProgress: () => undefined,
+    });
+    await expect(pending).rejects.toHaveProperty('name', 'AbortError');
+    expect(reads).toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 });
 
@@ -195,7 +221,7 @@ describe('impresión', () => {
       expect(document.querySelector('.print-root main')).not.toBeNull();
     });
     const options = { title: 'Informe', css: '', signal: new AbortController().signal };
-    await printContent(document.createElement('main'), options);
+    await printContent([document.createElement('main')], options);
     expect(print).toHaveBeenCalledOnce();
     expect(document.querySelector('.print-root')).not.toBeNull();
     window.dispatchEvent(new Event('pointerdown'));

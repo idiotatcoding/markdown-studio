@@ -15,7 +15,9 @@ export type PageDialog =
   | 'documents'
   | 'headings'
   | 'templates'
-  | 'backlinks';
+  | 'backlinks'
+  | 'cheatSheet'
+  | 'present';
 export type DocumentDialog =
   | 'rename'
   | 'move'

@@ -84,7 +84,7 @@ test('un documento nuevo a partir de una plantilla', async ({ page }) => {
   const search = page.getByRole('combobox', { name: 'Buscar una plantilla' });
   const options = page.getByRole('dialog').getByRole('option');
   await expect(search).toBeFocused();
-  await expect(options).toHaveCount(12);
+  await expect(options).toHaveCount(15);
   await expectNoViolations(page);
   await page.keyboard.type('acta');
   await expect(options).toHaveCount(1);

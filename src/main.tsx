@@ -10,6 +10,7 @@ import { trackKeyboard } from './ui/keyboardFocus';
 import './styles.css';
 
 const MAINTENANCE_DELAY = 30_000;
+const DIALOGS_DELAY = 500;
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Falta el elemento #root');
@@ -46,6 +47,9 @@ startTransition(() => {
     </StrictMode>,
   );
 });
+
+// Con su marco ya descargado, una ventana se abre al instante y lo que se teclea no cae en el documento.
+setTimeout(() => void import('./shell/dialogs').catch(() => undefined), DIALOGS_DELAY);
 
 setTimeout(() => {
   // Si falla, se repetirá en el siguiente inicio.

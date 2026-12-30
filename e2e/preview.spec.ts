@@ -315,7 +315,7 @@ test('barra de herramientas con teclado, ratón e historial', async ({ page }) =
 
   await page.getByRole('button', { name: 'Negrita' }).focus();
   await page.keyboard.press('End');
-  await expect(page.getByRole('button', { name: /Typewriter/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Chuleta de Markdown' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('button', { name: 'Encabezados' })).toBeFocused();
 });

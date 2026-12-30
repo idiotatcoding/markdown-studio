@@ -1,0 +1,84 @@
+/* Chuleta de Markdown: en el panel lateral o, sin sitio, en una ventana. */
+.cheat-sheet {
+  container-type: inline-size;
+}
+
+.cheat-sheet h3 {
+  margin: 16px 0 4px;
+  font-size: 13px;
+}
+
+.side-panel .cheat-sheet :is(h3, .hint) {
+  padding: 0 10px;
+}
+
+.cheat-sheet section > ul {
+  padding: 0;
+  list-style: none;
+}
+
+.cheat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  align-items: center;
+  font-size: 14px;
+  text-align: left;
+  background: transparent;
+}
+
+.cheat:hover:enabled {
+  background: var(--accent-soft);
+}
+
+.cheat:disabled {
+  cursor: default;
+}
+
+.cheat > code {
+  font: 13px/1.5 var(--font-mono);
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* En la ventana, los ejemplos quedan alineados con los títulos. */
+.dialog .dialog-content .cheat-sheet section > :is(ul, dl) {
+  margin: 0 -10px;
+  padding: 0;
+}
+
+/* Con sitio, el nombre y lo que se escribe van en dos columnas. */
+@container (min-width: 380px) {
+  .cheat {
+    grid-template-columns: 2fr 3fr;
+  }
+}
+
+.cheat-sheet p + p {
+  margin-top: 4px;
+}
+
+.cheat-sheet dl {
+  margin: 0;
+}
+
+.cheat-sheet dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.cheat-sheet dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}

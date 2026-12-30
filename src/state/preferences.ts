@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { AppTheme, ListOrder, Locale, Preferences, ViewMode } from '../types';
+import type { AppTheme, ListOrder, Locale, PanelTab, Preferences, ViewMode } from '../types';
 
 export const PREFERENCES_KEY = 'markdown-studio:preferences';
 
@@ -9,6 +9,7 @@ const VIEW_MODES: readonly ViewMode[] = ['editor', 'preview', 'split'];
 export const TEXT_SIZES: readonly number[] = [80, 90, 100, 110, 125, 150, 175, 200];
 export const DEFAULT_SPLIT = 51;
 export const SPLIT_LIMITS = [20, 80] as const;
+const TABS: readonly PanelTab[] = ['outline', 'cheatSheet'];
 const ORDERS: readonly ListOrder[] = ['modified', 'created', 'name'];
 
 function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {
@@ -30,6 +31,7 @@ export function parsePreferences(raw: string | null, language: string): Preferen
     viewMode: oneOf(VIEW_MODES, stored.viewMode, 'split'),
     sidebarOpen: oneOf([true, false], stored.sidebarOpen, true),
     panelOpen: oneOf([true, false], stored.panelOpen, false),
+    panelTab: oneOf(TABS, stored.panelTab, 'outline'),
     focusMode: oneOf([true, false], stored.focusMode, false),
     typewriterMode: oneOf([true, false], stored.typewriterMode, false),
     spellcheck: oneOf([true, false], stored.spellcheck, true),

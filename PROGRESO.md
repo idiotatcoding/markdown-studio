@@ -114,6 +114,17 @@
 - Los botones muestran su atajo, `Buscar en todo` empieza con los documentos recientes, y la aplicación instalada tiene accesos rápidos y recibe texto de otras.
 - [ADR 0014](docs/adr/0014-escribir-con-formato.md), con las decisiones.
 
+## Acabado y funciones para clase
+
+- Repaso de todas las pantallas en ordenador, tablet y móvil: espacios, ventanas, estados vacíos, unidades, casillas marcadas y una animación breve al abrir ventanas y menús.
+- La bienvenida es un recorrido en tres pasos, adaptado a si hay teclado o no.
+- Chuleta de Markdown en el panel lateral o, en pantallas estrechas, en una ventana. Cada ejemplo se escribe al pulsarlo.
+- Tres plantillas más, 15 en total: trabajo de clase, práctica y presentación.
+- PDF con portada, índice y números de página.
+- Modo presentación con el tema del documento.
+- Las propiedades del principio ya no se ven como un título en el editor.
+- [ADR 0015](docs/adr/0015-funciones-para-clase.md), con las decisiones.
+
 ## Pendiente
 
 - Probar Google Drive con un identificador de cliente real.

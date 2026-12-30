@@ -229,6 +229,10 @@
       content: '';
       position: absolute;
       inset: -7px -8px -5px -5px;
+      width: auto;
+      height: auto;
+      border: 0;
+      transform: none;
       background:
         linear-gradient(47deg, #0000 46%, var(--text) 46% 55%, #0000 55%),
         linear-gradient(-41deg, #0000 45%, var(--text) 45% 55%, #0000 55%);

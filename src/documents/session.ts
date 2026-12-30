@@ -16,6 +16,7 @@ import { sha256 } from '../storage/hash';
 import { startSync } from '../sync/state';
 import { customThemes, loadThemes } from '../themes/library';
 import type { DocumentId, DocumentSummary, MarkdownDocument, SaveState, Sha256 } from '../types';
+import { shortcut } from '../ui/keys';
 import { announceDocuments, onDocumentsChanged, refreshDocuments } from './changes';
 import { clearJournal, readJournals, writeJournal } from './journal';
 import { library, loadLibrary } from './library';
@@ -27,7 +28,6 @@ import {
   isFirstUse,
   saveText,
 } from './repository';
-import { WELCOME } from './welcome';
 
 const AUTOSAVE_DELAY = 700;
 /** Al escribir sin pausas, el debounce no llegaría a guardar nunca. */
@@ -182,7 +182,8 @@ let persistAsked = false;
 
 /** Con el primer texto guardado: algunos navegadores preguntan y al cargar no tendría sentido. */
 function askToPersist(): void {
-  if (persistAsked) return;
+  // En plena presentación, la pregunta del navegador la sacaría de la pantalla completa.
+  if (persistAsked || document.fullscreenElement) return;
   persistAsked = true;
   // jsdom y los contextos no seguros no tienen `storage`.
   void (navigator as { storage?: StorageManager }).storage?.persist().catch(() => false);
@@ -292,7 +293,10 @@ async function firstDocument(): Promise<MarkdownDocument | undefined> {
   const latest = await getLatestDocument();
   if (latest) return latest;
   const text = (await isFirstUse())
-    ? WELCOME[getPreferences().locale]
+    ? {
+        nombre: t().welcome.nombre,
+        contenido: t().welcome.contenido(matchMedia('(pointer: coarse)').matches ? '' : shortcut('K')),
+      }
     : { nombre: t().untitled, contenido: '' };
   await createInitialDocument(await buildDocument(text));
   return getLatestDocument();

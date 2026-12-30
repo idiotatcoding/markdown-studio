@@ -1,6 +1,9 @@
+import { welcomeEn } from '../documents/welcomeEn';
 import type { Dictionary } from './index';
 
 export const en: Dictionary = {
+  welcome: welcomeEn,
+
   appName: 'Markdown Studio',
   appSubtitle: 'Notes and documentation editor',
   skipToContent: 'Skip to content',
@@ -24,6 +27,9 @@ export const en: Dictionary = {
   deleteTheme: 'Delete theme',
   exportAndShare: 'Export and share',
   export: 'Export',
+  present: 'Present',
+  cheatSheet: 'Markdown cheat sheet',
+  short: { outline: 'Outline', cheatSheet: 'Cheat sheet', backup: 'Backup' },
 
   openMenu: 'Open menu',
   showSidebar: 'Show sidebar',
@@ -45,11 +51,14 @@ export const en: Dictionary = {
   fromTemplate: 'From a template',
   templates: {
     guide: 'Syntax guide',
-    meeting: 'Meeting notes',
-    week: 'Weekly plan',
-    project: 'Project plan',
     study: 'Study notes',
+    assignment: 'Assignment',
+    lab: 'Lab report',
+    slides: 'Slides',
     report: 'Report',
+    project: 'Project plan',
+    week: 'Weekly plan',
+    meeting: 'Meeting notes',
     resume: 'Resume',
     decision: 'Decision',
     bug: 'Bug report',
@@ -71,6 +80,7 @@ export const en: Dictionary = {
   trash: 'Trash',
   emptyTrash: 'Empty trash',
   trashEmpty: 'The trash is empty.',
+  noDocumentsYet: 'No documents yet. Create the first one with the New button.',
   noDocuments: 'No document matches the filters.',
   clearFilters: 'Clear filters',
   searchAll: 'Search everything',
@@ -203,11 +213,14 @@ export const en: Dictionary = {
   },
   slashTemplates: {
     guide: '/template-guide',
-    meeting: '/template-meeting',
-    week: '/template-week',
-    project: '/template-project',
     study: '/template-study',
+    assignment: '/template-assignment',
+    lab: '/template-lab',
+    slides: '/template-slides',
     report: '/template-report',
+    project: '/template-project',
+    week: '/template-week',
+    meeting: '/template-meeting',
     resume: '/template-resume',
     decision: '/template-decision',
     bug: '/template-bug',

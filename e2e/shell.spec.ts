@@ -209,8 +209,10 @@ test('sin scroll horizontal ni objetivos táctiles pequeños', async ({ page }) 
       const box = await control.boundingBox();
       if (!box) continue;
       const iconOnly = await control.evaluate((node) => node.textContent === '');
-      expect(box.height).toBeGreaterThanOrEqual(iconOnly ? 44 : 36);
-      expect(box.width).toBeGreaterThanOrEqual(iconOnly ? 44 : 36);
+      // Firefox mide en sesentavos de píxel: 44 puede ser 43,9999.
+      const least = (iconOnly ? 44 : 36) - 0.01;
+      expect(box.height).toBeGreaterThanOrEqual(least);
+      expect(box.width).toBeGreaterThanOrEqual(least);
       expect(box.x + box.width, `ancho ${width}`).toBeLessThanOrEqual(width);
     }
   }

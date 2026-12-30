@@ -49,3 +49,36 @@
   min-width: 0;
   accent-color: var(--accent);
 }
+
+.export-pdf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.export-cover {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 12px;
+}
+
+.export-cover label:first-child {
+  grid-column: 1 / -1;
+}
+
+.export-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.export-copy .hint {
+  flex: 1 1 180px;
+}

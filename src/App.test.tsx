@@ -82,9 +82,9 @@ describe('App', () => {
     const [settings] = screen.getAllByRole('button', { name: 'Ajustes' });
     if (!settings) throw new Error('No hay botón de ajustes');
     await userEvent.click(settings);
-    const dialog = screen.getByRole('dialog', { name: 'Ajustes' });
+    const dialog = await screen.findByRole('dialog', { name: 'Ajustes' });
     await expectAccessible(container);
-    await userEvent.selectOptions(within(dialog).getByLabelText('Idioma'), 'en');
+    await userEvent.selectOptions(await within(dialog).findByLabelText('Idioma'), 'en');
     expect(document.documentElement.lang).toBe('en');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -101,7 +101,7 @@ describe('App', () => {
       // Los demás se abren desde los ajustes.
       if (name !== 'Ajustes') await userEvent.click(screen.getByRole('button', { name }));
       expect(screen.getAllByRole('dialog')).toHaveLength(1);
-      const dialog = screen.getByRole('dialog', { name });
+      const dialog = await screen.findByRole('dialog', { name });
       await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
     }
   });

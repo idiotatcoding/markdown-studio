@@ -75,7 +75,7 @@ describe('paleta y apertura rápida', () => {
     await userEvent.keyboard('{Enter}');
     await userEvent.clear(input);
     await userEvent.type(input, 'renombrar{Enter}');
-    const dialog = screen.getByRole('dialog', { name: 'Renombrar' });
+    const dialog = await screen.findByRole('dialog', { name: 'Renombrar' });
     expect(await within(dialog).findByLabelText('Nombre')).toHaveValue('Nota');
     // Podría tener algo escrito: el atajo no la sustituye.
     expect(press('k')).toBe(false);
@@ -158,6 +158,52 @@ describe('índice y enlaces', () => {
     expect(editorView().state.sliceDoc(from, to)).toBe('[[Nota]]');
   });
 
+  it('la chuleta se queda en el panel y escribe en el cursor', async () => {
+    const { container } = render(<App />);
+    const toggle = await screen.findByRole('button', { name: 'Chuleta de Markdown' });
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    const panel = within(screen.getByRole('complementary', { name: 'Chuleta de Markdown' }));
+    const example = (name: RegExp) => panel.findByRole('button', { name });
+    await example(/Negrita/);
+    await expectAccessible(container);
+    const { length } = editorView().state.doc;
+    act(() => {
+      editorView().dispatch({ selection: { anchor: length } });
+    });
+    const text = () => editorView().state.doc.toString().slice(length);
+    const selected = () => {
+      const { from, to } = editorView().state.selection.main;
+      return editorView().state.sliceDoc(from, to);
+    };
+    await userEvent.click(await example(/Negrita/));
+    expect(text()).toBe('**texto**');
+    expect(selected()).toBe('texto');
+    // Con algo seleccionado, se lo aplica.
+    await userEvent.click(await example(/Cursiva/));
+    expect(text()).toBe('***texto***');
+    act(() => {
+      editorView().dispatch({ selection: { anchor: editorView().state.doc.length } });
+    });
+    await userEvent.click(await example(/Nota al pie/));
+    expect(text()).toBe('***texto***[^1]\n\n[^1]: Texto de la nota.\n');
+    expect(selected()).toBe('Texto de la nota.');
+    // Dentro de un bloque de código no tendría efecto.
+    await userEvent.click(await example(/Bloque de código/));
+    act(() => {
+      editorView().dispatch({ selection: { anchor: editorView().state.doc.toString().indexOf('print') } });
+    });
+    await userEvent.click(await example(/Fórmula en su línea/));
+    expect(text()).toMatch(/print\(1\)\n```\n+\$\$/);
+    // El índice ocupa el mismo sitio.
+    await userEvent.click(screen.getByRole('button', { name: 'Índice y enlaces' }));
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('complementary', { name: 'Chuleta de Markdown' })).toBeNull();
+    act(() => {
+      setPreferences({ panelOpen: false });
+    });
+  });
+
   it('un enlace de la vista previa abre el documento o propone crearlo', async () => {
     const { container } = render(<App />);
     const preview = within(screen.getByRole('region', { name: 'Vista previa' }));
@@ -166,7 +212,7 @@ describe('índice y enlaces', () => {
     expect(missing).toHaveAccessibleDescription('Este documento no existe todavía');
     expect(preview.getByRole('link', { name: 'Otra' })).not.toHaveClass('md-wikilink-missing');
     await userEvent.click(missing);
-    const dialog = within(screen.getByRole('dialog', { name: 'Crear documento' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Crear documento' }));
     const create = await dialog.findByRole('button', { name: 'Crear' });
     expect(create).toHaveFocus();
     await expectAccessible(container);
@@ -184,7 +230,7 @@ describe('índice y enlaces', () => {
     expect(screen.queryByRole('complementary')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
     await userEvent.click(screen.getByRole('button', { name: 'Índice del documento' }));
-    expect(screen.getByRole('dialog', { name: 'Índice del documento' })).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: 'Índice del documento' })).toBeVisible();
   });
 
   it('[[ propone los demás documentos y completa el enlace', async () => {

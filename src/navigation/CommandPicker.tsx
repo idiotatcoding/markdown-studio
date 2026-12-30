@@ -21,8 +21,10 @@ import { syncStatus } from '../sync/state';
 import type { DocumentSummary, Preferences, ViewMode } from '../types';
 import { followLink } from './links';
 import type { Option } from './matching';
+import { toggleCheatSheet, toggleOutline } from './panel';
 import { Picker } from './Picker';
-import { shortcut, showView, toggleView } from './shortcuts';
+import { showView, toggleView } from './shortcuts';
+import { shortcut } from '../ui/keys';
 
 interface Context {
   t: Dictionary;
@@ -87,12 +89,13 @@ function preferences({ t, n, wide, preferences: current }: Context): Option[] {
       setPreferences(patch);
     },
   });
-  const { sidebarOpen, panelOpen, formatted, focusMode, typewriterMode, locale } = current;
+  const { sidebarOpen, panelOpen, panelTab, formatted, focusMode, typewriterMode, locale } = current;
+  const outline = panelOpen && panelTab === 'outline';
   return [
     ...(wide
       ? [
           set(sidebarOpen ? t.hideSidebar : t.showSidebar, { sidebarOpen: !sidebarOpen }),
-          set(panelOpen ? n.hidePanel : n.showPanel, { panelOpen: !panelOpen }),
+          { label: outline ? n.hidePanel : n.showPanel, run: toggleOutline },
         ]
       : []),
     set(t.toolbar.formatted, { formatted: !formatted }),
@@ -105,16 +108,22 @@ function preferences({ t, n, wide, preferences: current }: Context): Option[] {
   ];
 }
 
-function library({ t, n }: Context): Option[] {
-  const create = (label: string, kind: Parameters<typeof createDocument>[0]): Option => ({
-    label: n.newFrom(label),
-    run: () => createDocument(kind, filters.get().folder ?? ''),
-  });
+const create = (
+  { n }: Context,
+  label: string,
+  kind: Parameters<typeof createDocument>[0],
+): Option => ({
+  label: n.newFrom(label),
+  run: () => createDocument(kind, filters.get().folder ?? ''),
+});
+
+function library(context: Context): Option[] {
+  const { t } = context;
   return [
     page(t.openDocument, 'documents', 'P'),
     page(t.searchAll, 'search', 'Shift+F'),
-    create(t.blank, 'blank'),
-    ...(Object.keys(t.templates) as TemplateId[]).map((id) => create(t.templates[id], id)),
+    create(context, t.blank, 'blank'),
+    page(t.fromTemplate, 'templates'),
     {
       label: t.importFiles,
       run: () => {
@@ -186,12 +195,14 @@ function commands(context: Context): Option[] {
   return [
     ...(doc ? library(context) : []),
     page(t.outline, 'headings', 'O'),
+    page(t.present, 'present'),
+    page(t.exportAndShare, 'export'),
+    { label: t.cheatSheet, run: toggleCheatSheet },
     { label: n.findInDocument, keys: shortcut('F'), run: findInDocument },
     ...(doc ? [{ label: n.saveNow, keys: shortcut('S'), run: saveNow }] : []),
     ...views(context),
     ...(doc ? current(context, doc, readOnly) : []),
     ...preferences(context),
-    page(t.exportAndShare, 'export'),
     {
       label: s.copyFormatted,
       run: () => {
@@ -221,6 +232,10 @@ function commands(context: Context): Option[] {
     page(t.diagnostics, 'diagnostics'),
     page(t.accessibility, 'accessibility'),
     page(t.about, 'about'),
+    // Al final: son muchas y, sin escribir nada, taparían lo demás.
+    ...(doc
+      ? (Object.keys(t.templates) as TemplateId[]).map((id) => create(context, t.templates[id], id))
+      : []),
   ];
 }
 

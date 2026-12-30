@@ -201,6 +201,7 @@ export const es = {
     table: { label: '/tabla', detail: 'Tabla' },
     code: { label: '/código', detail: 'Bloque de código' },
     task: { label: '/tarea', detail: 'Lista de tareas' },
+    card: { label: '/tarjeta', detail: 'Tarjeta de repaso' },
     rule: { label: '/separador', detail: 'Línea horizontal' },
     image: { label: '/imagen', detail: 'Imagen del dispositivo' },
     note: { label: '/nota', detail: 'Aviso: nota' },

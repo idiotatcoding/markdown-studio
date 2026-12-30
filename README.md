@@ -30,6 +30,7 @@ Es software libre para que lo use, lo cambie y lo comparta quien quiera.
 - **Imágenes** pegadas, soltadas o elegidas de un archivo, guardadas en el dispositivo.
 - **Compartir sin servidor**: un enlace o un código QR con el documento dentro. Cada persona que lo abre guarda su copia.
 - **Presentación** a pantalla completa de cualquier documento, con una diapositiva por apartado o por cada separador `---`.
+- **Tarjetas de repaso**: cada línea `Pregunta :: Respuesta` es una tarjeta. Las que se saben vuelven cada vez más tarde.
 - **Exportación** a `.md`, `.html` autocontenido, PDF, con portada, índice y números de página si quieres, y `.zip` con las imágenes, las etiquetas y los favoritos. También se puede copiar con formato, para pegar en un correo o en Word, y compartir.
 - **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.
 - **Sincronización opcional con Google Drive** de los documentos, sus imágenes y los temas propios.
@@ -115,6 +116,7 @@ En macOS, `Cmd` sustituye a `Ctrl`. Si el navegador se queda un atajo, como suel
 - **Plantillas**: `Apuntes`, `Trabajo de clase`, `Práctica` y `Presentación`.
 - **Presentar**: el botón está junto a `Exportar` y, en un móvil, en el menú. Se avanza con las flechas, el espacio, un clic o deslizando el dedo. `F` cambia la pantalla completa y `Esc` sale. Si el documento tiene separadores `---`, cada uno empieza una diapositiva. Si no, lo hacen los encabezados 1 y 2.
 - **Repartir un ejercicio**: `Exportar` y después `Compartir con un enlace`. El texto va comprimido detrás de `#`, que el navegador no envía al servidor. Caben unas 2.200 palabras antes de llegar a los 8.000 caracteres, donde la ventana avisa de que algunas aplicaciones cortan el enlace, y unas 250 para que haya código QR. Las imágenes no van dentro.
+- **Repasar con tarjetas**: con `Pregunta :: Respuesta` en una línea, la vista previa ofrece `Repasar`. También está en la paleta de comandos. `Espacio` enseña la respuesta, `2` es «La sabía» y `1`, «No la sabía». El progreso se guarda en el dispositivo y va en el backup, pero no en Google Drive.
 - **Portada del PDF**: se rellena con las propiedades del documento, y se puede corregir al exportar. Valen en español o en inglés: `titulo`, `subtitulo`, `autor`, `asignatura`, `curso`, `centro` y `fecha`.
 - **Números de página**: los escriben Chrome y Edge, también en el índice. En Firefox y Safari el índice sale con enlaces y sin números.
 
@@ -122,7 +124,7 @@ En macOS, `Cmd` sustituye a `Ctrl`. Si el navegador se queda un atajo, como suel
 
 Los documentos, las imágenes y los temas propios se guardan en IndexedDB, y las preferencias en `localStorage`, en el navegador donde escribes. Si borras los datos del sitio, se pierden: haz backups o activa la sincronización.
 
-- **El backup** incluye documentos, imágenes, temas propios, ajustes y registro de borrados. El historial de versiones y la contraseña son opcionales. Con contraseña va cifrado, y sin ella no se puede abrir: la aplicación no la guarda. Al importarlo no se sobrescribe ni se elimina nada.
+- **El backup** incluye documentos, imágenes, temas propios, el progreso de las tarjetas, ajustes y registro de borrados. El historial de versiones y la contraseña son opcionales. Con contraseña va cifrado, y sin ella no se puede abrir: la aplicación no la guarda. Al importarlo no se sobrescribe ni se elimina nada.
 - **Safari borra lo que guarda una página** tras [siete días de uso sin abrirla](https://webkit.org/?p=10218). La aplicación avisa una vez. Protegen de ello un backup, la sincronización o añadirla a la pantalla de inicio, donde empieza vacía: hay que importar en ella un backup.
 - **Borrar un documento de la papelera** es definitivo. Queda una marca sin nombre ni contenido, que evita que otro dispositivo o un backup antiguo lo devuelva sin avisar.
 - **La aplicación no envía datos a nadie**, salvo a tu Google Drive si lo activas. Si un documento contiene imágenes de internet, el navegador las pide a su servidor al mostrarlas. El corrector es el del navegador: si en Chrome has activado la revisión mejorada, Chrome envía a Google el texto que revisa.
@@ -189,6 +191,7 @@ src/
   themes/       temas de documento
   export/       .md, .html y PDF, con su portada y su índice
   present/      modo presentación
+  review/       tarjetas de repaso y su calendario
   share/        enlace con el documento dentro y su código QR
   backup/       backup y recordatorio
   pwa/          actualización y "Abrir con"

@@ -5,8 +5,10 @@ import { useEditor } from '../editor/activeEditor';
 import { setTask } from '../editor/tasks';
 import { useI18n } from '../i18n';
 import { useNavigationI18n } from '../i18n/navigation';
+import { useReviewI18n } from '../i18n/review';
 import { createResolver, followLink } from '../navigation/links';
 import { WIKI_PREFIX } from '../renderer/wikiLinks';
+import { openDialog } from '../state/dialog';
 import { usePreferences } from '../state/preferences';
 import '../themes/install';
 import { useDocumentTheme, useVariables } from '../themes/useDocumentTheme';
@@ -76,6 +78,7 @@ interface Props {
 export default function Preview({ active, split }: Props) {
   const t = useI18n();
   const n = useNavigationI18n();
+  const r = useReviewI18n();
   const root = useRef<HTMLDivElement>(null);
   const rendered = useRenderedBlocks(active);
   const source = useRef('');
@@ -172,9 +175,25 @@ export default function Preview({ active, split }: Props) {
   }, [split, view, rendered, theme.design]);
 
   const empty = rendered?.blocks.length === 0;
+  const cards = rendered?.all.reduce((sum, { questions }) => sum + (questions?.length ?? 0), 0) ?? 0;
   return (
     <>
       {empty && <p className="preview-empty">{t.previewEmpty}</p>}
+      {cards > 0 && (
+        <div className="review-bar">
+          <span>{r.cards(cards)}</span>
+          <button
+            type="button"
+            className="button button-primary"
+            aria-haspopup="dialog"
+            onClick={() => {
+              openDialog({ name: 'review' });
+            }}
+          >
+            {r.review}
+          </button>
+        </div>
+      )}
       <div
         ref={root}
         className="md-content"

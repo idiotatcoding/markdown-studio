@@ -11,6 +11,7 @@ import { findFrontmatter } from '../frontmatter/block';
 import { showProperties } from '../frontmatter/properties';
 import { type Dictionary, setLocale, useI18n } from '../i18n';
 import { type NavigationDictionary, useNavigationI18n } from '../i18n/navigation';
+import { type ReviewDictionary, useReviewI18n } from '../i18n/review';
 import { type ShareDictionary, useShareI18n } from '../i18n/share';
 import { type StudioDictionary, useStudioI18n } from '../i18n/studio';
 import { useVaultI18n, type VaultDictionary } from '../i18n/vault';
@@ -34,6 +35,7 @@ interface Context {
   v: VaultDictionary;
   s: StudioDictionary;
   link: ShareDictionary;
+  cards: ReviewDictionary;
   preferences: Preferences;
   /** null si el navegador no permite guardar. */
   doc: DocumentSummary | null;
@@ -194,11 +196,12 @@ function current({ t, n, v }: Context, doc: DocumentSummary, readOnly: boolean):
 }
 
 function commands(context: Context): Option[] {
-  const { t, n, v, s, link, doc, readOnly, drive } = context;
+  const { t, n, v, s, link, cards, doc, readOnly, drive } = context;
   return [
     ...(doc ? library(context) : []),
     page(t.outline, 'headings', 'O'),
     page(t.present, 'present'),
+    page(cards.reviewCards, 'review'),
     page(t.exportAndShare, 'export'),
     page(link.linkTitle, 'link'),
     { label: t.cheatSheet, run: toggleCheatSheet },
@@ -252,6 +255,7 @@ export default function CommandPicker() {
     v: useVaultI18n(),
     s: useStudioI18n(),
     link: useShareI18n(),
+    cards: useReviewI18n(),
     preferences: usePreferences(),
     doc: session.use().doc,
     readOnly: useReadOnly(),

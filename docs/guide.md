@@ -39,6 +39,23 @@ Paste images or drag them into the text.
 - **Search everything** finds a word in any of your documents.
 - If you make a mistake, the document **History** keeps earlier versions, and what you delete goes to the **Trash** first.
 
+## Reviewing with flashcards
+
+In your notes, write a question and its answer on the same line, separated by a double colon between spaces:
+
+```text
+Capital of France? :: Paris
+```
+
+The preview shows them as cards. Press **Review** and the app asks you one at a time:
+
+1. Think of the answer and press **Show the answer**.
+2. Say **I knew it** or **I did not know it**. The ones you did not know come back until you do.
+
+The ones you know come back later each time: the next day, after 3 days, after 7... Reviewing a little every day works better than doing it all the night before.
+
+Your progress stays on this device. A backup takes it to another one; Google Drive does not.
+
 ## Handing in an assignment
 
 1. Create the document with the **Assignment** template.

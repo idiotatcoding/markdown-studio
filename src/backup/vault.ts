@@ -1,6 +1,6 @@
 import { announceBackup, announceDocuments } from '../documents/changes';
 import { cleanFolder, cleanName, cleanTags, namesIn, normalizeText, uniqueName } from '../documents/model';
-import { getAllDocuments } from '../documents/repository';
+import { cardsKey, getAllDocuments } from '../documents/repository';
 import { flush } from '../documents/session';
 import { setLocale } from '../i18n';
 import { getPreferences, setPreferences } from '../state/preferences';
@@ -17,7 +17,7 @@ import { sha256 } from '../storage/hash';
 import { driveSettings, SETTINGS_KEY } from '../sync/state';
 import { COLOR_FIELDS, FONT_FIELDS, SIZE_FIELDS } from '../themes/format';
 import { announceThemes, PRESET_NAMES } from '../themes/library';
-import type { DocumentTheme, MarkdownDocument, PendingChange, StoredAsset, Timestamp } from '../types';
+import type { DeckProgress, DocumentTheme, MarkdownDocument, PendingChange, StoredAsset, Timestamp } from '../types';
 import { downloadBlob } from '../ui/download';
 import { driveBackup, type ParsedBackup, serializeBackup } from './format';
 import { parseReminder, setReminder } from './reminder';
@@ -28,23 +28,28 @@ const OPTIONS = 'backup-options';
 /** Todos los documentos, también los de la papelera. */
 export async function createBackup({ history = false } = {}): Promise<{ file: Blob; at: Timestamp }> {
   await flush();
-  const { at, reminder, drive, ...stored } = await read(async (tx) => {
+  const { at, reminder, drive, decks, ...stored } = await read(async (tx) => {
     const at = Date.now();
-    const [documents, tombstones, assets, themes, reminder, drive, snapshots] = await Promise.all([
+    const [documents, tombstones, assets, themes, reminder, drive, decks, snapshots] = await Promise.all([
       tx.objectStore('docs').getAll(),
       tx.objectStore('tombstones').getAll(),
       tx.objectStore('assets').getAll(),
       tx.objectStore('themes').getAll(),
       tx.objectStore('meta').get('backup-reminder'),
       tx.objectStore('meta').get(SETTINGS_KEY),
+      tx.objectStore('meta').getAll(IDBKeyRange.bound(cardsKey(''), cardsKey('\uffff'))),
       history ? tx.objectStore('snapshots').getAll() : undefined,
     ]);
     const stored = { documents, tombstones, assets, themes, ...(snapshots && { snapshots }) };
-    return { at, reminder, drive, ...stored };
+    return { at, reminder, drive, decks, ...stored };
   });
   const file = await serializeBackup({
     ...stored,
     assets: stored.assets.map(fromStored),
+    cards: decks.map(({ key, value }) => ({
+      docId: key.slice(cardsKey('').length),
+      progress: value as DeckProgress,
+    })),
     settings: {
       preferences: getPreferences(),
       reminder: parseReminder(reminder?.value),
@@ -280,6 +285,18 @@ async function importAll(
     const free = docId === snapshot.docId && (await snapshots.getKey(snapshot.id)) === undefined;
     await snapshots.add({ ...snapshot, docId, id: free ? snapshot.id : crypto.randomUUID() });
     report.snapshots++;
+  }
+
+  const meta = tx.objectStore('meta');
+  for (const { docId, progress } of backup.cards) {
+    const owner = owners.get(docId);
+    if (!owner) continue;
+    const merged = { ...((await meta.get(cardsKey(owner)))?.value as DeckProgress | undefined) };
+    // De cada tarjeta vale el último repaso, sea el de aquí o el del backup.
+    for (const [key, card] of Object.entries(progress)) {
+      if (card.last > (merged[key]?.last ?? -1)) merged[key] = card;
+    }
+    await meta.put({ key: cardsKey(owner), value: merged });
   }
   return { report, changed };
 }

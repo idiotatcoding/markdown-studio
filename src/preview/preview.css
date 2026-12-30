@@ -86,3 +86,17 @@
     opacity: 1;
   }
 }
+
+/* Encima del documento, con la letra de la aplicación: no forma parte de él. */
+.review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 32px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}

@@ -201,6 +201,7 @@ export const en: Dictionary = {
     table: { label: '/table', detail: 'Table' },
     code: { label: '/code', detail: 'Code block' },
     task: { label: '/task', detail: 'Task list' },
+    card: { label: '/flashcard', detail: 'Flashcard' },
     rule: { label: '/divider', detail: 'Horizontal line' },
     image: { label: '/image', detail: 'Image from this device' },
     note: { label: '/note', detail: 'Callout: note' },

@@ -143,6 +143,7 @@ function sections(c: ClassroomDictionary, locale: Locale): { title: string; chea
         block('| A | B |\n| - | - |\n| 1 | 2 |', name.table, tableText(locale)),
         block('```python\nprint(1)\n```', name.codeBlock),
         block(`> [!NOTE]\n> ${s.callout}`, name.callout),
+        block(`${s.question} :: ${s.answer}`, name.card),
         block('$$\nx = \\frac{a}{b}\n$$', name.formulaBlock),
         block(
           `\`\`\`mermaid\nflowchart LR\n  A[${s.start}] --> B[${s.end}]\n\`\`\``,

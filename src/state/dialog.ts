@@ -19,6 +19,7 @@ export type PageDialog =
   | 'backlinks'
   | 'cheatSheet'
   | 'present'
+  | 'review'
   | 'link';
 export type DocumentDialog =
   | 'rename'

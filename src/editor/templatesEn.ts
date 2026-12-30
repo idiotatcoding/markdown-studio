@@ -229,7 +229,7 @@ Explain the topic as if you were telling someone else about it.
 
 ## Review questions
 
-1. A question this topic answers.
+A question this topic answers? :: Its answer
 
 ## Summary
 

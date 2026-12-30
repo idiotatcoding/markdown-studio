@@ -39,6 +39,23 @@ Las imágenes se pegan o se arrastran al texto.
 - **Buscar en todo** encuentra una palabra en cualquiera de tus documentos.
 - Si te equivocas, el **Historial** del documento guarda versiones anteriores, y lo que borras pasa antes por la **Papelera**.
 
+## Repasar con tarjetas
+
+Escribe en tus apuntes una pregunta y su respuesta en la misma línea, separadas por dos veces dos puntos entre espacios:
+
+```text
+¿Capital de Francia? :: París
+```
+
+En la vista previa se ven como tarjetas. Pulsa **Repasar** y la aplicación te las pregunta de una en una:
+
+1. Piensa la respuesta y pulsa **Ver la respuesta**.
+2. Di si **La sabía** o **No la sabía**. Las que no sabías salen otra vez hasta que las sepas.
+
+Las que sabes vuelven cada vez más tarde: al día siguiente, a los 3 días, a los 7... Repasar un poco cada día funciona mejor que hacerlo todo la víspera.
+
+Tu progreso se queda en este dispositivo. El backup lo lleva a otro; Google Drive, no.
+
 ## Entregar un trabajo
 
 1. Crea el documento con la plantilla **Trabajo de clase**.

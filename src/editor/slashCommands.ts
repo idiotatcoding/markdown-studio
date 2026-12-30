@@ -78,6 +78,7 @@ function commands(locale: Locale): Completion[] {
     block(slash.table, tableText(locale)),
     block(slash.code, '```\u0000\n\n```'),
     block(slash.task, '- [ ] \u0000'),
+    block(slash.card, '\u0000 :: '),
     block(slash.rule, '---'),
     image,
     block(slash.note, callout('NOTE')),

@@ -1,0 +1,73 @@
+import { usePreferences } from '../state/preferences';
+import type { Locale } from '../types';
+
+/** Textos de las tarjetas de repaso, que se descargan con la vista previa. */
+const es = {
+  review: 'Repasar',
+  reviewCards: 'Repasar las tarjetas',
+  cards: (n: number) => (n === 1 ? '1 tarjeta de repaso' : `${n} tarjetas de repaso`),
+  preparing: 'Preparando las tarjetas',
+  failed: 'No se han podido preparar las tarjetas. Tu documento no ha cambiado.',
+  notSaved: 'No se puede guardar tu progreso en este dispositivo. Puedes seguir repasando.',
+  none: 'Este documento no tiene tarjetas. Escribe una en su propia línea, con dos veces dos puntos entre espacios:',
+  example: '¿Capital de Francia? :: París',
+  question: 'Pregunta',
+  answer: 'Respuesta',
+  left: (n: number) => (n === 1 ? 'Queda 1' : `Quedan ${n}`),
+  show: 'Ver la respuesta',
+  unknown: 'No la sabía',
+  known: 'La sabía',
+  again: 'sale otra vez hoy',
+  returns: (days: number) => (days <= 1 ? 'vuelve mañana' : `vuelve en ${days} días`),
+  finish: 'Terminar',
+  close: 'Cerrar',
+  done: 'Repaso terminado',
+  result: (known: number, total: number) =>
+    total === 1
+      ? known === 1
+        ? 'Has sabido la tarjeta a la primera.'
+        : 'No has sabido la tarjeta a la primera.'
+      : `Has sabido ${known} de ${total} a la primera.`,
+  nothingToday: 'Hoy no toca ninguna',
+  next: (days: number) =>
+    days <= 1 ? 'Mañana hay tarjetas que repasar.' : `Las próximas tocan en ${days} días.`,
+  reviewAll: 'Repasarlas todas',
+};
+
+export type ReviewDictionary = typeof es;
+
+const en: ReviewDictionary = {
+  review: 'Review',
+  reviewCards: 'Review the flashcards',
+  cards: (n) => (n === 1 ? '1 flashcard' : `${n} flashcards`),
+  preparing: 'Preparing the flashcards',
+  failed: 'The flashcards could not be prepared. Your document has not changed.',
+  notSaved: 'Your progress cannot be saved on this device. You can keep reviewing.',
+  none: 'This document has no flashcards. Write one on its own line, with a double colon between spaces:',
+  example: 'Capital of France? :: Paris',
+  question: 'Question',
+  answer: 'Answer',
+  left: (n) => `${n} left`,
+  show: 'Show the answer',
+  unknown: 'I did not know it',
+  known: 'I knew it',
+  again: 'comes back today',
+  returns: (days) => (days <= 1 ? 'comes back tomorrow' : `comes back in ${days} days`),
+  finish: 'Finish',
+  close: 'Close',
+  done: 'Review finished',
+  result: (known, total) =>
+    total === 1
+      ? known === 1
+        ? 'You knew the card the first time.'
+        : 'You did not know the card the first time.'
+      : `You knew ${known} of ${total} the first time.`,
+  nothingToday: 'Nothing to review today',
+  next: (days) =>
+    days <= 1 ? 'There are cards to review tomorrow.' : `The next ones are due in ${days} days.`,
+  reviewAll: 'Review them all',
+};
+
+export const reviewDictionaries: Record<Locale, ReviewDictionary> = { es, en };
+
+export const useReviewI18n = (): ReviewDictionary => reviewDictionaries[usePreferences().locale];

@@ -189,11 +189,15 @@ export const syncedVersions = ({ baseRevision, baseHash, uploading }: MarkdownDo
   ...(uploading ? [uploading] : []),
 ];
 
-/** Elimina el documento y sus versiones. La lápida la crea quien llama, en la misma transacción. */
+/** Donde se guarda lo que se sabe de las tarjetas de un documento. */
+export const cardsKey = (id: DocumentId): string => `cards:${id}`;
+
+/** Elimina el documento y lo que depende de él. La lápida la crea quien llama, en la misma transacción. */
 export async function removeDocument(tx: WriteTx, id: DocumentId): Promise<void> {
   await tx.objectStore('docs').delete(id);
   const snapshots = tx.objectStore('snapshots');
   for (const key of await snapshots.index('docId').getAllKeys(id)) await snapshots.delete(key);
+  await tx.objectStore('meta').delete(cardsKey(id));
   await clearPending(tx, `doc:${id}`);
 }
 
@@ -237,6 +241,10 @@ export async function moveToNewId(
   for (const snapshot of await snapshots.index('docId').getAll(doc.id)) {
     await snapshots.put({ ...snapshot, docId: newId });
   }
+  const meta = tx.objectStore('meta');
+  const cards = await meta.get(cardsKey(doc.id));
+  if (cards) await meta.put({ ...cards, key: cardsKey(newId) });
+  await meta.delete(cardsKey(doc.id));
   await clearPending(tx, `doc:${doc.id}`);
   await markPending(tx, `doc:${newId}`);
   return next;

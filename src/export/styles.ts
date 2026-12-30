@@ -26,7 +26,7 @@ const PRINTED = `
   .md-content pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
   .md-table, .md-math-display { overflow: visible; }
   .md-content :is(h1, h2, h3, h4, h5, h6), .md-callout-title { break-after: avoid; break-inside: avoid; }
-  .md-content :is(tr, img, blockquote, figure), .md-code, .md-callout, .md-diagram, .md-math-display { break-inside: avoid; }
+  .md-content :is(tr, img, blockquote, figure), .md-card, .md-code, .md-callout, .md-diagram, .md-math-display { break-inside: avoid; }
   .md-content thead { display: table-header-group; }
   .md-content p { orphans: 3; widows: 3; }`;
 

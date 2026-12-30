@@ -1,5 +1,9 @@
 # Historial de versiones
 
+## Sin publicar
+
+- **Repasar**: las líneas `Pregunta :: Respuesta` de un documento son tarjetas. La aplicación las pregunta de una en una, repite las que no se saben y recuerda cuándo toca volver a cada una.
+
 ## 1.0.0
 
 Primera versión numerada como completa.

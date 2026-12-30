@@ -4,6 +4,8 @@ import { sha256 } from '../storage/hash';
 import {
   type Asset,
   type BackupReminderSettings,
+  type CardProgress,
+  type DeckProgress,
   type DocumentTheme,
   type MarkdownDocument,
   type DriveSettings,
@@ -36,6 +38,11 @@ interface Settings {
   drive: DriveBackup | null;
 }
 
+interface Deck {
+  docId: string;
+  progress: DeckProgress;
+}
+
 interface Payload {
   documents: MarkdownDocument[];
   tombstones: Tombstone[];
@@ -44,6 +51,8 @@ interface Payload {
   /** Historial, si se ha pedido. El texto también va aparte. */
   snapshots?: Omit<Snapshot, 'contenido'>[];
   themes: DocumentTheme[];
+  /** Lo que se sabe de las tarjetas de cada documento. Los backups anteriores no lo llevan. */
+  cards?: Deck[];
   settings: Settings;
 }
 
@@ -246,6 +255,20 @@ function parseStoredTheme(raw: unknown): DocumentTheme | null {
   return 'error' in fields ? null : { ...fields, id: raw.id };
 }
 
+const isProgress = (raw: unknown): raw is CardProgress =>
+  isObject(raw) && Number.isInteger(raw.step) && Number(raw.step) >= 0 && isTime(raw.due) && isTime(raw.last);
+
+function parseDeck(raw: unknown): Deck | null {
+  if (!isObject(raw) || !isId(raw.docId) || !isObject(raw.progress)) return null;
+  const progress: DeckProgress = {};
+  for (const [key, card] of Object.entries(raw.progress)) {
+    if (!isHash(key) || !isProgress(card)) continue;
+    const { step, due, last } = card;
+    progress[key] = { step, due, last };
+  }
+  return { docId: raw.docId, progress };
+}
+
 export function driveBackup(raw: unknown): DriveBackup | null {
   const { clientId, folderName, autoSync } = parseSettings(raw);
   return clientId ? { clientId, folderName, autoSync } : null;
@@ -260,6 +283,7 @@ export interface ParsedBackup {
   assets: Asset[];
   snapshots: Snapshot[];
   themes: DocumentTheme[];
+  cards: Deck[];
   settings: Settings | null;
   /** Elementos que faltan o no son válidos. */
   unreadable: number;
@@ -304,7 +328,8 @@ export async function parseBackup(file: Blob): Promise<ParsedBackup | BackupErro
   const { assets, snapshots } = await readContents(payload, contents);
   const tombstones = list(payload.tombstones).map(parseTombstone);
   const themes = list(payload.themes).map(parseStoredTheme);
-  const all = [...documents, ...assets, ...snapshots, ...tombstones, ...themes];
+  const cards = list(payload.cards).map(parseDeck);
+  const all = [...documents, ...assets, ...snapshots, ...tombstones, ...themes, ...cards];
   return {
     createdAt: typeof head.createdAt === 'string' ? head.createdAt : '',
     intact:
@@ -316,6 +341,7 @@ export async function parseBackup(file: Blob): Promise<ParsedBackup | BackupErro
     snapshots: snapshots.filter((entry) => entry !== null),
     tombstones: tombstones.filter((entry) => entry !== null),
     themes: themes.filter((entry) => entry !== null),
+    cards: cards.filter((entry) => entry !== null),
     settings: isObject(payload.settings)
       ? {
           preferences: parsePreferences(

@@ -2,6 +2,7 @@ import createMarkdownIt, { type StateCore, type Token } from 'markdown-it';
 import footnote from 'markdown-it-footnote';
 import type { CalloutKind, Heading, RenderedBlock, RenderLabels, WikiLink } from '../types';
 import { findFrontmatter } from '../frontmatter/block';
+import { cards, questionsIn } from './cards';
 import { math } from './math';
 import { wikiLinks, type WikiToken } from './wikiLinks';
 
@@ -9,7 +10,7 @@ interface RenderEnv {
   labels: RenderLabels;
 }
 
-const md = createMarkdownIt({ html: true, linkify: true }).use(footnote).use(math).use(wikiLinks);
+const md = createMarkdownIt({ html: true, linkify: true }).use(footnote).use(math).use(wikiLinks).use(cards);
 const { escapeHtml } = md.utils;
 
 // GFM enlaza `www.` y direcciones completas, pero no `README.md` ni otros nombres con punto.
@@ -221,7 +222,12 @@ export function renderMarkdown(markdown: string, labels: RenderLabels): Rendered
     start = index + 1;
     const line = group[0]?.map?.[0] ?? 0;
     setLines(group, line);
-    blocks.push({ unsafeHtml: md.renderer.render(group, md.options, context), line });
+    const questions = questionsIn(group);
+    blocks.push({
+      unsafeHtml: md.renderer.render(group, md.options, context),
+      line,
+      ...(questions.length > 0 && { questions }),
+    });
   });
   return blocks;
 }

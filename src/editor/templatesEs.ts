@@ -229,7 +229,7 @@ Explica el tema como si se lo contaras a otra persona.
 
 ## Preguntas de repaso
 
-1. Una pregunta que responda este tema.
+¿Una pregunta que responda este tema? :: Su respuesta
 
 ## Resumen
 

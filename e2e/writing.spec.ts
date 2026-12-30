@@ -54,6 +54,7 @@ test('se escribe viendo el formato, y las marcas salen donde está el cursor', a
   await expect(line(page, 'Compra').first()).toHaveText('# Compra');
   await page.keyboard.press('End');
   await page.keyboard.type(' semanal');
+  await closeSafariNotice(page);
   await line(page, 'fin').click();
   await expect(line(page, 'Compra').first()).toHaveText('Compra semanal');
 
@@ -187,63 +188,3 @@ test('en un móvil, la barra de formato queda debajo del texto y encima del tecl
     .toBe(visible);
   await expect(page.locator('.status-bar')).toBeHidden();
 });
-
-for (const variant of ['igual', 'sin axe', 'sin escribir', 'con espera', 'sin formato', 'por partes', 'tap'] as const) {
-  test(`diagnóstico: ${variant}`, async ({ page }) => {
-    const limit = async (name: string, action: () => Promise<unknown>) => {
-      const start = Date.now();
-      let timer: NodeJS.Timeout | undefined;
-      const slow = new Promise((resolve) => {
-        timer = setTimeout(() => {
-          resolve('COLGADO');
-        }, 6000);
-      });
-      const result = await Promise.race([
-        action().then((value) => value ?? 'ok', (error: unknown) => String(error).slice(0, 300)),
-        slow,
-      ]);
-      clearTimeout(timer);
-      console.log('PASO', variant, '|', name, Date.now() - start, JSON.stringify(result));
-    };
-    await write(
-      page,
-      '# Compra\n\nComprar **pan** y [leche](https://example.com)\n\n- [ ] ir a la tienda\n\n> [!NOTE]\n> cierra a las 8\n\nfin',
-    );
-    if (variant !== 'sin formato') await formatButton(page).click();
-    if (variant === 'igual') await expectAccessible(page);
-    await line(page, 'Compra').first().click();
-    await page.keyboard.press('End');
-    if (variant !== 'sin escribir') await page.keyboard.type(' semanal');
-    if (variant === 'con espera') await page.waitForTimeout(800);
-    const state = () =>
-      page.evaluate(() => {
-        const last = [...document.querySelectorAll('.cm-line')].find((l) => l.textContent === 'fin');
-        const box = last?.getBoundingClientRect();
-        const at = box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-        return [
-          box?.top,
-          innerHeight,
-          visualViewport?.height,
-          scrollY,
-          at?.className,
-          document.activeElement?.className,
-          document.querySelector('.notices')?.textContent,
-          getSelection()?.toString(),
-        ];
-      });
-    await limit('estado', state);
-    if (variant === 'por partes') {
-      const box = await line(page, 'fin').boundingBox();
-      const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
-      await limit('mover', () => page.mouse.move(x, y));
-      await limit('estado', state);
-      await limit('pulsar', () => page.mouse.down());
-      await limit('estado', state);
-      await limit('soltar', () => page.mouse.up());
-    } else if (variant === 'tap') await limit('tap', () => line(page, 'fin').tap({ timeout: 5000 }));
-    else await limit('clic', () => line(page, 'fin').click({ timeout: 5000 }));
-    await limit('estado', state);
-    await limit('tecla', () => page.keyboard.press('ArrowUp'));
-    await limit('estado', state);
-  });
-}

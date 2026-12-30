@@ -7,7 +7,7 @@ import { openDocument } from '../documents/session';
 import { useI18n } from '../i18n';
 import { useShareI18n } from '../i18n/share';
 import { computeStats } from '../state/stats';
-import { closeDialog } from '../state/dialog';
+import { closeDialog, dialog } from '../state/dialog';
 import type { DocumentId } from '../types';
 import { rememberCopy } from './copies';
 import type { SharedDocument } from './link';
@@ -21,10 +21,15 @@ export default function ReceivedDialog({ shared, copy }: { shared: SharedDocumen
   if (!shared) return <p>{s.broken}</p>;
 
   const mine = docs.find((doc) => doc.id === copy && !doc.enPapelera);
-  const open = async (id: DocumentId) => {
+  const open = async (id: DocumentId, request = dialog.get()) => {
     clearFilters();
     if (!(await openDocument(id))) {
       setState('failed');
+      return;
+    }
+    // Mientras se abría ha llegado otro enlace: la ventana ya es la suya.
+    if (dialog.get() !== request) {
+      setState('ready');
       return;
     }
     closeDialog();
@@ -32,12 +37,13 @@ export default function ReceivedDialog({ shared, copy }: { shared: SharedDocumen
     setTimeout(() => document.getElementById('main')?.focus());
   };
   const save = async () => {
+    const request = dialog.get();
     setState('saving');
     try {
       const [doc] = await addWithUniqueNames([await buildDocument(shared)]);
       if (!doc) return;
       await rememberCopy(shared, doc.id);
-      await open(doc.id);
+      await open(doc.id, request);
     } catch {
       setState('failed');
     }

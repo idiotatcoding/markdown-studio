@@ -30,6 +30,8 @@ export interface ExportJob {
 export interface ExportedContent {
   /** Saneado: se puede insertar en la página o escribir en un archivo. */
   main: HTMLElement;
+  /** Las preguntas de las tarjetas, en el mismo orden que en `main`. */
+  questions: string[];
   remoteImages: number;
   missingImages: number;
 }
@@ -217,5 +219,6 @@ export async function buildContent(job: ExportJob): Promise<ExportedContent> {
     }
     main.append(await abortable(prepare(unsafeHtml, job, t), signal));
   }
-  return { main, ...(await addImages(main, job, t)) };
+  const questions = blocks.flatMap((block) => block.questions ?? []);
+  return { main, questions, ...(await addImages(main, job, t)) };
 }

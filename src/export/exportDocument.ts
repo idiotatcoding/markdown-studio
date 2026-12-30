@@ -25,7 +25,7 @@ type Options = Omit<ExportJob, 'target'> & {
   pdf: PdfOptions;
 };
 
-type Images = Omit<ExportedContent, 'main'>;
+type Images = Omit<ExportedContent, 'main' | 'questions'>;
 
 /** El archivo, sin descargarlo, y lo que no ha podido ir dentro. */
 export async function createFile({

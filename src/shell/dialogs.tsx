@@ -7,6 +7,7 @@ import { lazyComponent } from '../ui/lazy';
 import './dialogs.css';
 
 const Presentation = lazyComponent(() => import('../present/Presentation'));
+const Review = lazyComponent(() => import('../review/Review'));
 const ConflictDialog = lazyComponent(() => import('../sync/ConflictDialog'));
 const DocumentForms = lazyComponent(() => import('../documents/DocumentForms'));
 const HistoryDialog = lazyComponent(() => import('../documents/HistoryDialog'));
@@ -58,9 +59,10 @@ export default function AppDialog({ request }: { request: DialogRequest }) {
   const t = useI18n();
   const { linkTitle, receivedTitle } = useShareI18n();
   const { name } = request;
-  // Ocupa toda la pantalla: no lleva el marco de las ventanas.
+  // Ocupan toda la pantalla: no llevan el marco de las ventanas.
   if (name === 'present') return <Presentation />;
-  const titles: Record<DialogRequest['name'], string> = {
+  if (name === 'review') return <Review />;
+  const titles: Record<Exclude<DialogRequest['name'], 'present' | 'review'>, string> = {
     settings: t.settings,
     accessibility: t.accessibility,
     about: t.about,
@@ -75,7 +77,6 @@ export default function AppDialog({ request }: { request: DialogRequest }) {
     templates: t.fromTemplate,
     backlinks: t.backlinks,
     cheatSheet: t.cheatSheet,
-    present: t.present,
     createLinked: t.createDocument,
     rename: t.rename,
     move: t.move,

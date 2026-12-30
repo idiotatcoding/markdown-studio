@@ -20,6 +20,7 @@ import { useDocumentTheme } from '../themes/useDocumentTheme';
 import { themeStyle } from '../themes/variables';
 import { IconButton } from '../ui/IconButton';
 import { ICON } from '../ui/icon';
+import { useModal } from '../ui/useModal';
 import './present.css';
 import { signTitle, type Slide, splitSlides } from './slides';
 
@@ -144,17 +145,7 @@ export default function Presentation() {
   const toggleFullscreen = useFullscreen(() => stage.current, closeDialog);
   useAwake();
 
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    const opener = document.activeElement;
-    element?.showModal();
-    stage.current?.focus();
-    return () => {
-      element?.close();
-      const lost = document.activeElement === document.body;
-      if (lost && opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
-  }, []);
+  useModal(dialog, stage);
 
   // Con el texto y el tema de cuando se abre: mientras tanto no se puede escribir.
   useEffect(() => {

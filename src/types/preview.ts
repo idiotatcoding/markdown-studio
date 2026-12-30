@@ -39,6 +39,8 @@ export interface RenderedBlock {
   unsafeHtml: string;
   /** Línea del bloque en el documento, desde 0. Los `data-line` interiores son relativos a ella. */
   line: number;
+  /** Las de sus tarjetas de repaso, sin formato, si las tiene. */
+  questions?: string[];
 }
 
 export type RenderResponse =

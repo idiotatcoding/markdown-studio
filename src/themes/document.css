@@ -167,6 +167,37 @@
   color: var(--text-muted);
 }
 
+/* Tarjetas de repaso */
+.md-cards {
+  display: grid;
+  gap: 10px;
+}
+
+.md-content li:has(> .md-cards) {
+  list-style: none;
+}
+
+.md-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: start;
+}
+
+.md-card :is(dt, dd) {
+  margin: 0;
+  padding: 8px 14px;
+}
+
+.md-card dt {
+  font-weight: 700;
+}
+
+.md-card dd {
+  border-top: 1px dashed var(--border);
+  background: var(--surface-subtle);
+}
+
 /* Tablas */
 .md-table {
   margin: 0 0 16px;

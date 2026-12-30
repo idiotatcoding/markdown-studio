@@ -71,6 +71,18 @@ export interface Preferences {
   closedFolders: readonly string[];
 }
 
+/** Lo que se sabe de una tarjeta de repaso. */
+export interface CardProgress {
+  /** Veces seguidas que se ha sabido, cada una en su día. */
+  step: number;
+  /** Desde cuándo vuelve a tocar. */
+  due: Timestamp;
+  last: Timestamp;
+}
+
+/** Por la suma SHA-256 de cada pregunta: la respuesta se puede corregir sin empezar de nuevo. */
+export type DeckProgress = Record<string, CardProgress>;
+
 interface MetaRecord {
   key: string;
   value: unknown;

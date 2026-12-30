@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from 'vitest';
 import { en } from '../i18n/en';
 import { es } from '../i18n/es';
+import { reviewDictionaries } from '../i18n/review';
 import { shareDictionaries } from '../i18n/share';
 import { classroomDictionaries } from '../i18n/classroom';
 import spanish from '../../docs/guia.md?raw';
@@ -26,9 +27,9 @@ it('se abre como un documento y no se repite', async () => {
 });
 
 it('nombra las cosas como la aplicación', () => {
-  for (const [text, t, share, classroom] of [
-    [spanish, es, shareDictionaries.es, classroomDictionaries.es],
-    [english, en, shareDictionaries.en, classroomDictionaries.en],
+  for (const [text, t, share, classroom, review] of [
+    [spanish, es, shareDictionaries.es, classroomDictionaries.es, reviewDictionaries.es],
+    [english, en, shareDictionaries.en, classroomDictionaries.en, reviewDictionaries.en],
   ] as const) {
     for (const label of [
       t.newDocument,
@@ -50,6 +51,10 @@ it('nombra las cosas como la aplicación', () => {
       classroom.cover,
       classroom.toc,
       classroom.pageNumbers,
+      review.review,
+      review.show,
+      review.known,
+      review.unknown,
     ]) {
       expect(text.toLowerCase()).toContain(`**${label.toLowerCase()}**`);
     }

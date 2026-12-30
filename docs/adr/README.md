@@ -20,3 +20,4 @@ Un ADR (*Architecture Decision Record*) cuenta qué se decidió, por qué y qué
 | [0014](0014-escribir-con-formato.md) | Escribir viendo el formato |
 | [0015](0015-funciones-para-clase.md) | Funciones para clase |
 | [0016](0016-compartir-con-un-enlace.md) | Compartir con un enlace |
+| [0017](0017-tarjetas-de-repaso.md) | Tarjetas de repaso |

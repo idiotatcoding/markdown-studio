@@ -7,7 +7,7 @@ const STYLES: readonly (readonly [selector: string, style: Partial<CSSStyleDecla
   ['pre', { padding: '8px 12px', background: '#f3f3f3', color: '#111111', whiteSpace: 'pre-wrap' }],
   ['pre, code, kbd, samp', { fontFamily: 'Consolas, Menlo, monospace' }],
   ['blockquote, .md-callout', { margin: '0 0 0 8px', paddingLeft: '12px', borderLeft: '3px solid #999999' }],
-  ['.md-callout-title', { fontWeight: 'bold' }],
+  ['.md-callout-title, .md-card dt', { fontWeight: 'bold' }],
   ['.md-align-left', { textAlign: 'left' }],
   ['.md-align-center', { textAlign: 'center' }],
   ['.md-align-right', { textAlign: 'right' }],

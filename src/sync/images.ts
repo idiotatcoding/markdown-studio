@@ -11,8 +11,8 @@ import {
 import { sha256 } from '../storage/hash';
 import { isHash, isTime, parseObject } from '../storage/validate';
 import type { Asset } from '../types';
+import { addRemoteAsset, getAssetIds, markAssetsUploaded, trackUnused } from './imageStore';
 import { type Remote, type RemoteFile, SyncError } from './remote';
-import { addRemoteAsset, getAssetIds, markAssetsUploaded, trackUnused } from './store';
 
 /** Como en el dispositivo: una imagen cortada de un documento puede acabar en otro días después. */
 const UNUSED_LIMIT = 30 * DAY;

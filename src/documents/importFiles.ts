@@ -82,33 +82,43 @@ export function decodeText(bytes: ArrayBuffer): string {
 
 const maxBytes = (name: string) => (isImageFile(name) ? MAX_ASSET_BYTES : MAX_IMPORT_BYTES);
 
+/** Lo que contiene un .zip y sirve para importar. */
+async function openZip(
+  { file, folder: into }: FileEntry,
+  skipped: ImportReport['skipped'],
+): Promise<FileEntry[]> {
+  const found: FileEntry[] = [];
+  let total = 0;
+  for (const { name: path, size, read } of await readZip(file)) {
+    // Lo que añaden macOS y otros programas no es de la persona.
+    if (/(^|\/)(\.|__MACOSX\/)/.test(path)) continue;
+    const parts = path.split('/');
+    const name = parts.pop() ?? '';
+    if (!MARKDOWN.test(name) && !isImageFile(name)) {
+      skipped.push({ name, reason: 'type' });
+      continue;
+    }
+    if (size > maxBytes(name) || (total += size) > MAX_ZIP_BYTES) {
+      skipped.push({ name, reason: isImageFile(name) ? 'image' : 'size' });
+      continue;
+    }
+    const bytes = await read().catch(() => null);
+    const folder = [into, ...parts].filter(Boolean).join('/');
+    if (bytes) found.push({ file: new File([bytes], name), folder });
+    else skipped.push({ name, reason: 'read' });
+  }
+  return found;
+}
+
 /** Sustituye cada .zip por lo que contiene. */
 async function openZips(entries: FileEntry[], skipped: ImportReport['skipped']): Promise<FileEntry[]> {
   const found: FileEntry[] = [];
   for (const entry of entries) {
-    if (!ZIP.test(entry.file.name)) {
-      found.push(entry);
-      continue;
-    }
-    try {
-      let total = 0;
-      for (const { name: path, size, read } of await readZip(entry.file)) {
-        // Lo que añaden macOS y otros programas no es de la persona.
-        if (/(^|\/)(\.|__MACOSX\/)/.test(path)) continue;
-        const parts = path.split('/');
-        const name = parts.pop() ?? '';
-        const folder = [entry.folder, ...parts].filter(Boolean).join('/');
-        if (!MARKDOWN.test(name) && !isImageFile(name)) skipped.push({ name, reason: 'type' });
-        else if (size > maxBytes(name) || (total += size) > MAX_ZIP_BYTES) {
-          skipped.push({ name, reason: isImageFile(name) ? 'image' : 'size' });
-        } else {
-          const bytes = await read().catch(() => null);
-          if (bytes) found.push({ file: new File([bytes], name), folder });
-          else skipped.push({ name, reason: 'read' });
-        }
-      }
-    } catch {
-      skipped.push({ name: entry.file.name, reason: 'read' });
+    if (!ZIP.test(entry.file.name)) found.push(entry);
+    else {
+      const inside = await openZip(entry, skipped).catch(() => null);
+      if (inside) found.push(...inside);
+      else skipped.push({ name: entry.file.name, reason: 'read' });
     }
   }
   return found;
@@ -165,6 +175,30 @@ class ImageFinder {
   }
 }
 
+async function readDocument(
+  { file, folder }: FileEntry,
+  into: string,
+  images: ImageFinder,
+): Promise<MarkdownDocument> {
+  const modificado = file.lastModified || Date.now();
+  const text = decodeText(await file.arrayBuffer());
+  return buildDocument({
+    ...readDocumentData(text),
+    nombre: cleanName(file.name.replace(MARKDOWN, '')) || file.name,
+    contenido: await replaceImages(text, (target, wiki) => images.find(target, folder, wiki)),
+    carpeta: cleanFolder(`${into}/${folder}`),
+    modificado,
+    creado: modificado,
+  });
+}
+
+const findSame = ({ nombre, contentHash }: MarkdownDocument): DocumentId | undefined =>
+  library
+    .get()
+    .docs.find(
+      (doc) => !doc.enPapelera && doc.nombre === nombre && doc.contentHash === contentHash,
+    )?.id;
+
 /** Añade los archivos como documentos nuevos, con sus imágenes. Nunca sobrescribe. */
 export async function importMarkdown(
   entries: FileEntry[],
@@ -175,42 +209,19 @@ export async function importMarkdown(
   const report: ImportReport = { imported: 0, renamed: [], skipped: [] };
   const docs: MarkdownDocument[] = [];
   const files = await openZips(entries, report.skipped);
-  const images = new ImageFinder(files.filter(({ file }) => isImageFile(file.name)));
+  const isImage = ({ file }: FileEntry) => isImageFile(file.name);
+  const images = new ImageFinder(files.filter(isImage));
   let known: DocumentId | undefined;
-  for (const { file, folder } of files) {
-    if (isImageFile(file.name)) continue;
-    const skip = (reason: ImportReport['skipped'][number]['reason']) => {
-      report.skipped.push({ name: file.name, reason });
-    };
-    if (!MARKDOWN.test(file.name)) skip('type');
-    else if (file.size > MAX_IMPORT_BYTES) skip('size');
+  for (const entry of files.filter((file) => !isImage(file))) {
+    const { name, size } = entry.file;
+    if (!MARKDOWN.test(name)) report.skipped.push({ name, reason: 'type' });
+    else if (size > MAX_IMPORT_BYTES) report.skipped.push({ name, reason: 'size' });
     else {
-      try {
-        const modificado = file.lastModified || Date.now();
-        const text = decodeText(await file.arrayBuffer());
-        const doc = await buildDocument({
-          ...readDocumentData(text),
-          nombre: cleanName(file.name.replace(MARKDOWN, '')) || file.name,
-          contenido: await replaceImages(text, (target, wiki) =>
-            images.find(target, folder, wiki),
-          ),
-          carpeta: cleanFolder(`${into}/${folder}`),
-          modificado,
-          creado: modificado,
-        });
-        const same = reuse
-          ? library
-              .get()
-              .docs.find(
-                ({ nombre, contentHash, enPapelera }) =>
-                  !enPapelera && nombre === doc.nombre && contentHash === doc.contentHash,
-              )
-          : undefined;
-        if (same) known ??= same.id;
-        else docs.push(doc);
-      } catch {
-        skip('read');
-      }
+      const doc = await readDocument(entry, into, images).catch(() => null);
+      const same = doc && reuse ? findSame(doc) : undefined;
+      if (!doc) report.skipped.push({ name, reason: 'read' });
+      else if (same) known ??= same;
+      else docs.push(doc);
     }
   }
   report.skipped.push(...(await images.skipped()));

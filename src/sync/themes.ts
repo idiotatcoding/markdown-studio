@@ -3,7 +3,7 @@ import { isHash, isRevision, parseObject } from '../storage/validate';
 import { parseTheme, parseThemeFile, serializeTheme, type ThemeFields } from '../themes/format';
 import type { DocumentTheme, Sha256 } from '../types';
 import type { Remote, RemoteFile } from './remote';
-import { finishTheme, readThemes, replaceTheme, saveThemeBase, type ThemeBase } from './store';
+import { finishTheme, readThemes, replaceTheme, saveThemeBase, type ThemeBase } from './themeStore';
 
 interface RemoteTheme {
   id: string;
@@ -107,86 +107,147 @@ async function isHere(fields: ThemeFields): Promise<boolean> {
 
 const hashOf = (fields: ThemeFields): Promise<Sha256> => sha256(JSON.stringify(fields));
 
-export async function syncTheme({ id, versions }: ThemeTask, context: Context): Promise<void> {
-  const { remote, copyName, repeat, changed } = context;
-  const { themes, bases } = await readThemes();
-  const theme = themes.find((other) => other.id === id);
-  // Con los datos en el orden de siempre: el mismo tema da el mismo hash en todas partes.
-  const fields = theme && parseTheme(theme);
-  if (fields && 'error' in fields) return;
-  const local = fields ? await hashOf(fields) : null;
-  const [main, ...extras] = versions;
-  const version = main && versionOf(main);
-  let base = bases[id];
-  if (main && base?.sending !== undefined && base.sending === version) {
-    base = { local: main.hash, remote: version };
+/** Lo que hay aquí de un tema, en el orden de siempre: el mismo da el mismo hash en todas partes. */
+interface LocalTheme {
+  theme: DocumentTheme;
+  fields: ThemeFields;
+  hash: Sha256;
+}
+
+/** Un tema mientras se sincroniza. */
+class ThemeSync {
+  private readonly version: string | undefined;
+
+  constructor(
+    private readonly id: string,
+    private readonly local: LocalTheme | null,
+    private readonly main: RemoteTheme | undefined,
+    private readonly base: ThemeBase | undefined,
+    private readonly context: Context,
+  ) {
+    this.version = main && versionOf(main);
   }
 
-  const upload = async (deleted: boolean) => {
-    if (main) {
-      // Drive no permite condicionar la escritura: se comprueba justo antes que nadie se adelantó.
-      const file = await remote.get(main.file.id);
-      const current = file && parse(file);
-      if (!current || versionOf(current) !== version) {
-        repeat();
+  async run(): Promise<void> {
+    const { id, local, main, version } = this;
+    const step = planTheme(
+      local?.hash ?? null,
+      this.base,
+      main && version !== undefined ? { version, hash: main.hash, deleted: main.deleted } : undefined,
+    );
+    switch (step) {
+      case 'none':
         return;
-      }
+      case 'link':
+        if (local && version !== undefined) {
+          await finishTheme(local.theme, { local: local.hash, remote: version });
+        }
+        return;
+      case 'upload':
+        await this.upload(false);
+        return;
+      case 'delete-in-drive':
+        await this.upload(true);
+        return;
+      case 'forget':
+        await saveThemeBase(id, null);
+        return;
+      case 'delete-here':
+        await this.replace(null, null);
+        return;
+      case 'download':
+      case 'keep-both':
+        await this.take(step === 'keep-both');
+    }
+  }
+
+  /** ¿Sigue en Drive la versión que se leyó? */
+  private async isCurrent({ file }: RemoteTheme): Promise<boolean> {
+    const latest = await this.context.remote.get(file.id);
+    const theme = latest && parse(latest);
+    return theme !== null && versionOf(theme) === this.version;
+  }
+
+  private async upload(deleted: boolean): Promise<void> {
+    const { id, local, main, base } = this;
+    const { remote, repeat } = this.context;
+    // Drive no permite condicionar la escritura: se comprueba justo antes que nadie se adelantó.
+    if (main && !(await this.isCurrent(main))) {
+      repeat();
+      return;
     }
     const revision = (main?.revision ?? 0) + 1;
-    const hash = local ?? (main?.hash || (await sha256('')));
+    const hash = local?.hash ?? (main?.hash || (await sha256('')));
     const description = JSON.stringify({ revision, hash, ...(deleted ? { deleted } : {}) });
-    const text = theme && fields && !deleted ? await serializeTheme({ ...fields, id }) : '{}\n';
+    const text = local && !deleted ? await serializeTheme({ ...local.fields, id }) : '{}\n';
     const content = new Blob([text], { type: 'application/json' });
     const sent = `${revision}/${hash}`;
     if (!deleted) await saveThemeBase(id, { ...(base ?? { local: '', remote: '' }), sending: sent });
     if (main) await remote.update(main.file.id, description, content);
     else await remote.create(`${id}.theme.json`, description, content);
-    if (theme && !deleted) await finishTheme(theme, { local: hash, remote: sent });
+    if (local && !deleted) await finishTheme(local.theme, { local: hash, remote: sent });
     else await saveThemeBase(id, null);
-  };
+  }
 
-  const replace = async (next: DocumentTheme | null, nextBase: ThemeBase | null, copy?: DocumentTheme) => {
-    if (await replaceTheme(id, theme, next, nextBase, copy)) changed();
+  private async replace(
+    next: DocumentTheme | null,
+    base: ThemeBase | null,
+    copy?: DocumentTheme,
+  ): Promise<void> {
+    const { changed, repeat } = this.context;
+    if (await replaceTheme(this.id, { expected: this.local?.theme, next, base, copy })) changed();
     else repeat();
-  };
+  }
 
-  const step = planTheme(
-    local,
-    base,
-    main && version !== undefined ? { version, hash: main.hash, deleted: main.deleted } : undefined,
-  );
-  if (step === 'upload') await upload(false);
-  else if (step === 'delete-in-drive') await upload(true);
-  else if (step === 'forget') await saveThemeBase(id, null);
-  else if (step === 'delete-here') await replace(null, null);
-  else if (main && version !== undefined && (step === 'download' || step === 'keep-both')) {
+  /** Deja aquí la versión de Drive. `keepBoth`: lo que había aquí se conserva como otro tema. */
+  private async take(keepBoth: boolean): Promise<void> {
+    const { id, local, main, version } = this;
+    const { remote, copyName, repeat } = this.context;
+    if (!main || version === undefined) return;
     const theirs = await download(remote, main);
     if (!theirs) {
       // El archivo está estropeado: vale el de aquí, si lo hay.
-      if (theme) await upload(false);
-    } else {
-      const next = { ...theirs, id };
-      const same = JSON.stringify(theirs) === JSON.stringify(fields);
-      const copy =
-        theme && step === 'keep-both' && !same
-          ? { ...theme, id: crypto.randomUUID(), nombre: copyName(theme.nombre) }
-          : undefined;
-      await replace(next, { local: await hashOf(theirs), remote: version }, copy);
-      if (copy) repeat();
+      if (local) await this.upload(false);
+      return;
     }
-  } else if (theme && local && version !== undefined && step === 'link') {
-    await finishTheme(theme, { local, remote: version });
+    const same = JSON.stringify(theirs) === JSON.stringify(local?.fields);
+    const copy =
+      local && keepBoth && !same
+        ? { ...local.theme, id: crypto.randomUUID(), nombre: copyName(local.theme.nombre) }
+        : undefined;
+    await this.replace({ ...theirs, id }, { local: await hashOf(theirs), remote: version }, copy);
+    if (copy) repeat();
   }
+}
 
-  // Dos dispositivos pudieron subir el mismo a la vez: lo distinto se conserva como otro tema.
-  for (const extra of extras) {
-    const other = extra.deleted || extra.hash === main?.hash ? null : await download(remote, extra);
-    if (other && !(await isHere(other))) {
-      const copy = { ...other, id: crypto.randomUUID(), nombre: copyName(other.nombre) };
-      await replaceTheme(copy.id, undefined, copy, null);
-      changed();
-      repeat();
-    }
-    await remote.trash(extra.file.id);
+/** Dos dispositivos pudieron subir el mismo a la vez: lo distinto se conserva como otro tema. */
+async function dropExtra(
+  extra: RemoteTheme,
+  main: RemoteTheme | undefined,
+  { remote, copyName, changed, repeat }: Context,
+): Promise<void> {
+  const other = extra.deleted || extra.hash === main?.hash ? null : await download(remote, extra);
+  if (other && !(await isHere(other))) {
+    const copy = { ...other, id: crypto.randomUUID(), nombre: copyName(other.nombre) };
+    await replaceTheme(copy.id, { expected: undefined, next: copy, base: null });
+    changed();
+    repeat();
   }
+  await remote.trash(extra.file.id);
+}
+
+export async function syncTheme({ id, versions }: ThemeTask, context: Context): Promise<void> {
+  const { themes, bases } = await readThemes();
+  const theme = themes.find((other) => other.id === id);
+  const fields = theme && parseTheme(theme);
+  if (fields && 'error' in fields) return;
+  const local = theme && fields ? { theme, fields, hash: await hashOf(fields) } : null;
+  const [main, ...extras] = versions;
+  let base = bases[id];
+  // La subida que se cortó sí llegó.
+  if (main && base?.sending !== undefined && base.sending === versionOf(main)) {
+    base = { local: main.hash, remote: versionOf(main) };
+  }
+  await new ThemeSync(id, local, main, base, context).run();
+  for (const extra of extras) await dropExtra(extra, main, context);
 }

@@ -12,13 +12,11 @@ import {
   markPending,
   PENDING_PREFIX,
   read,
-  type ReadTx,
   write,
   type WriteTx,
 } from '../storage/database';
 import type {
   DocumentId,
-  DocumentTheme,
   DriveLink,
   DriveSettings,
   MarkdownDocument,
@@ -26,19 +24,18 @@ import type {
   RemoteDocument,
   RemoteMetadata,
   Sha256,
-  StoredAsset,
   SyncConflict,
   SyncedData,
   Timestamp,
   Tombstone,
 } from '../types';
 import { covers, dataOf } from './metadata';
+import { UNUSED_KEY } from './imageStore';
 import { hasPendingWork, sameData } from './plan';
 import { CONFLICTS_KEY, parseSettings, SETTINGS_KEY } from './state';
+import { THEMES_KEY } from './themeStore';
 
 const LINK_KEY = 'drive-link';
-const THEMES_KEY = 'drive-themes';
-const UNUSED_KEY = 'drive-unused-images';
 /** Lápidas que no se publican hasta que Drive tenga los documentos que las sustituyen. */
 const WAITING_KEY = 'tombstones-waiting';
 type Waiting = Record<DocumentId, DocumentId[]>;
@@ -353,102 +350,3 @@ export const resolveVersions = (
     return [docId, copyId];
   });
 };
-
-/* Imágenes */
-
-/** Imágenes que ya están en Drive: cuentan como respaldadas. */
-export const markAssetsUploaded = (ids: readonly string[]): Promise<void> =>
-  write(async (tx) => {
-    for (const id of ids) await clearPending(tx, `asset:${id}`);
-  });
-
-export const getAssetIds = (): Promise<Set<string>> =>
-  read(async (tx) => new Set(await tx.objectStore('assets').getAllKeys()));
-
-/** Una imagen no cambia nunca: si ya está, no hay nada que hacer. */
-export const addRemoteAsset = (asset: StoredAsset): Promise<void> =>
-  write(async (tx) => {
-    const store = tx.objectStore('assets');
-    if ((await store.getKey(asset.id)) === undefined) await store.add(asset);
-  });
-
-/** Archivos de Drive sin uso y desde cuándo. Devuelve los que llevan así más de `limit`. */
-export const trackUnused = (
-  fileIds: readonly string[],
-  now: Timestamp,
-  limit: number,
-): Promise<string[]> =>
-  write(async (tx) => {
-    const meta = tx.objectStore('meta');
-    const known = ((await meta.get(UNUSED_KEY))?.value ?? {}) as Record<string, Timestamp>;
-    const value = Object.fromEntries(fileIds.map((id) => [id, known[id] ?? now]));
-    await meta.put({ key: UNUSED_KEY, value });
-    return fileIds.filter((id) => now - (value[id] ?? now) > limit);
-  });
-
-/* Temas propios */
-
-/** Lo último que este tema tuvo en común con Drive. */
-export interface ThemeBase {
-  /** Hash del tema de este dispositivo. */
-  local: Sha256 | '';
-  /** Versión del archivo de Drive. */
-  remote: string;
-  /** Versión que se estaba subiendo: si se cortó la conexión, pudo llegar. */
-  sending?: string;
-}
-export type ThemeBases = Record<string, ThemeBase>;
-
-const themeBases = async (tx: ReadTx | WriteTx): Promise<ThemeBases> =>
-  ((await (tx as ReadTx).objectStore('meta').get(THEMES_KEY))?.value ?? {}) as ThemeBases;
-
-export const readThemes = (): Promise<{ themes: DocumentTheme[]; bases: ThemeBases }> =>
-  read(async (tx) => ({
-    themes: await tx.objectStore('themes').getAll(),
-    bases: await themeBases(tx),
-  }));
-
-async function putBase(tx: WriteTx, id: string, base: ThemeBase | null): Promise<void> {
-  const others = Object.entries(await themeBases(tx)).filter(([other]) => other !== id);
-  const value: ThemeBases = { ...Object.fromEntries(others), ...(base && { [id]: base }) };
-  await tx.objectStore('meta').put({ key: THEMES_KEY, value });
-}
-
-export const saveThemeBase = (id: string, base: ThemeBase | null): Promise<void> =>
-  write((tx) => putBase(tx, id, base));
-
-const sameTheme = (a: DocumentTheme | undefined, b: DocumentTheme | undefined): boolean =>
-  JSON.stringify(a) === JSON.stringify(b);
-
-/** El tema está en Drive tal cual. Lo que se haya cambiado durante la subida sigue pendiente. */
-export const finishTheme = (theme: DocumentTheme, base: ThemeBase): Promise<void> =>
-  write(async (tx) => {
-    await putBase(tx, theme.id, base);
-    const current = await tx.objectStore('themes').get(theme.id);
-    if (sameTheme(current, theme)) await clearPending(tx, `theme:${theme.id}`);
-  });
-
-/**
- * Deja aquí la versión de Drive, o quita el tema si es null. Si ha cambiado desde que se decidió, no
- * toca nada y devuelve false. `copy` conserva lo que había como otro tema.
- */
-export const replaceTheme = (
-  id: string,
-  expected: DocumentTheme | undefined,
-  next: DocumentTheme | null,
-  base: ThemeBase | null,
-  copy?: DocumentTheme,
-): Promise<boolean> =>
-  write(async (tx) => {
-    const themes = tx.objectStore('themes');
-    if (!sameTheme(await themes.get(id), expected)) return false;
-    if (next) await themes.put(next);
-    else await themes.delete(id);
-    await clearPending(tx, `theme:${id}`);
-    await putBase(tx, id, base);
-    if (copy) {
-      await themes.add(copy);
-      await markPending(tx, `theme:${copy.id}`);
-    }
-    return true;
-  });

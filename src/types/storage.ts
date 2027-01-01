@@ -83,6 +83,12 @@ export interface CardProgress {
 /** Por la suma SHA-256 de cada pregunta: la respuesta se puede corregir sin empezar de nuevo. */
 export type DeckProgress = Record<string, CardProgress>;
 
+/** Un repaso de varios documentos: las que tocan hoy o las que no se han empezado. */
+export interface ReviewTarget {
+  docIds: readonly DocumentId[];
+  only: 'due' | 'new';
+}
+
 interface MetaRecord {
   key: string;
   value: unknown;

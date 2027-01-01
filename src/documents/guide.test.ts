@@ -52,6 +52,8 @@ it('nombra las cosas como la aplicación', () => {
       classroom.toc,
       classroom.pageNumbers,
       t.coverReview,
+      t.today,
+      review.notStarted,
       review.uncoverNext,
       review.coverAll,
       review.review,

@@ -6,6 +6,7 @@ import { closeDialog } from '../state/dialog';
 import '../themes/install';
 import { useDocumentTheme } from '../themes/useDocumentTheme';
 import { themeStyle } from '../themes/variables';
+import type { ReviewTarget } from '../types';
 import { useModal } from '../ui/useModal';
 import './review.css';
 import { daysUntil, grade, nextDue } from './schedule';
@@ -35,7 +36,10 @@ function Message({ review: { deck, failed, progress, now, total, missed } }: { r
       </>
     );
   }
-  const wait = daysUntil(nextDue(deck.keys, progress), now);
+  const wait = daysUntil(nextDue(
+    deck.cards.map(({ id }) => id),
+    progress,
+  ), now);
   return (
     <>
       <h2>{total > 0 ? r.done : r.nothingToday}</h2>
@@ -56,7 +60,7 @@ function Actions({ review }: { review: ReviewState }) {
       </button>
     );
   } else if (card) {
-    const { due } = grade(progress[card.key], true, now);
+    const { due } = grade(progress[card.id], true, now);
     buttons = (
       <>
         <button
@@ -91,7 +95,13 @@ function Actions({ review }: { review: ReviewState }) {
   return <div className="review-actions">{buttons}</div>;
 }
 
-export default function Review() {
+interface Props {
+  /** Sin él, el documento abierto. */
+  target?: ReviewTarget;
+  onClose?: () => void;
+}
+
+export default function Review({ target, onClose = closeDialog }: Props) {
   const t = useI18n();
   const r = useReviewI18n();
   const { theme } = useDocumentTheme();
@@ -99,7 +109,7 @@ export default function Review() {
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const answer = useRef<HTMLDivElement>(null);
-  const review = useReview(doc?.id);
+  const review = useReview(doc, target);
   const { deck, failed, unsaved, card, left, total, shown, show, rate } = review;
   useModal(dialog, body);
 
@@ -118,7 +128,7 @@ export default function Review() {
       style={themeStyle(theme)}
       onCancel={(event) => {
         event.preventDefault();
-        closeDialog();
+        onClose();
       }}
       onKeyDown={(event) => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || !card) return;
@@ -137,9 +147,9 @@ export default function Review() {
       }}
     >
       <div className="review-top">
-        <strong>{doc?.nombre ?? t.appName}</strong>
+        <strong>{card?.name || (target ? t.today : (doc?.nombre ?? t.appName))}</strong>
         {card && <span>{r.left(left)}</span>}
-        <button type="button" className="button" onClick={closeDialog}>
+        <button type="button" className="button" onClick={onClose}>
           {finished || failed ? r.close : r.finish}
         </button>
       </div>
@@ -150,6 +160,11 @@ export default function Review() {
       {unsaved && (
         <p className="review-warning" role="alert">
           {r.notSaved}
+        </p>
+      )}
+      {deck && deck.skipped.length > 0 && (
+        <p className="review-warning" role="alert">
+          {r.skipped(deck.skipped.join(', '))}
         </p>
       )}
       <div ref={body} className="review-body" tabIndex={-1}>

@@ -81,3 +81,35 @@ test('el repaso cabe en una pantalla pequeña', async ({ page }) => {
   const overflow = await review.evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(overflow).toBe(0);
 });
+
+test('Para hoy reúne lo que toca y vuelve a la lista al terminar', async ({ page }) => {
+  const openToday = async () => {
+    if (!isWide(page)) await page.getByRole('button', { name: 'Abrir menú' }).click();
+    await page.getByRole('button', { name: 'Para hoy' }).click();
+  };
+  await openToday();
+  const today = page.getByRole('dialog', { name: 'Para hoy' });
+  await expect(today.getByText('Hoy no toca ninguna.')).toBeVisible();
+  await expectNoViolations(page);
+  await today.getByRole('button', { name: /2 nuevas/ }).click();
+  const review = page.getByRole('dialog', { name: 'Repasar las tarjetas' });
+  await expect(review.getByText('Quedan 2')).toBeVisible();
+  // Se falla una y se deja a medias: sigue tocando hoy.
+  await page.keyboard.press('Space');
+  await page.keyboard.press('1');
+  await expect(review.getByText('¿Italia?')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(today.getByText('Toca 1 tarjeta de 1 documento.')).toBeVisible();
+  await expect(today.getByRole('button', { name: /1 nueva/ })).toBeVisible();
+  await expectNoViolations(page);
+  await today.getByRole('button', { name: 'Repasar 1 tarjeta' }).click();
+  await expect(review.getByText('¿Francia?')).toBeVisible();
+  await expect(review.getByText('Queda 1')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 320, height: 256 });
+  await expect(today.getByRole('button', { name: 'Repasar 1 tarjeta' })).toBeVisible();
+  const overflow = await today.evaluate((node) => node.scrollWidth - node.clientWidth);
+  expect(overflow).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(today).toHaveCount(0);
+});

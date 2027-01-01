@@ -1,13 +1,7 @@
-import { findHeadings, findWikiLinks, renderMarkdown } from '../renderer/markdown';
+import { analyze } from '../renderer/analyze';
+import { renderMarkdown } from '../renderer/markdown';
 import { createSearcher, type SearchRequest } from '../search/search';
-import type { AnalysisRequest, AnalysisResponse, RenderRequest, RenderResponse } from '../types';
-
-const analyze = (request: AnalysisRequest): AnalysisResponse => {
-  const { token } = request;
-  return request.kind === 'headings'
-    ? { token, ok: true, headings: findHeadings(request.markdown) }
-    : { token, ok: true, links: request.texts.map(findWikiLinks) };
-};
+import type { AnalysisRequest, RenderRequest, RenderResponse } from '../types';
 
 /** Ejecuta el renderizador o la búsqueda en el mismo hilo, pero responde de forma asíncrona como un worker. */
 export class TestWorker extends EventTarget {

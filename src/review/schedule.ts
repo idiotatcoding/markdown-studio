@@ -30,6 +30,17 @@ export function dueCards(keys: readonly string[], progress: DeckProgress, now: T
     .sort((a, b) => (due(a) === due(b) ? a - b : due(a) - due(b)));
 }
 
+/** `due`: las empezadas que vuelven a tocar. `new`: las que no se han repasado nunca. */
+export const pickCards = (
+  keys: readonly string[],
+  progress: DeckProgress,
+  now: Timestamp,
+  only: 'due' | 'new',
+): number[] =>
+  dueCards(keys, progress, now).filter(
+    (index) => (progress[keys[index] ?? ''] !== undefined) === (only === 'due'),
+  );
+
 /** La primera que volverá a tocar, si no queda ninguna para hoy. */
 export const nextDue = (keys: readonly string[], progress: DeckProgress): Timestamp =>
   Math.min(...keys.map((key) => progress[key]?.due ?? Infinity));

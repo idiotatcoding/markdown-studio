@@ -54,6 +54,8 @@ En la vista previa se ven como tarjetas. Pulsa **Repasar** y la aplicación te l
 
 Las que sabes vuelven cada vez más tarde: al día siguiente, a los 3 días, a los 7... Repasar un poco cada día funciona mejor que hacerlo todo la víspera.
 
+Abre **Para hoy** en la barra lateral, o en el menú del móvil, y verás las que tocan de todos tus documentos. Se repasan de una vez. En **Sin empezar** están las que aún no has repasado nunca.
+
 Tu progreso se queda en este dispositivo. El backup lo lleva a otro; Google Drive, no.
 
 ## Repasar tapando

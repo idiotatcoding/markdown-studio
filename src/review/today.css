@@ -22,3 +22,13 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+.today-more {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.today-more .hint {
+  margin-top: 8px;
+}

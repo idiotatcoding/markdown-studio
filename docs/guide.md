@@ -58,6 +58,12 @@ Open **Due today** in the sidebar, or in the menu on a phone, and you will see t
 
 Your progress stays on this device. A backup takes it to another one; Google Drive does not.
 
+## Making a practice test
+
+In **Due today**, press **Practice test**. Choose the documents and how many questions you want, and press **Print or save as PDF**. You get a sheet with room to answer and another one with the answers.
+
+The questions come from your flashcards, at random. Print again and you will have a different test.
+
 ## Covering and reviewing
 
 If the important parts of your notes are in bold, you can already study with them. Press **Cover and review** and you will see the whole document with the bold text covered:

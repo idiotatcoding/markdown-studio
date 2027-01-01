@@ -1,0 +1,43 @@
+.exam-decks {
+  min-width: 0;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+}
+
+.exam-decks legend {
+  padding: 0;
+}
+
+.exam-decks label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+.exam-decks label + label {
+  border-top: 1px solid var(--border);
+}
+
+.exam-decks input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 2px;
+  accent-color: var(--accent);
+}
+
+.exam-decks label > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.exam-count {
+  flex: none;
+  color: var(--text-muted);
+}

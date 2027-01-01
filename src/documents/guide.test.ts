@@ -54,6 +54,8 @@ it('nombra las cosas como la aplicación', () => {
       t.coverReview,
       t.today,
       review.notStarted,
+      review.exam,
+      review.printExam,
       review.uncoverNext,
       review.coverAll,
       review.review,

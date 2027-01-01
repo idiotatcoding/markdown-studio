@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react';
-import { library } from '../documents/library';
-import { flush } from '../documents/session';
 import { useReviewI18n } from '../i18n/review';
 import { openDialog } from '../state/dialog';
-import type { ReviewTarget, Timestamp } from '../types';
+import type { ReviewTarget } from '../types';
+import { NoDecks } from './NoDecks';
 import { daysUntil } from './schedule';
-import { findDecks, type TodayDeck } from './today';
+import type { TodayDeck } from './decks';
 import './today.css';
+import { useDecks } from './useDecks';
 
 const review = (decks: readonly TodayDeck[], only: ReviewTarget['only']) => {
   openDialog({ name: 'reviewCards', target: { docIds: decks.map(({ doc }) => doc.id), only } });
@@ -43,41 +42,11 @@ function Decks({ decks, only }: { decks: readonly TodayDeck[]; only: ReviewTarge
 /** Lo que toca repasar hoy, de todos los documentos. */
 export default function Today() {
   const r = useReviewI18n();
-  const { docs } = library.use();
-  const [found, setFound] = useState<{ decks: TodayDeck[]; now: Timestamp } | 'failed' | null>(null);
-
-  useEffect(() => {
-    let current = true;
-    const now = Date.now();
-    // Una tarjeta recién escrita también cuenta. Al guardarla, `docs` cambia y se vuelve a leer.
-    flush()
-      .then(() => findDecks(docs, now))
-      .then(
-        (decks) => {
-          if (current) setFound({ decks, now });
-        },
-        () => {
-          if (current) setFound('failed');
-        },
-      );
-    return () => {
-      current = false;
-    };
-  }, [docs]);
-
-  if (found === null) return <p role="status">{`${r.searching}...`}</p>;
-  if (found === 'failed') return <p role="alert">{r.todayFailed}</p>;
-  const { decks, now } = found;
-  if (decks.length === 0) {
-    return (
-      <>
-        <p>{r.noCards}</p>
-        <p>
-          <code>{r.example}</code>
-        </p>
-      </>
-    );
+  const found = useDecks();
+  if (found === null || found === 'failed' || found.decks.length === 0) {
+    return <NoDecks found={found} />;
   }
+  const { decks, now } = found;
   const due = decks.filter((deck) => deck.due > 0);
   const fresh = decks.filter((deck) => deck.fresh > 0);
   const total = due.reduce((sum, deck) => sum + deck.due, 0);
@@ -111,6 +80,19 @@ export default function Today() {
           <p className="hint">{r.notStartedHint}</p>
         </section>
       )}
+      <div className="today-more">
+        <button
+          type="button"
+          className="button"
+          aria-haspopup="dialog"
+          onClick={() => {
+            openDialog({ name: 'exam' });
+          }}
+        >
+          {r.exam}
+        </button>
+        <p className="hint">{r.examHint}</p>
+      </div>
     </>
   );
 }

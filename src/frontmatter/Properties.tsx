@@ -1,7 +1,7 @@
 import { useReadOnly } from '../documents/session';
 import { useNavigationI18n } from '../i18n/navigation';
 import { lazyComponent } from '../ui/lazy';
-import { propertiesOpen } from './properties';
+import { propertiesOpen } from './propertiesPanel';
 
 const PropertiesEditor = lazyComponent(() => import('./PropertiesEditor'));
 

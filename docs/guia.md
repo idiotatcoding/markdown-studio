@@ -58,6 +58,12 @@ Abre **Para hoy** en la barra lateral, o en el menú del móvil, y verás las qu
 
 Tu progreso se queda en este dispositivo. El backup lo lleva a otro; Google Drive, no.
 
+## Hacer un examen de prueba
+
+En **Para hoy**, pulsa **Examen de prueba**. Elige los documentos y cuántas preguntas quieres, y pulsa **Imprimir o guardar en PDF**. Sale una hoja con sitio para contestar y otra con las soluciones.
+
+Las preguntas salen de tus tarjetas, al azar. Imprime otra vez y tendrás un examen distinto.
+
 ## Repasar tapando
 
 Si tus apuntes tienen en negrita lo importante, ya puedes estudiar con ellos. Pulsa **Repasar tapando** y verás el documento entero con las negritas tapadas:

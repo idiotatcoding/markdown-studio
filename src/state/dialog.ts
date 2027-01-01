@@ -22,6 +22,7 @@ export type PageDialog =
   | 'review'
   | 'cover'
   | 'today'
+  | 'exam'
   | 'link';
 export type DocumentDialog =
   | 'rename'

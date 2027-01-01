@@ -32,17 +32,17 @@ export interface Source {
   markdown: string;
 }
 
-type Options = Pick<ExportJob, 'locale' | 'theme' | 'signal'>;
+type Options = Pick<ExportJob, 'locale' | 'theme' | 'signal' | 'screen'>;
 
 /** Cada documento usa su propio worker: con todos a la vez, un móvil se quedaría sin memoria. */
 const AT_ONCE = 3;
 
 async function loadOne({ docId, name, markdown }: Source, options: Options): Promise<Deck> {
   const { main, questions } = await buildContent({
+    screen: true,
     ...options,
     markdown,
     target: 'print',
-    screen: true,
     cardsOnly: true,
     onProgress: () => undefined,
   });

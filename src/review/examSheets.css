@@ -1,0 +1,44 @@
+.exam-sheet + .exam-sheet {
+  break-before: page;
+}
+
+.exam-blanks {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8mm;
+  margin: 8mm 0 10mm;
+}
+
+.md-content .exam-blank {
+  display: flex;
+  gap: 2mm;
+  margin: 0;
+}
+
+.exam-blank > span {
+  flex: 1;
+  border-bottom: 1px solid var(--text-muted);
+}
+
+.md-content .exam-list {
+  margin: 0;
+  padding-left: 9mm;
+}
+
+.md-content .exam-list > li {
+  margin: 0 0 7mm;
+  break-inside: avoid;
+}
+
+.exam-question {
+  font-weight: 600;
+}
+
+.exam-line {
+  height: 9mm;
+  border-bottom: 1px solid var(--border);
+}
+
+.exam-answer {
+  font-weight: 600;
+}

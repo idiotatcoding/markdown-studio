@@ -1,11 +1,16 @@
 # Historial de versiones
 
-## Sin publicar
+## 1.1.0
 
-- **Repasar**: las líneas `Pregunta :: Respuesta` de un documento son tarjetas. La aplicación las pregunta de una en una, repite las que no se saben y recuerda cuándo toca volver a cada una.
+Una versión para estudiar con los apuntes que ya tienes. Los documentos y los backups de la 1.0 se abren igual.
+
+- **Tarjetas de repaso**: las líneas `Pregunta :: Respuesta` de un documento son tarjetas. La aplicación las pregunta de una en una, repite las que no se saben y recuerda cuándo toca volver a cada una.
 - **Para hoy**: las tarjetas que toca repasar, reunidas de todos los documentos, y las que aún no se han empezado.
 - **Examen de prueba**: una hoja para imprimir con preguntas al azar, sacadas de las tarjetas, y otra con las soluciones.
 - **Repasar tapando**: el documento entero con las negritas tapadas. Se destapan al pulsarlas o de una en una con un botón.
+
+También se ha corregido:
+
 - En el repaso y en la presentación, un lector de pantalla ya lee las fórmulas.
 - Con los colores de alto contraste del sistema ya se lee el texto de lo que está elegido y de los botones principales.
 - Al importar archivos, una imagen que no se puede guardar ya no impide importar los documentos: aparece en el informe.

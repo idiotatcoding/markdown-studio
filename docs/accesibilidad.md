@@ -17,7 +17,16 @@ Hecha el 30 de diciembre de 2026 con Chromium en Linux, en la pantalla principal
 
 Con Orca se ha recorrido la pantalla principal y se ha podido: abrir los comandos, recorrer los ajustes y la ventana de exportar, crear un documento y escribir en él, usar el menú `/`, buscar en todos los documentos, copiar un enlace, guardar un documento recibido, pasar diapositivas con los botones, y enviar a la papelera y borrar.
 
-## Qué se corrigió
+## Lo nuevo de la versión 1.1.0
+
+`Repasar tapando`, `Para hoy`, las tarjetas de repaso y `Examen de prueba` se han comprobado con axe, con teclado, en una pantalla de 320 x 256 px, con alto contraste simulado y con Orca. El resto de la aplicación no se ha vuelto a recorrer a mano.
+
+- Lo tapado no lo lee el lector de pantalla: dice «Tapada, 3 de 12». Al destaparlo dice el texto.
+- Un lector de pantalla ya lee las fórmulas en el repaso y en la presentación.
+- En alto contraste no se leía el texto de lo elegido ni de los botones principales.
+- En las tarjetas, un lector de pantalla puede quedarse las teclas `1` y `2`. Los botones hacen lo mismo.
+
+## Qué se corrigió en la versión 1.0.0
 
 - Al abrir algunas ventanas, el lector decía «Cerrar» y no el título. Ahora el foco empieza en la ventana, en su campo o en su acción principal.
 - En los comandos y las demás listas con filtro decía la primera opción y no el campo.

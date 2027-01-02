@@ -6,6 +6,7 @@ import { nextDue, pickCards } from './schedule';
 
 export interface TodayDeck {
   doc: DocumentSummary;
+  total: number;
   /** Las que ya se han repasado alguna vez y vuelven a tocar. */
   due: number;
   /** Las que no se han repasado nunca. */
@@ -49,6 +50,7 @@ export async function findDecks(
       return [
         {
           doc,
+          total: keys.length,
           due: pickCards(keys, progress, now, 'due').length,
           fresh: pickCards(keys, progress, now, 'new').length,
           next: nextDue(keys, progress),

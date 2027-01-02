@@ -8,7 +8,7 @@ import type { TemplateId } from '../editor/templates';
 import { copyFormatted } from '../export/copy';
 import { linkAt } from '../editor/wikiLinks';
 import { findFrontmatter } from '../frontmatter/block';
-import { showProperties } from '../frontmatter/properties';
+import { showProperties } from '../frontmatter/propertiesPanel';
 import { type Dictionary, setLocale, useI18n } from '../i18n';
 import { type NavigationDictionary, useNavigationI18n } from '../i18n/navigation';
 import { type ReviewDictionary, useReviewI18n } from '../i18n/review';
@@ -204,6 +204,7 @@ function commands(context: Context): Option[] {
     page(cards.reviewCards, 'review'),
     page(t.coverReview, 'cover'),
     page(t.today, 'today'),
+    page(cards.exam, 'exam'),
     page(t.exportAndShare, 'export'),
     page(link.linkTitle, 'link'),
     { label: t.cheatSheet, run: toggleCheatSheet },

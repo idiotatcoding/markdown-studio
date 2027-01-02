@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { library } from '../documents/library';
 import { flush, session, startSession } from '../documents/session';
-import { propertiesOpen } from '../frontmatter/properties';
+import { propertiesOpen } from '../frontmatter/propertiesPanel';
 import { closeDialog } from '../state/dialog';
 import { getDraftText } from '../state/draft';
 import { getPreferences, setPreferences } from '../state/preferences';

@@ -5,7 +5,7 @@ import { startSession } from '../documents/session';
 import { loadThemes } from '../themes/library';
 import { clearDatabase, seed } from '../test/database';
 import Cover from './Cover';
-import { findWords, nextCovered, spoken } from './cover';
+import { findWords, nextCovered, spoken } from './coverWords';
 
 const TEXT = '# Célula\n\nLa **mitocondria** da energía y el **núcleo** guarda el **ADN**.\n';
 

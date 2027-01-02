@@ -32,6 +32,7 @@ Es software libre para que lo use, lo cambie y lo comparta quien quiera.
 - **Presentación** a pantalla completa de cualquier documento, con una diapositiva por apartado o por cada separador `---`.
 - **Tarjetas de repaso**: cada línea `Pregunta :: Respuesta` es una tarjeta. Las que se saben vuelven cada vez más tarde.
 - **Para hoy**: las tarjetas que toca repasar, reunidas de todos los documentos.
+- **Examen de prueba** para imprimir: una hoja con preguntas al azar, sacadas de las tarjetas, y otra con las soluciones.
 - **Repasar tapando**: el documento entero con las negritas tapadas, para decirlas de memoria antes de destaparlas.
 - **Exportación** a `.md`, `.html` autocontenido, PDF, con portada, índice y números de página si quieres, y `.zip` con las imágenes, las etiquetas y los favoritos. También se puede copiar con formato, para pegar en un correo o en Word, y compartir.
 - **Backup** de todo en un archivo, con recordatorio, y con contraseña si quieres.
@@ -120,6 +121,7 @@ En macOS, `Cmd` sustituye a `Ctrl`. Si el navegador se queda un atajo, como suel
 - **Repartir un ejercicio**: `Exportar` y después `Compartir con un enlace`. El texto va comprimido detrás de `#`, que el navegador no envía al servidor. Caben unas 2.200 palabras antes de llegar a los 8.000 caracteres, donde la ventana avisa de que algunas aplicaciones cortan el enlace, y unas 250 para que haya código QR. Las imágenes no van dentro.
 - **Repasar con tarjetas**: con `Pregunta :: Respuesta` en una línea, la vista previa ofrece `Repasar`. También está en la paleta de comandos. `Espacio` enseña la respuesta, `2` es «La sabía» y `1`, «No la sabía». El progreso se guarda en el dispositivo y va en el backup, pero no en Google Drive.
 - **Para hoy**: está en la barra lateral, en el menú del móvil y en la paleta. Reúne las tarjetas que vuelven a tocar, de todos los documentos. Aparte salen las que no se han empezado.
+- **Examen de prueba**: está en `Para hoy` y en la paleta. Se eligen los documentos y el número de preguntas. Deja renglones para contestar, más si la respuesta es larga, y pone las soluciones en otra hoja con los mismos números. Cada vez que se imprime salen otras preguntas o en otro orden.
 - **Repasar tapando**: el botón está junto a `Presentar` y, en un móvil, en el menú. Tapa todo lo que esté en negrita, salvo en los títulos y los enlaces. Se destapa pulsando cada texto, con `Espacio` o `Intro`, o con `Destapar la siguiente`. No cambia el documento ni guarda nada.
 - **Portada del PDF**: se rellena con las propiedades del documento, y se puede corregir al exportar. Valen en español o en inglés: `titulo`, `subtitulo`, `autor`, `asignatura`, `curso`, `centro` y `fecha`.
 - **Números de página**: los escriben Chrome y Edge, también en el índice. En Firefox y Safari el índice sale con enlaces y sin números.

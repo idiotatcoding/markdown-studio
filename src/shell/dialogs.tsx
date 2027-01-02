@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n';
+import { useReviewI18n } from '../i18n/review';
 import { useShareI18n } from '../i18n/share';
 import { Dialog } from '../ui/Dialog';
 import { type ComponentType } from 'react';
@@ -30,6 +31,7 @@ const PAGES: Partial<Record<DialogRequest['name'], ComponentType>> = {
   templates: lazyComponent(() => import('../navigation/TemplatePicker')),
   backlinks: lazyComponent(() => import('../navigation/Backlinks')),
   cheatSheet: lazyComponent(() => import('../navigation/CheatSheet')),
+  exam: lazyComponent(() => import('../review/Exam')),
   today: lazyComponent(() => import('../review/Today')),
   link: lazyComponent(() => import('../share/LinkDialog')),
 };
@@ -60,6 +62,7 @@ function Content({ request }: { request: DialogRequest }) {
 export default function AppDialog({ request }: { request: DialogRequest }) {
   const t = useI18n();
   const { linkTitle, receivedTitle } = useShareI18n();
+  const { exam } = useReviewI18n();
   // Ocupan toda la pantalla: no llevan el marco de las ventanas.
   if (request.name === 'reviewCards') {
     return (
@@ -104,6 +107,7 @@ export default function AppDialog({ request }: { request: DialogRequest }) {
     deleteTheme: t.deleteTheme,
     importReport: t.importReport,
     today: t.today,
+    exam,
     link: linkTitle,
     received: receivedTitle,
   };

@@ -11,7 +11,7 @@ import '../themes/install';
 import { useDocumentTheme } from '../themes/useDocumentTheme';
 import { scaleText, themeStyle } from '../themes/variables';
 import { useModal } from '../ui/useModal';
-import { findWords, nextCovered, spoken } from './cover';
+import { findWords, nextCovered, spoken } from './coverWords';
 import './review.css';
 import './cover.css';
 

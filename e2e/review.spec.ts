@@ -113,3 +113,35 @@ test('Para hoy reúne lo que toca y vuelve a la lista al terminar', async ({ pag
   await page.keyboard.press('Escape');
   await expect(today).toHaveCount(0);
 });
+
+test('el examen de prueba se imprime en dos hojas', async ({ page, browserName }) => {
+  await page.evaluate(() => {
+    window.print = () => {
+      document.documentElement.dataset.printed = document.title;
+    };
+  });
+  if (!isWide(page)) await page.getByRole('button', { name: 'Abrir menú' }).click();
+  await page.getByRole('button', { name: 'Para hoy' }).click();
+  await page.getByRole('dialog', { name: 'Para hoy' }).getByRole('button', { name: 'Examen de prueba' }).click();
+  const exam = page.getByRole('dialog', { name: 'Examen de prueba' });
+  await expect(exam.getByRole('checkbox', { name: /2 tarjetas/ })).toBeChecked();
+  await expectNoViolations(page);
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 256 });
+  const overflow = await exam.evaluate((node) => node.scrollWidth - node.clientWidth);
+  expect(overflow).toBe(0);
+  if (size) await page.setViewportSize(size);
+  await exam.getByLabel('Título').fill('Examen de capitales');
+  await exam.getByRole('button', { name: 'Imprimir o guardar en PDF' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-printed', 'Examen de capitales');
+
+  await page.emulateMedia({ media: 'print' });
+  const sheets = page.locator('.print-root .exam-sheet');
+  await expect(sheets.first().getByText('¿Italia?')).toBeVisible();
+  await expect(sheets.first().getByText('Roma')).toHaveCount(0);
+  await expect(sheets.last().locator('.katex')).toBeVisible();
+  if (browserName === 'chromium') {
+    const pdf = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+    expect([...pdf.matchAll(/\/MediaBox/g)]).toHaveLength(2);
+  }
+});
